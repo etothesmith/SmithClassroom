@@ -136,7 +136,8 @@ function load(){
 }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} try { BR && BR.save && BR.save(JSON.parse(JSON.stringify(S))); } catch(e){} }
 const chs = id => S.ch[id] = S.ch[id] || {st:"offer", pg:0, tr:[]};
-const isDone = id => id === "final" ? S.fin.st === "done" : (S.ch[id] && S.ch[id].st === "done");
+/* a section being redone for a higher score still counts as finished (its best score is kept) */
+const isDone = id => id === "final" ? (S.fin.st === "done" || !!S.fin.prev) : !!(S.ch[id] && (S.ch[id].st === "done" || S.ch[id].best));
 const unlocked = i => i === 0 || isDone(CH[i - 1].id);
 const finalOpen = () => CH.every(c => isDone(c.id));
 
@@ -248,12 +249,15 @@ function goHome(){
   $("#who").textContent = S.name ? "👤 " + S.name : "";
   const done = CH.filter(c => isDone(c.id)).length + (isDone("final") ? 1 : 0);
   const stLabel = {offer:"Job offer", train:"Training", shift:"On shift", review:"Performance review", promo:"Promotion"};
-  const rung = (c, i) => { const st = c.id === "final" ? S.fin : S.ch[c.id], d = isDone(c.id), open = c.id === "final" ? finalOpen() : unlocked(i);
+  const rung = (c, i) => { const st0 = c.id === "final" ? S.fin : S.ch[c.id], d = isDone(c.id), open = c.id === "final" ? finalOpen() : unlocked(i);
+    const redoing = !!(st0 && (st0.best || st0.prev)) && st0.st !== "done", st = redoing ? (st0.best || st0.prev) : st0;
     const cur = open && !d; const stars = d && st.stars ? "★".repeat(st.stars) + "☆".repeat(3 - st.stars) : "";
     return `<div class="rung ${d ? "done" : cur ? "now" : "lock"}"><div class="em">${d ? "✅" : open ? c.e : "🔒"}</div>
       <div class="tx"><b>Section ${c.n}: ${E(c.job)}</b><small>${E(c.topic)}</small>
-      ${d ? `<small><span class="stars">${stars}</span> ${st.acc != null ? `· ${st.acc}% accuracy` : ""}${st.score != null ? `· ${st.score}/${FINAL.total}` : ""} · code <span class="code">${E(st.code || "")}</span></small>` : cur && st && st.st !== "offer" ? `<small>▶ In progress: ${stLabel[st.st] || ""}</small>` : ""}</div>
-      ${d ? `<button class="btn" onclick="PP.notes('${c.id}')">📖 Notes</button>` : open ? `<button class="btn primary" onclick="PP.open('${c.id}')">${st && st.st !== "offer" ? "Continue" : "Start"}</button>` : `<span class="muted" style="font-size:13px">Finish section ${c.n - 1}</span>`}</div>`; };
+      ${d ? `<small><span class="stars">${stars}</span> ${st.acc != null ? `· ${st.acc}% accuracy` : ""}${st.score != null ? `· ${st.score}/${FINAL.total}` : ""} · code <span class="code">${E(st.code || "")}</span></small>` : cur && st && st.st !== "offer" ? `<small>▶ In progress: ${stLabel[st.st] || ""}</small>` : ""}
+      ${redoing ? `<small>🔁 Redoing for a higher score: ${stLabel[st0.st] || (st0.st === "exam" ? "Exam" : st0.st === "study" ? "Study session" : "")}</small>` : ""}</div>
+      ${redoing ? `<button class="btn primary" onclick="PP.open('${c.id}')">Continue redo</button>`
+        : d ? `<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${c.id === "final" ? `<button class="btn" onclick="PP.open('final')">🎓 Certificate</button>` : `<button class="btn" onclick="PP.notes('${c.id}')">📖 Notes</button>`}<button class="btn" onclick="PP.redo('${c.id}')" title="Your best score is kept">🔁 ${c.id === "final" ? "Retake" : "Redo"} for a higher score</button></span>` : open ? `<button class="btn primary" onclick="PP.open('${c.id}')">${st && st.st !== "offer" ? "Continue" : "Start"}</button>` : `<span class="muted" style="font-size:13px">Finish section ${c.n - 1}</span>`}</div>`; };
   app.innerHTML = `<div class="card">${boss(done ? "star" : "order", `<p><b>Welcome${S.name ? ", " + E(S.name.split(" ")[0]) : ""}!</b> I'm ${E(BOSS.name)}, ${E(BOSS.title)}.</p>
       <p>This is your <b>AP Macroeconomics Unit 5</b> career: work your way up from Treasury Analyst to Chief Economist. ${done ? `You've finished <b>${done} of 7</b> sections.` : "Start with Section 1."}</p>`)}
     <div class="how"><div><b>📩</b>Accept the job offer</div><div><b>📚</b>Train: read, then check yourself</div><div><b>⏱️</b>Work a shift: ${NEED} correct</div><div><b>🏅</b>Review → promotion + code</div></div>
@@ -391,13 +395,21 @@ function reteachSimple(s, back){
   ov.querySelector("#rtok").onclick = () => { ov.remove(); back(); };
 }
 function finishDesk(acc){
-  const st = chs(C.id); st.acc = acc; st.stars = acc >= 90 ? 3 : acc >= 75 ? 2 : 1; st.code = st.code || makeCode(C.n); st.at = Date.now(); st.st = "promo"; save(); paintPromo();
+  const st = chs(C.id), b = st.best, stars = acc >= 90 ? 3 : acc >= 75 ? 2 : 1;
+  if (b) {   /* a redo: keep whichever score is higher */
+    st.redo = {now:acc, was:b.acc, up:acc > b.acc};
+    if (acc > b.acc) { st.acc = acc; st.stars = stars; st.code = makeCode(C.n); st.at = Date.now(); }
+    else { st.acc = b.acc; st.stars = b.stars; st.code = b.code; st.at = b.at; }
+    delete st.best;
+  } else { st.redo = null; st.acc = acc; st.stars = stars; st.code = st.code || makeCode(C.n); st.at = Date.now(); }
+  st.st = "promo"; save(); paintPromo();
 }
 function paintPromo(){
   window.scrollTo(0, 0); const st = chs(C.id), fresh = reward(C.id, PAY.desk, C.job), next = CH[C.n] || null;
   app.innerHTML = `<div class="card center">${head(4)}<div class="big">🏅</div><h2>Promoted: ${E(C.job)}!</h2>
     <p class="stars" style="font-size:28px">${"★".repeat(st.stars)}${"☆".repeat(3 - st.stars)}</p>
-    ${boss("star", `<p>Section ${C.n} complete with <b>${st.acc}% accuracy</b>. ${E(C.n < 6 ? "Tyler is still filling out paperwork. You're moving up." : "Every desk in the building is done. Only the Chief Economist's exam remains.")}</p>`)}
+    ${st.redo ? `<p class="${st.redo.up ? "" : "muted"}">🔁 ${st.redo.up ? `New best! ${st.redo.was}% → <b>${st.redo.now}%</b>. Your section code was updated.` : `This try: ${st.redo.now}%. Your best of <b>${st.redo.was}%</b> stays on record.`}</p>` : ""}
+    ${boss("star", `<p>Section ${C.n} complete with <b>${st.acc}% accuracy</b>${st.redo ? " (your best)" : ""}. ${E(C.n < 6 ? "Tyler is still filling out paperwork. You're moving up." : "Every desk in the building is done. Only the Chief Economist's exam remains.")}</p>`)}
     <p>${fresh ? `🎁 <b>+${PAY.desk.coins} coins, +${PAY.desk.xp} XP</b> in Smith's Classroom and <b>+💵${PAY.desk.town} Smithbucks</b> in Smithtopia.` : "Rewards for this section were already paid."}</p>
     <p>Your section code: <span class="code">${E(st.code)}</span><br><small class="muted">Show this code to Coach Smith if asked.</small></p>
     <p><button class="btn go" id="nx">${next ? `Next: Section ${next.n} ➡️` : "Go to the Chief Economist's exam 🎓"}</button> <button class="btn" onclick="PP.home()">Back to the ladder</button></p>
@@ -449,6 +461,14 @@ function paintExam(){
 }
 function gradeExam(){
   const F = S.fin, X = F.cur, sc = X.r; F.best = Math.max(F.best | 0, sc); F.last = sc;
+  if (F.prev) {   /* a retake after passing: keep whichever score is higher */
+    const P = F.prev, up = sc > P.score && sc >= FINAL.need; delete F.prev; F.st = "done";
+    if (up) { F.score = sc; F.acc = Math.round(sc / FINAL.total * 100); F.stars = sc >= 19 ? 3 : sc >= 17 ? 2 : 1; F.code = makeCode(7); F.at = Date.now();
+      outbox({type:"cert", id:"u5_final", unit:"AP Macro Unit 5 · Policy Pros: Chief Economist", course:"ap-econ", score:F.acc}); confetti(); }
+    else Object.assign(F, {score:P.score, acc:P.acc, stars:P.stars, code:P.code, at:P.at});
+    F.retake = {now:sc, was:P.score, up}; save(); return paintFinalCert(false);
+  }
+  F.retake = null;
   if (sc >= FINAL.need) { F.st = "done"; F.score = sc; F.acc = Math.round(sc / FINAL.total * 100); F.stars = sc >= 19 ? 3 : sc >= 17 ? 2 : 1; F.code = F.code || makeCode(7); F.at = Date.now(); save();
     const fresh = reward("final", PAY.final, FINAL.job);
     if (fresh) outbox({type:"cert", id:"u5_final", unit:"AP Macro Unit 5 · Policy Pros: Chief Economist", course:"ap-econ", score:F.acc});
@@ -469,6 +489,7 @@ function paintFinalCert(fresh){
   app.innerHTML = `<div class="card center"><div class="big">🎓</div><h2>Chief Economist of Smithtopia!</h2>
     <p class="stars" style="font-size:28px">${"★".repeat(F.stars || 1)}${"☆".repeat(3 - (F.stars || 1))}</p>
     ${boss("star", `<p>${F.score}/${FINAL.total} on the Unit 5 exam. You've mastered fiscal and monetary policy, the Phillips curve, money and inflation, deficits and debt, crowding out, and economic growth. The office is yours.</p>`)}
+    ${F.retake ? `<p class="${F.retake.up ? "" : "muted"}">🔁 ${F.retake.up ? `New best! ${F.retake.was} → <b>${F.retake.now}/${FINAL.total}</b>. Your certificate and code were updated.` : `This try: ${F.retake.now}/${FINAL.total}. Your best of <b>${F.retake.was}/${FINAL.total}</b> stays on your certificate.`}</p>` : ""}
     ${fresh ? `<p>🎁 <b>+${PAY.final.coins} coins, +${PAY.final.xp} XP</b>, <b>+💵${PAY.final.town} Smithbucks</b>, and a certificate in your Trophy Hall.</p>` : ""}
     <canvas id="cert" width="1100" height="780" style="width:100%;max-width:640px;border-radius:12px;border:2px solid var(--line)"></canvas>
     <p>Code: <span class="code">${E(F.code)}</span></p>
@@ -511,7 +532,17 @@ function confetti(){
 }
 
 /* ------------------------------------------------------------ start */
-window.PP = {home:goHome, open:openCh, notes, get state(){ return S; }, graph, _reset(){ S = blank(); save(); goHome(); }};
+/* redo a finished section (lessons + shift + review) or retake the exam; the best score is kept */
+function redo(id){
+  stopTimers();
+  if (id === "final") { const F = S.fin; if (F.st !== "done") return openFinal();
+    F.prev = {score:F.score, acc:F.acc, stars:F.stars, code:F.code, at:F.at}; F.retake = null;
+    F.st = "exam"; F.cur = {i:0, r:0, order:buildExam(), miss:[]}; F.tries = (F.tries | 0) + 1; save(); return paintExam(); }
+  const old = S.ch[id]; if (!old || old.st !== "done") return openCh(id);
+  S.ch[id] = {st:"train", pg:0, tr:[], best:{acc:old.acc, stars:old.stars, code:old.code, at:old.at}};
+  save(); openCh(id);
+}
+window.PP = {home:goHome, open:openCh, notes, redo, get state(){ return S; }, graph, _reset(){ S = blank(); save(); goHome(); }};
 if (!S.name) {
   app.innerHTML = `<div class="card">${boss("order", `<p><b>Welcome to the Smithtopia Policy Office.</b> What name should go on your promotions?</p>`)}<div class="num"><input id="nm" type="text" maxlength="40" placeholder="First and last name"><button class="btn primary" id="nmok">Start</button></div></div>`;
   const go = () => { const v = $("#nm").value.trim(); if (!v) return; S.name = v; save(); goHome(); };

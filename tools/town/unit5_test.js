@@ -94,6 +94,22 @@ const STEP = wrong => {
   /* rewards: Smithbucks once */
   const pay = await A.evaluate(() => { const t0 = S.tokens; U5BRIDGE.pay('c1', 15, 'x'); return S.tokens - t0; });
   check('section Smithbucks are paid only once', pay === 0, pay);
+  /* redo section 1 for a higher score: lessons again, later sections stay open, best score kept */
+  const drive = async id => { for (let i = 0; i < 900; i++) { const st = await fr().evaluate(id => PP.state.ch[id].st, id); if (st === 'done') return; await fr().evaluate(STEP, false); await sleep(30); } };
+  await fr().evaluate(() => PP.redo('c1')); await sleep(200);
+  const rd = await fr().evaluate(() => ({st:PP.state.ch.c1.st, best:PP.state.ch.c1.best, c2open:/Start/.test([...document.querySelectorAll('.rung')][1]?.innerText || 'x')}));
+  await fr().evaluate(() => PP.home()); await sleep(150);
+  const lad = await fr().evaluate(() => { const r = [...document.querySelectorAll('.rung')]; return {s1:r[0].innerText, s2:r[1].className}; });
+  check('redo restarts the lessons and keeps the best score', rd.st === 'train' && rd.best && rd.best.acc === c1.acc, rd);
+  check('while redoing, section 2 stays unlocked', /Continue redo/.test(lad.s1) && /now/.test(lad.s2), lad);
+  await A.screenshot({ path: SHOTS + '/u5_redo_ladder.png' });
+  await fr().evaluate(() => PP.open('c1')); await drive('c1');
+  const up = await fr().evaluate(() => PP.state.ch.c1);
+  check('a better redo raises the score and gives a new code', up.acc === 100 && up.code !== c1.code && up.redo && up.redo.up, {acc:up.acc, code:up.code, redo:up.redo});
+  await fr().evaluate(() => { PP.redo('c1'); PP.state.ch.c1.best.acc = 100; PP.state.ch.c1.best.code = 'U51-KEEP-0000'; PP.open('c1'); });
+  await drive('c1');
+  const keep = await fr().evaluate(() => PP.state.ch.c1);
+  check('a redo that isn\'t better keeps the old best', keep.acc === 100 && keep.code === 'U51-KEEP-0000' && keep.redo && !keep.redo.up, {acc:keep.acc, code:keep.code});
   /* jump to the final: mark the other desks done */
   await fr().evaluate(() => { ['c2','c3','c4','c5','c6'].forEach((id, i) => PP.state.ch[id] = {st:'done', acc:90, stars:3, code:'U5' + (i + 2) + '-TEST-0000'}); PP.home(); });
   check('the ladder shows the exam unlocked', await fr().evaluate(() => document.querySelectorAll('.rung.done').length === 6 && document.querySelectorAll('.rung.now').length === 1));
@@ -113,6 +129,16 @@ const STEP = wrong => {
   await sleep(500); await A.screenshot({ path: SHOTS + '/u5_cert.png' });
   const ob = await A.evaluate(() => { const box = JSON.parse(localStorage.getItem('world.outbox') || '[]'); return {left:box.map(e => e.type + ':' + e.id), cert:(S.certs || []).some(c => c.src === 'ev:u5_final')}; });
   check('the hub gets the Trophy Hall certificate', ob.cert, ob);
+  /* retake the final after passing: a worse score doesn't replace 20/20 */
+  const finCode = fin.code;
+  await fr().evaluate(() => PP.redo('final')); await sleep(150);
+  check('retaking the exam keeps the section unlocked and done', await fr().evaluate(() => PP.state.fin.st === 'exam' && PP.state.fin.prev && PP.state.fin.prev.score === 20));
+  let m2 = 0;
+  for (let i = 0; i < 400; i++) { const F = await fr().evaluate(() => PP.state.fin); if (F.st === 'done') break;
+    const answering = await fr().evaluate(() => !!document.querySelector('.q .opt:not(:disabled), .q input:not(:disabled)'));
+    const r = await fr().evaluate(STEP, answering && m2 < 3); if (answering && /ans|num/.test(r)) m2++; await sleep(30); }
+  const fin2 = await fr().evaluate(() => PP.state.fin);
+  check('a lower retake keeps the 20/20 certificate', fin2.st === 'done' && fin2.score === 20 && fin2.code === finCode && fin2.retake && fin2.retake.now === 17, {score:fin2.score, retake:fin2.retake});
   check('the exam is 20 questions from all six sections', await fr().evaluate(() => { const o = PP.state.fin.cur.order; return o.length === 20 && new Set(o.map(x => x.split('.')[0])).size === 6; }));
   /* close and check town */
   await fr().evaluate(() => { setTimeout(() => document.getElementById('closeBtn').click(), 50); }); await A.waitForTimeout(500);

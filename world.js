@@ -749,9 +749,16 @@ function pay(id, coins, xp, label){
   return true;
 }
 function addGameCert(id, unitLabel, packId, score){
-  if (S.certs.some(c => c.src === id)) return false;
   const p = allPacks().find(p => p.id === packId), sc = Math.max(0, Math.min(100, Math.round(+score || 0)));
   if (sc < CERT_MIN) return false;   /* no certificate below 70% (and none without a score) */
+  const had = S.certs.find(c => c.src === id);
+  if (had) {   /* a redo that beat the old score updates the certificate */
+    if (sc <= (had.score | 0)) return false;
+    had.prevCodes = (had.prevCodes || []).concat(had.code).slice(-5);
+    Object.assign(had, {score: sc, date: today(), code: certCode(S.name || "student", id, sc)});
+    _payNotes.push("★ " + WL(`Certificate updated: ${sc}%`, `Certificado actualizado: ${sc}%`));
+    return true;
+  }
   S.certs.push({code: certCode(S.name || "student", id, sc), name: S.name || "Student", unit: unitLabel,
     course: p ? L(p.name) : "", score: sc, date: today(), kind: "game", src: id});
   _payNotes.push("★ " + WL("New certificate in your Trophy Hall","Nuevo certificado en tu salón de trofeos"));

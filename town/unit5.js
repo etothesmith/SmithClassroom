@@ -20,7 +20,9 @@ const DESKS = [["c1","🏛️","Treasury Analyst"],["c2","📉","Fed Economist"]
                ["c5","📈","Bond Market Trader"],["c6","🚀","Growth Commissioner"],["final","🎓","Chief Economist (exam)"]];
 
 const u5 = () => T.town().u5 || null;
-const doneDesk = (s, id) => !!s && (id === "final" ? s.fin && s.fin.st === "done" : s.ch && s.ch[id] && s.ch[id].st === "done");
+/* a section being redone for a higher score still counts (its best score is kept) */
+const doneDesk = (s, id) => !!s && (id === "final" ? !!s.fin && (s.fin.st === "done" || !!s.fin.prev) : !!(s.ch && s.ch[id] && (s.ch[id].st === "done" || s.ch[id].best)));
+const deskAcc = (s, id) => { const c = s.ch[id]; return c.st === "done" ? c.acc : (c.best || {}).acc; };
 const nDone = s => DESKS.filter(([id]) => doneDesk(s, id)).length;
 const nextDesk = s => DESKS.find(([id]) => !doneDesk(s, id)) || null;
 const finished = () => doneDesk(u5(), "final");
@@ -105,16 +107,16 @@ W.MORE.views.policy = (el, back) => {
   el.innerHTML = `${back}<section class="panel raised ehead"><span class="tie big">🏛️</span><div><div class="eyebrow">🏛️ Policy Office</div><h2>Policy Pros: AP Macro Unit 5</h2>
     <p class="muted" style="margin:0">Long-run consequences of stabilization policies. Seven sections, one at a time.</p></div></section>
     <section class="panel"><div class="u5prog">${DESKS.map(([id, e, l], i) => { const d = doneDesk(s, id), cur = nx && nx[0] === id;
-      return `<div class="u5row ${d ? "d" : cur ? "c" : ""}"><span>${d ? "✅" : cur ? e : "🔒"}</span><b>${i + 1}. ${E(l)}</b>${d ? `<small>${id === "final" ? `${s.fin.score}/20` : `${s.ch[id].acc}%`}</small>` : cur && st && st !== "Job offer" ? `<small>▶ ${E(st)}</small>` : ""}</div>`; }).join("")}</div>
+      return `<div class="u5row ${d ? "d" : cur ? "c" : ""}"><span>${d ? "✅" : cur ? e : "🔒"}</span><b>${i + 1}. ${E(l)}</b>${d ? `<small>${id === "final" ? `${s.fin.st === "done" ? s.fin.score : (s.fin.prev || {}).score}/20` : `${deskAcc(s, id)}%`}</small>` : cur && st && st !== "Job offer" ? `<small>▶ ${E(st)}</small>` : ""}</div>`; }).join("")}</div>
       <p style="margin:12px 0 0"><button class="btn primary" onclick="u5Open()">${n >= 7 ? "📖 Review notes and certificate" : n ? `▶ Continue Section ${n + 1}` : "▶ Start Section 1"}</button></p>
       <p class="muted" style="font-size:13px;margin:8px 0 0">Each section pays 💵15 Smithbucks the first time you finish it. The Chief Economist exam pays 💵40 and a Trophy Hall certificate.</p></section>`;
 };
 
 /* ---------------------------------------------------------------- teacher */
 EXT.pubExtra.push(() => { const s = u5(); if (!s) return {}; const nx = nextDesk(s);
-  const accs = DESKS.slice(0, 6).map(([id]) => s.ch && s.ch[id] && s.ch[id].acc).filter(a => a != null);
+  const accs = DESKS.slice(0, 6).filter(([id]) => doneDesk(s, id)).map(([id]) => deskAcc(s, id)).filter(a => a != null);
   return {u5:{n:nDone(s), next:nx ? nx[0] : "", st:stageOf(s), acc:accs.length ? Math.round(accs.reduce((a, b) => a + b, 0) / accs.length) : null,
-    fin:s.fin && s.fin.st === "done" ? s.fin.score : null, tries:(s.fin && s.fin.tries) | 0}}; });
+    fin:s.fin && s.fin.st === "done" ? s.fin.score : s.fin && s.fin.prev ? s.fin.prev.score : null, tries:(s.fin && s.fin.tries) | 0}}; });
 EXT.adminPanels.push({tab:"learning",
   html: c => `<section class="panel tadm"><div class="eyebrow">📈 ${W2("AP Macro Unit 5: Policy Pros","AP Macro Unidad 5: Policy Pros")}</div>
     <label class="cform">${W2("Show the Unit 5 pop-up and banner to","Mostrar el aviso de la Unidad 5 a")}
