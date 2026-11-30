@@ -80,6 +80,16 @@ const check = (n, ok, info) => { results.push((ok ? 'PASS ' : 'FAIL ') + n + (in
   const paid = await A.p.evaluate(t0 => S.tokens - t0, t0);
   check('patient is cured and the doctor is paid per case', !cured && paid >= 2, { cured, paid });
 
+  /* the shift keeps its progress when the tab closes mid-shift (no "Stop for now") */
+  await A.p.evaluate(() => { carDuty(); for (let i = 0; i < 2; i++) { const st = window._carW; carAns(st.order.indexOf(st.q.a)); carNext(); } });
+  /* saved the moment each answer lands (that is what sends it to the cloud), not only when the page unloads */
+  const saved = await A.p.evaluate(() => { const o = JSON.parse(localStorage.getItem('smiths.save') || '{}'); const k = o.town && o.town.civic && o.town.civic.career; return k && k.duty ? k.duty.n : null; });
+  check('each right answer in a shift is saved right away', saved === 2, saved);
+  await A.p.evaluate(() => { townCloseCard(); window._carW = null; });
+  await A.p.reload(); await A.p.waitForFunction(() => window.CAREERS && TOWN.net && TOWN.CIV.SESS()); await A.p.waitForTimeout(800);
+  const kept = await A.p.evaluate(() => { try { townCloseCard(); } catch(e){} carDuty(); const w = window._carW; return {n:CAREERS.duty().n, need:w && w.need}; });
+  check('shift progress survives closing the tab mid-shift', kept.n === 2 && kept.need === 3, kept);
+  await A.p.evaluate(() => { townCloseCard(); window._carW = null; });
   /* the doctor's daily shift */
   const t1 = await A.p.evaluate(() => S.tokens);
   await A.p.evaluate(() => carDuty()); await solve(A.p); await A.p.waitForTimeout(300);
