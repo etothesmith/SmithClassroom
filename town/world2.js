@@ -508,7 +508,7 @@ const MORE = {places:[], views:{}};
 /* the map is grouped into neighborhoods so it's easy to find things */
 const MAP_ZONES = [["town","⛲",["Around town","Por el pueblo"]],["civic","🏛️",["Work, law and records","Trabajo, ley y récords"]],["fun","🎡",["Shopping and fun","Compras y diversión"]],
   ["country","🌾",["Countryside","El campo"]],["travel","✈️",["Getting around","Transporte"]],["districts","🗺️",["Neighborhoods","Barrios"]],["learn","🎓",["Study","Estudio"]],["you","📔",["You and other towns","Tú y otros pueblos"]]];
-const ZONE = {plaza:"town", homes:"town", rescue:"town", downtown:"civic", justice:"civic", gigs:"civic", records:"you", album:"you", towns:"you", tower:"learn",
+const ZONE = {plaza:"town", homes:"town", rescue:"town", downtown:"civic", justice:"civic", gigs:"civic", records:"you", album:"you", towns:"you", tower:"learn", policy:"learn",
   mall:"fun", beach:"fun", theater:"fun", museum:"fun", farm:"country", dealer:"travel", airport:"travel", port:"travel"};
 const zoneOf = p => p.district ? "districts" : ZONE[p.k] || "fun";
 const MAP_ART = {farm:"places3/barn", justice:"places3/jail", dealer:"places3/dealer", airport:"places3/airport", port:"places3/port", mall:"places3/mall", beach:"places3/beach",

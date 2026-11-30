@@ -8448,7 +8448,7 @@ function assignCard(a, showUnit){
               : (es?"Toda la clase":"Whole course")}</span>` : ""}
           </div>
         </div>
-        <button class="btn primary" onclick="TAB='${a.tab}';render()">${T_.play}</button>
+        <button class="btn primary" onclick="${a.go || `TAB='${a.tab}';render()`}">${T_.play}</button>
       </div>
     </section>`;
 }
@@ -12189,6 +12189,7 @@ fxBackdrop(); paintMute();
 <script src="town/travel.js"></script>
 <script src="town/records.js"></script>
 <script src="town/events.js"></script>
+<script src="town/unit5.js"></script>
 <script src="town/notify.js"></script>
 <script src="app.js"></script>
 </body>
