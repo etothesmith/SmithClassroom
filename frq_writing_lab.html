@@ -882,7 +882,7 @@ function renderGrade() {
     ${partsHTML}
 
     <div class="flex flex-wrap gap-3 justify-center mt-6">
-      ${apScore >= 3 ? `<button class="btn btn-success" onclick="showCert()">Download Certificate</button>` : ''}
+      ${pct >= 70 ? `<button class="btn btn-success" onclick="showCert()">Download Certificate</button>` : `<p class="text-sm text-gray-400 w-full">Score 70% or higher to earn the certificate. Revise and try again!</p>`}
       <button class="btn btn-primary" onclick="retryPrompt()">Try Again</button>
       <button class="btn btn-outline" onclick="startPick()">Pick New Prompt</button>
     </div>
@@ -898,6 +898,7 @@ function retryPrompt() {
 
 // ===== CERTIFICATE =====
 function showCert() {
+  if (Math.round((state.totalScore / state.maxScore) * 100) < 70) return;   /* certificates start at 70% */
   showScreen('cert');
   renderCert();
 }

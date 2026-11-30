@@ -750,7 +750,8 @@ function pay(id, coins, xp, label){
 }
 function addGameCert(id, unitLabel, packId, score){
   if (S.certs.some(c => c.src === id)) return false;
-  const p = allPacks().find(p => p.id === packId), sc = Math.max(0, Math.min(100, Math.round(score || 100)));
+  const p = allPacks().find(p => p.id === packId), sc = Math.max(0, Math.min(100, Math.round(+score || 0)));
+  if (sc < CERT_MIN) return false;   /* no certificate below 70% (and none without a score) */
   S.certs.push({code: certCode(S.name || "student", id, sc), name: S.name || "Student", unit: unitLabel,
     course: p ? L(p.name) : "", score: sc, date: today(), kind: "game", src: id});
   _payNotes.push("★ " + WL("New certificate in your Trophy Hall","Nuevo certificado en tu salón de trofeos"));
@@ -800,7 +801,7 @@ function drainOutbox(){
         coins = Math.max(0, Math.min(coins, ARC3_DAILY - S.arcDay.n)); S.arcDay.n += coins; }
       pay("ev:" + ev.id, coins, Math.min(300, ev.xp | 0), ev.label || ev.id);
     }
-    else if (ev.type === "cert") addGameCert("ev:" + ev.id, String(ev.unit || ev.id).slice(0, 120), ev.course, +ev.score || 100);
+    else if (ev.type === "cert") addGameCert("ev:" + ev.id, String(ev.unit || ev.id).slice(0, 120), ev.course, +ev.score);
     else if (ev.type === "badge") { S.worldBadges = S.worldBadges || {}; S.worldBadges[ev.id] = 1; }
     done.add(key);
   });

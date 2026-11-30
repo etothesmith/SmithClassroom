@@ -138,7 +138,7 @@ canvas{max-width:100%;height:auto;border-radius:6px;margin-top:16px;display:bloc
       <li>Six understanding checks are built in. You have to answer them <em>correctly</em> to move forward. Miss one and you'll get an explanation, then try again.</li>
       <li>Part 2 is fifteen business decisions. You need 12 of 15 to pass. Anything you miss comes back in a review round.</li>
       <li>Part 3 is two written answers, graded on your economics vocabulary and reasoning.</li>
-      <li>The certificate only appears after all three parts. It records your score and your time on task.</li>
+      <li>The certificate only appears after all three parts, and only with a score of 70% or higher. It records your score and your time on task.</li>
     </ul>
   </div>
   <p class="dim">Plan on 25–35 minutes. Don't refresh the page — your progress isn't saved. The timer pauses if you switch tabs.</p>
@@ -730,8 +730,18 @@ canvas{max-width:100%;height:auto;border-radius:6px;margin-top:16px;display:bloc
     if(wNotes.length) h+='<strong>On your written answers:</strong><ul><li>'+wNotes.join('</li><li>')+'</li></ul>';
     if(!h) h='Clean shift. Every scenario named correctly and both written answers used the right economics reasoning.';
     $('feedback').innerHTML=h;
-    drawCert(pct,total,max,mins);
     screen('s-done');
+    if(pct<70){   /* no certificate below 70%: study the review list and run it again */
+      $('grade-head').textContent='Not yet: '+pct+'%';
+      $('summary').textContent+=' · You need 70% or higher to earn the certificate.';
+      $('cert').style.display='none';
+      go.style.display='inline-block'; go.disabled=false; go.textContent='Study the list, then start over';
+      go.onclick=function(){ location.reload(); };
+      back.style.display='none';
+      return;
+    }
+    $('cert').style.display='';
+    drawCert(pct,total,max,mins);
     go.style.display='inline-block'; go.disabled=false; go.textContent='Download certificate';
     go.onclick=function(){
       var a=document.createElement('a');
