@@ -174,7 +174,9 @@ window.carAns = function(k){
   const st = window._carW; if (!st || st.answered) return; st.answered = true; st.tries++;
   const ok = st.order[k] === st.q.a;
   document.querySelectorAll(".cqopts button").forEach((b, i) => { b.disabled = true; if (st.order[i] === st.q.a) b.classList.add("primary"); });
-  if (ok) { st.got++; st.onStep && st.onStep(st.got); }
+  /* save after every right answer: a closed laptop, a reload or a different Chromebook
+     tomorrow must not send the student back to the start of their shift */
+  if (ok) { st.got++; st.onStep && st.onStep(st.got); T.persist(); }
   const done = st.got >= st.need, why = document.getElementById("kWhy");
   if (why) why.innerHTML = `<b>${ok ? W2("Correct!","¡Correcto!") : W2("Not quite.","Casi.")}</b> ${st.q.why ? E(L2(st.q.why)) : ""}
     <br><button class="btn primary wide" style="margin-top:10px" onclick="${done ? "carFinish()" : "carNext()"}">${done ? W2("Finish","Terminar") : W2("Next","Siguiente")}</button>`;
@@ -308,7 +310,9 @@ window.carCase = function(id){
   if (c.kind === "photo") return T.toast(W2(`Visit ${c.forName}'s house and tap 📸 there.`, `Visita la casa de ${c.forName} y toca 📸 ahí.`));
   work({title:`${L(K.l)} · ${c.forName}`, e:K.e, need:Math.max(1, (c.need || K.need) - (c.n | 0)), subj:CAREERS[j].subj, unit:c.unit || null,
     onDone: () => { if (K.decide) return decide(c); closeCase(c, null); },
-    onStop: got => { if (got) store().update(`${C()}/cases/${c.id}`, {n:(c.n | 0) + got, worker:me(), workerName:SESS().name}).catch(() => {}); }});
+    /* patient progress is saved on the case after every right answer, so it survives a closed tab */
+    onStep: got => { store().update(`${C()}/cases/${c.id}`, {n:(c.n | 0) + got, worker:me(), workerName:SESS().name}).catch(() => {}); },
+    onStop: () => {}});
 };
 function decide(c){
   const K = KINDS[c.kind];
