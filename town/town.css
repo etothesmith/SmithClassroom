@@ -765,3 +765,7 @@ body.u5open{overflow:hidden}
 .u5prog{display:grid;gap:6px}.u5row{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:10px;background:#f5f6fb;opacity:.7}
 .u5row b{flex:1}.u5row.d{background:#eaf8f0;opacity:1}.u5row.c{background:#e8efff;opacity:1;outline:2px solid #2f6fe0}
 .u5tab{width:100%;border-collapse:collapse;margin-top:8px;color:var(--ink,#222)}.u5tab th,.u5tab td{text-align:left;padding:4px 6px;border-bottom:1px solid #0001;font-size:13px}
+/* the login job reminder: compact tiles so every job and "See all the jobs" fit on a Chromebook */
+.kopen.kmini{grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px;margin:8px 0}
+.kopen.kmini button{font-size:22px;padding:5px 4px;border-width:2px}
+.kopen.kmini b{font-size:12px;line-height:1.15}.kopen.kmini small{font-size:11px}

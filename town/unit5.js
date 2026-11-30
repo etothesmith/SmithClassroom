@@ -66,6 +66,8 @@ window.u5PopClose = function(){ const t = T.town(); t.u5pop = day(); T.persist()
 function pop(){
   if (!SESS() || !isAP() || finished() || document.getElementById("u5Pop") || document.getElementById("u5Overlay")) return;
   if (T.town().u5pop === day()) return;
+  const card = document.getElementById("certAsk");   // the job reminder (or another card) goes first
+  if (window._jobPopPending || (card && !card.classList.contains("hidden"))) { setTimeout(pop, 2000); return; }
   const s = u5(), n = nDone(s), nx = nextDesk(s), started = n > 0 || (s && Object.keys(s.ch || {}).length);
   const el = document.createElement("div"); el.id = "u5Pop"; el.className = "u5pop";
   el.innerHTML = `<div class="u5card" role="dialog" aria-modal="true" aria-labelledby="u5h">

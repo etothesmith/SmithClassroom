@@ -959,7 +959,8 @@ window.TOWN = {boot, get net(){ return NET; }, get session(){ return SESS; }, to
   EXT, get cls(){ return CLS; }, get pub(){ return PUB; }, get tt(){ return TT; }, get plaza(){ return PL; }, get adminCid(){ return ADMIN_CID; },
   viewSub: u => VIEW_SUBS.push(u), publishNow, paintSub, paintTown, paintAdmin, toast, coins, persist, once, addItem, has, freeInv, itemArt, itemName, artImg, rarityChip,
   ITEMS, L2, TA, isTown, canEnter, shopMult, priceOf, rr, publishSoon, lots, adminSet: patch => adminSet(patch)};
-boot();
+/* wait until every town module (careers, today, unit5…) has registered its hooks before the session starts */
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
 
 /* Campus: your account (the Town ID) at the top of the campus screen */

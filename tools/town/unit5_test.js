@@ -31,7 +31,8 @@ const STEP = wrong => {
   const A = await page('Ana');
   await A.evaluate(async code => { S.myCourses = []; const r = await TOWN.net.join(code, 'Ana', 'Q', '1234'); if (r.ok) await TOWN.boot(); go('town'); }, code);
   await A.waitForTimeout(2600);
-  await A.evaluate(() => { try { townCloseCard(); } catch(e){} const w = document.getElementById('whatsnew'); w && w.remove(); });
+  /* the daily to-do and the job reminder come first; close them and the Unit 5 pop-up follows */
+  for (let i = 0; i < 12 && !(await A.evaluate(() => !!document.getElementById('u5Pop'))); i++) { await A.evaluate(() => { try { townCloseCard(); } catch(e){} const w = document.getElementById('whatsnew'); w && w.remove(); }); await A.waitForTimeout(800); }
   check('AP Macro class: the Unit 5 pop-up appears', await A.evaluate(() => !!document.getElementById('u5Pop')));
   await A.screenshot({ path: SHOTS + '/u5_popup.png' });
   check('the Town banner shows Unit 5', await A.evaluate(() => !!document.querySelector('.u5ban')));
@@ -56,7 +57,7 @@ const STEP = wrong => {
     const st = await fr().evaluate(() => { const c = PP.state.ch.c1; return c ? c.st + ':' + c.pg : 'none'; });
     if (st.startsWith('train:1') && !shot.train) { shot.train = 1; await sleep(150); await A.screenshot({ path: SHOTS + '/u5_training.png', fullPage: true }); }
     if (st.startsWith('shift')) break;
-    const wrong = st.startsWith('train:2') && wrongOnce && await fr().evaluate(() => !!document.querySelector('#tq .opt:not(:disabled)'));
+    const wrong = /^train:[123]/.test(st) && wrongOnce && await fr().evaluate(() => !!document.querySelector('#tq .opt:not(:disabled)'));
     if (wrong) wrongOnce = false;
     log.push(await fr().evaluate(STEP, wrong)); await sleep(40);
   }
@@ -127,7 +128,7 @@ const STEP = wrong => {
   const B2 = await page('Gov');
   const code2 = await T.evaluate(async () => (await TOWN.net.createClass('US Gov 4th')).code);
   await B2.evaluate(async code => { S.myCourses = ['us-gov']; const r = await TOWN.net.join(code, 'Gil', 'G', '1234'); if (r.ok) await TOWN.boot(); go('town'); }, code2);
-  await B2.waitForTimeout(2600);
+  await B2.waitForTimeout(6000);
   check('non-AP students get no pop-up or banner', await B2.evaluate(() => !document.getElementById('u5Pop') && !document.querySelector('.u5ban')));
   /* hub card */
   check('hub assignment card exists for AP Econ', await A.evaluate(() => typeof ASSIGNMENTS !== 'undefined' && ASSIGNMENTS.some(a => a.title === 'Policy Pros: Unit 5')));
