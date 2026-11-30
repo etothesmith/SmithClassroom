@@ -14,6 +14,9 @@ const check = (n, ok, info) => { results.push((ok ? 'PASS ' : 'FAIL ') + n + (in
     return { low:addGameCert('ev:t1', 'Test', 'ap-econ', 60), none:addGameCert('ev:t2', 'Test', 'ap-econ', undefined), ok:addGameCert('ev:t3', 'Test', 'ap-econ', 85), n:S.certs.length }; }).catch(async () => p.evaluate(() => { S.certs = [];
     return { low:addGameCert('ev:t1', 'Test', 'ap-econ', 60), none:addGameCert('ev:t2', 'Test', 'ap-econ', undefined), ok:addGameCert('ev:t3', 'Test', 'ap-econ', 85), n:S.certs.length }; }));
   check('game certificates: 60% and missing scores are refused, 85% is issued', !r.low && !r.none && r.ok && r.n === 1, r);
+  const up = await p.evaluate(() => { const c0 = S.certs.find(c => c.src === 'ev:t3').code; const lower = addGameCert('ev:t3', 'Test', 'ap-econ', 75); const higher = addGameCert('ev:t3', 'Test', 'ap-econ', 95);
+    const c = S.certs.find(c => c.src === 'ev:t3'); return {lower, higher, score:c.score, n:S.certs.length, kept:(c.prevCodes || []).includes(c0)}; });
+  check('a higher redo score upgrades the game certificate; a lower one doesn\'t', !up.lower && up.higher && up.score === 95 && up.n === 1 && up.kept, up);
   const uid = await p.evaluate(() => { for (const pk of allPacks()) for (const u of (pk.units || [])) if (u.id) return u.id; return null; });
   const rv = await p.evaluate(uid => { const box = document.getElementById('certAsk'); box.classList.add('hidden');
     askReviewCert(uid, 'Flashcards', 55); const low = !box.classList.contains('hidden');

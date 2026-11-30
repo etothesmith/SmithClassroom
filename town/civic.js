@@ -787,7 +787,9 @@ function unitPaychecks(){
     return;
   }
   let total = 0, last = null;
-  certs.forEach(ct => { if (!ct.code || c.certPaid[ct.code]) return; c.certPaid[ct.code] = Date.now(); total += certPay(ct); last = ct; });
+  certs.forEach(ct => { if (!ct.code || c.certPaid[ct.code]) return;
+    if ((ct.prevCodes || []).some(k => c.certPaid[k])) { c.certPaid[ct.code] = Date.now(); return; }   /* an upgraded certificate was already paid */
+    c.certPaid[ct.code] = Date.now(); total += certPay(ct); last = ct; });
   if (total) { T.coins(total); save(); T.persist();
     T.toast(W2(`🎓 Certificate earned: +${total} Smithbucks (${certLabel(last)} paycheck).`, `🎓 Certificado ganado: +${total} Smithbucks (pago de ${certLabel(last)}).`));
     if (typeof paintBar === "function") paintBar(); }
