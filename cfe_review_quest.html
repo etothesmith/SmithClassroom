@@ -739,7 +739,7 @@ qs:[
 /* ====================== CONFIG ====================== */
 const DEFAULT_CFG={teacher:"",school:"",exam:"CFE",pass:70,mastery:80,finalCount:25,defaultLang:"en",showLang:true,courses:["econ","gov"],accent:"#f5c542",bg:"#0d1730",submitTo:""};
 let CFG=Object.assign({},DEFAULT_CFG);
-try{CFG=Object.assign(CFG,JSON.parse(document.getElementById("cfg").textContent))}catch(e){}
+try{CFG=Object.assign(CFG,JSON.parse(document.getElementById("cfg").textContent))}catch(e){} CFG.pass=Math.max(70,Math.min(100,+CFG.pass||70)); /* never certify below 70% */
 
 /* ====================== GAME DATA ====================== */
 const BOSSES={e1:["👻","Scarcity Specter","Espectro de la Escasez"],e2:["🦈","Shortage Shark","Tiburón del Faltante"],e3:["🤑","The Monopolist","El Monopolista"],e4:["👹","Inflation Monster","Monstruo de la Inflación"],e5:["🐉","Deficit Dragon","Dragón del Déficit"],e6:["🗿","Tariff Titan","Titán de los Aranceles"],e7:["👺","Debt Goblin","Duende de la Deuda"],
@@ -1224,7 +1224,7 @@ app().innerHTML=`<div class="card">
 <label>School (optional)<input type="text" id="s_school" value="${esc(c.school)}" maxlength="60" placeholder="e.g., Boone High School"></label>
 <label>Exam name (shown everywhere — e.g., CFE, Final Exam, EOC)<input type="text" id="s_exam" value="${esc(c.exam)}" maxlength="20"></label>
 <label>Students submit certificates in… (leave blank for "your teacher")<input type="text" id="s_submit" value="${esc(c.submitTo)}" maxlength="30" placeholder="Canvas, Google Classroom, Schoology…"></label>
-<label>Passing score for the Final (%)<input type="number" id="s_pass" value="${c.pass}" min="50" max="100"></label>
+<label>Passing score for the Final (%)<input type="number" id="s_pass" value="${c.pass}" min="70" max="100"></label>
 <label>Exit Ticket mastery score for each unit (%)<input type="number" id="s_mast" value="${c.mastery}" min="50" max="100"></label>
 <label>Questions on the Final<input type="number" id="s_count" value="${c.finalCount}" min="10" max="40"></label>
 <label>Default language<select id="s_lang"><option value="en" ${c.defaultLang==="en"?"selected":""}>English</option><option value="es" ${c.defaultLang==="es"?"selected":""}>Español</option></select></label>
@@ -1238,7 +1238,7 @@ app().innerHTML=`<div class="card">
 </div>`}
 function readSetup(){const v=id=>document.getElementById(id);const courses=["econ","gov"].filter(k=>v("s_"+k).checked);if(!courses.length){toast("Pick at least one course");return false}
 const n=(id,lo,hi,d)=>{const x=parseInt(v(id).value,10);return isNaN(x)?d:Math.max(lo,Math.min(hi,x))};
-CFG=Object.assign({},CFG,{teacher:v("s_teacher").value.trim(),school:v("s_school").value.trim(),exam:v("s_exam").value.trim()||"CFE",submitTo:v("s_submit").value.trim(),pass:n("s_pass",50,100,70),mastery:n("s_mast",50,100,80),finalCount:n("s_count",10,40,25),defaultLang:v("s_lang").value,showLang:v("s_showlang").checked,courses,accent:v("s_accent").value,bg:v("s_bg").value});
+CFG=Object.assign({},CFG,{teacher:v("s_teacher").value.trim(),school:v("s_school").value.trim(),exam:v("s_exam").value.trim()||"CFE",submitTo:v("s_submit").value.trim(),pass:n("s_pass",70,100,70),mastery:n("s_mast",50,100,80),finalCount:n("s_count",10,40,25),defaultLang:v("s_lang").value,showLang:v("s_showlang").checked,courses,accent:v("s_accent").value,bg:v("s_bg").value});
 if(!CFG.showLang)S.lang=CFG.defaultLang;loadDB();applyCfg();return true}
 function downloadCopy(){const clone=document.documentElement.cloneNode(true);
 clone.querySelector("#app").innerHTML="";clone.querySelector("#hud").innerHTML="";clone.querySelectorAll(".toast").forEach(n=>n.remove());

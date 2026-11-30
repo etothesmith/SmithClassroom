@@ -3612,6 +3612,7 @@ function soloPick(i){
   S2.picked = i; S2.revealed = true;
   const cl = S2.cur.clue;
   S2.score += (i === cl.a) ? cl.value : -cl.value;
+  S2.n = (S2.n|0) + 1; if (i === cl.a) S2.right = (S2.right|0) + 1;   /* accuracy for the certificate */
   cl.used = true; S2.left--;
   drawSolo();
 }
@@ -3625,7 +3626,7 @@ function endSolo(){
     <button class="btn primary wide" style="margin-top:14px" onclick="startSolo('${unitId}')">${T_.again}</button>
     <button class="btn ghost wide" style="margin-top:8px" onclick="SOLO=null;viewReviewHub('${unitId}')">${T_.back}</button>
   </section>`;
-  askReviewCert(unitId, T_.jeoSolo, score);
+  askReviewCert(unitId, T_.jeoSolo, S2.n ? Math.round(100 * (S2.right|0) / S2.n) : 0);   /* certificate score = % of clues answered right */
 }
 
 /* ============================================================================
@@ -3639,6 +3640,10 @@ function endSolo(){
 function askReviewCert(unitId, activity, score){
   const box = document.getElementById("certAsk");
   if (!box) return;
+  if (!((score|0) >= CERT_MIN)) {   /* below 70%: no certificate, just say what it takes */
+    toast(S.lang==="es" ? `Obtuviste ${score|0}%. El certificado requiere ${CERT_MIN}% o más. ¡Inténtalo otra vez!` : `You scored ${score|0}%. Certificates take ${CERT_MIN}% or higher. Try again!`);
+    return;
+  }
   /* Stash the arguments instead of interpolating them into the onclick. Activity
      labels are display strings — "Smith's Challenge", "Scarcity & Choice" — and
      an apostrophe or a quote in one terminated the attribute early, which left
@@ -3665,6 +3670,7 @@ function makeReviewCertPending(){
   makeReviewCert(p.unitId, p.activity, p.score);
 }
 function makeReviewCert(unitId, activity, score){
+  if (!((score|0) >= CERT_MIN)) return document.getElementById("certAsk").classList.add("hidden");
   const u = findUnit(unitId);
   document.getElementById("certAsk").classList.add("hidden");
   const rec = {
@@ -3900,7 +3906,7 @@ function endMatch(bail){
     <button class="btn primary wide" style="margin-top:14px" onclick="startMatch('${M.unitId}')">${T_.again}</button>
     <button class="btn ghost wide" style="margin-top:8px" onclick="viewReviewHub('${M.unitId}')">${T_.back}</button>
   </section>`;
-  askReviewCert(M.unitId, T_.matchGame, Math.min(100, Math.round(score/3)));
+  askReviewCert(M.unitId, T_.matchGame, Math.round(100 * M.pairs / Math.max(1, M.pairs + M.misses)));   /* % of matches right on the try */
 }
 
 /* ---------- 3. vocab laser ---------------------------------------------
@@ -3995,7 +4001,7 @@ function runLaser(cv, unitId, voc){
       <button class="btn primary wide" style="margin-top:14px" onclick="startLaser('${unitId}')">${T_.again}</button>
       <button class="btn ghost wide" style="margin-top:8px" onclick="viewReviewHub('${unitId}')">${T_.back}</button>
     </section>`;
-    askReviewCert(unitId, T_.laserGame, Math.min(100, Math.round(score/12)));
+    askReviewCert(unitId, T_.laserGame, Math.round(100 * Math.min(ri, rounds.length) / rounds.length));   /* % of rounds cleared */
   }
 
   startLoop(function(){
@@ -7716,7 +7722,9 @@ function buildExam(u,n){
   return shuffled(out);
 }
 function examSize(){ return Math.max(5,S.cfg.examQs||25); }
-function examPass(){ return Math.max(1,Math.min(100,S.cfg.examPass||70)); }
+/* Certificates are never issued below 70%, whatever the settings say. */
+const CERT_MIN=70;
+function examPass(){ return Math.max(CERT_MIN,Math.min(100,S.cfg.examPass||70)); }
 function examMix(u){
   const n=examSize(), written=Math.min(n,u.items.length);
   const pool=tfBuckets(u).reduce((a,b)=>a+b.length,0);
@@ -8012,6 +8020,7 @@ function certCode(name,unit,score){ const s=name+"|"+unit+"|"+score+"|"+today();
   return "SC-"+h.toString(36).toUpperCase().padStart(7,"0").slice(0,7); }
 function certFromRecord(code){ const c=S.certs.find(x=>x.code===code); if(c) drawCert(c); }
 function makeCert(unitId,score,print,kind){
+  if(!(+score>=CERT_MIN)) return toast(S.lang==="es"?`El certificado requiere ${CERT_MIN}% o más.`:`Certificates take ${CERT_MIN}% or higher.`);
   const u=findUnit(unitId);
   let rec=S.certs.slice().reverse().find(c=>c.unit===L(u.title)&&(kind?c.kind===kind:true));
   if(!rec){
@@ -11442,8 +11451,8 @@ function viewTeacher(){
     <div class="eyebrow">${T_.examSettings}</div>
     <div class="grid two" style="margin-top:10px">
       ${[["examQs",T_.examQs],["examPass",T_.passMark],["studyMin",T_.studyMin]].map(([k,l])=>
-        `<div><label for="e_${k}">${l}</label><input id="e_${k}" type="number" min="1" value="${S.cfg[k]}"
-          onchange="S.cfg.${k}=Math.max(1,+this.value||1);save();render()"></div>`).join("")}
+        `<div><label for="e_${k}">${l}</label><input id="e_${k}" type="number" min="${k==="examPass"?CERT_MIN:1}" value="${S.cfg[k]}"
+          onchange="S.cfg.${k}=Math.max(${k==="examPass"?CERT_MIN:1},+this.value||1);save();render()"></div>`).join("")}
     </div>
   </section>
   <section class="panel">

@@ -22,6 +22,7 @@
   const me = window.WorldLink ? WorldLink.me() : {};
   let lang = (me.lang === "es") ? "es" : "en";
   const KEY = "ag." + id;
+  const CERT_MIN = 70;   /* no certificate below 70% (first-try accuracy) */
   let D = null, st = null;
 
   /* ---------- text helpers ---------- */
@@ -166,10 +167,18 @@
   function finish(){
     if (!window.WorldLink) return;
     WorldLink.award("ag-" + id, 4, 200, T(D.title));
-    WorldLink.cert("ag-" + id, {unit: `${D.title.en} · ${D.unit.en}`, course: D.course, score: st.score});
+    if (st.score >= CERT_MIN) WorldLink.cert("ag-" + id, {unit: `${D.title.en} · ${D.unit.en}`, course: D.course, score: st.score});
   }
   function vDone(){
     const date = new Date().toLocaleDateString(lang === "es" ? "es-US" : "en-US", {year:"numeric", month:"long", day:"numeric"});
+    if (!(st.score >= CERT_MIN)) {   /* finished, but a certificate takes 70% */
+      frame(`<div class="guide"><img src="${npc("think")}" alt=""><div class="bub">${md(W(
+        `**You finished: ${st.score}%.** A certificate takes **${CERT_MIN}%** or higher, counting your first try on each question. You still earned **+4 Smithbucks** and **+200 XP**. Play it again to earn the certificate.`,
+        `**Terminaste: ${st.score}%.** El certificado requiere **${CERT_MIN}%** o más, contando tu primer intento en cada pregunta. Igual ganaste **+4 Smithbucks** y **+200 XP**. Juega otra vez para ganar el certificado.`))}</div></div>
+        <button class="btn primary wide" id="again">${W("Play again for the certificate","Jugar otra vez por el certificado")}</button>`, {bar:100});
+      document.getElementById("again").onclick = () => { localStorage.removeItem(KEY); load(); st.stage = "brief"; save(); render(); };
+      return;
+    }
     frame(`
       <div class="cert">
         <div class="eyebrow">Smith's Classroom · ${W("Certificate of Completion","Certificado de finalización")}</div>
