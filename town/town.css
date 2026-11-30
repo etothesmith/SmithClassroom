@@ -749,3 +749,19 @@ body.wx-storm .ehead::before{content:"";position:absolute;inset:0;pointer-events
 .smkbtns{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;justify-content:flex-end}.smkcard{flex-wrap:wrap}.smkhall{display:grid;gap:8px;justify-items:start}
 #smkOverlay{position:fixed;inset:0;z-index:400;background:#1D1B2E}#smkOverlay iframe{width:100%;height:100%;border:0;display:block}
 #smkOverlay>.btn{position:absolute;top:10px;right:10px;z-index:2;font-size:13px;padding:6px 10px}
+
+/* ---------- Policy Pros (AP Macro Unit 5) ---------- */
+#u5Overlay{position:fixed;inset:0;z-index:400;background:#eef3ff}#u5Overlay iframe{width:100%;height:100%;border:0;display:block}
+body.u5open{overflow:hidden}
+.u5pop{position:fixed;inset:0;z-index:390;background:#0b1233b0;display:flex;align-items:center;justify-content:center;padding:16px;animation:u5in .25s ease}
+@keyframes u5in{from{opacity:0}}
+.u5card{background:#fff;border-radius:20px;max-width:520px;width:100%;padding:0 20px 18px;box-shadow:0 20px 60px #0006;overflow:hidden;max-height:92vh;overflow-y:auto}
+.u5top{margin:0 -20px 10px;background:linear-gradient(90deg,#16204a,#2f6fe0);color:#ffd66b;font-weight:800;padding:10px 20px;letter-spacing:.5px}
+.u5card h2{margin:6px 0}.u5steps{padding-left:20px;margin:8px 0}.u5steps li{margin:5px 0}
+.u5find{background:#f3f6ff;border-radius:10px;padding:7px 10px;font-size:14px}
+.u5btns{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+.u5ban{border-left:8px solid #2f6fe0}
+.u5b{background:#2f6fe0!important;color:#fff!important}
+.u5prog{display:grid;gap:6px}.u5row{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:10px;background:#f5f6fb;opacity:.7}
+.u5row b{flex:1}.u5row.d{background:#eaf8f0;opacity:1}.u5row.c{background:#e8efff;opacity:1;outline:2px solid #2f6fe0}
+.u5tab{width:100%;border-collapse:collapse;margin-top:8px;color:var(--ink,#222)}.u5tab th,.u5tab td{text-align:left;padding:4px 6px;border-bottom:1px solid #0001;font-size:13px}

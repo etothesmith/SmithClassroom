@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Policy Pros · AP Macro Unit 5</title>
+<style>
+@font-face{font-family:"Baloo 2";font-weight:800;font-display:swap;src:url(fonts/baloo-2-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"Nunito";font-weight:600;font-display:swap;src:url(fonts/nunito-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Nunito";font-weight:800;font-display:swap;src:url(fonts/nunito-latin-800-normal.woff2) format("woff2")}
+:root{--ink:#1d2340;--soft:#5b6283;--bg:#eef3ff;--card:#fff;--line:#d9e0f5;--blue:#2f6fe0;--green:#17a35a;--red:#e0453b;--gold:#f2b632;--purple:#7a4fd8;--navy:#16204a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.45 Nunito,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{background:radial-gradient(1200px 500px at 50% -120px,#cfdcff,transparent),var(--bg);min-height:100vh}
+h1,h2,h3{font-family:"Baloo 2",Nunito,system-ui,sans-serif;font-weight:800;line-height:1.1;margin:.2em 0}
+button{font:inherit;cursor:pointer}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--navy);color:#fff;box-shadow:0 2px 10px #0003}
+.top b{font-family:"Baloo 2",sans-serif;font-size:20px;letter-spacing:.3px}
+.top .sp{flex:1}
+.pill{background:#ffffff1f;border-radius:999px;padding:3px 10px;font-size:14px;white-space:nowrap}
+.tbtn{background:#ffffff26;color:#fff;border:0;border-radius:10px;padding:6px 10px}
+.tbtn:hover{background:#ffffff40}
+main{max-width:920px;margin:0 auto;padding:16px 14px 60px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px 18px;margin:12px 0;box-shadow:0 3px 0 var(--line)}
+.btn{border:0;border-radius:12px;padding:11px 18px;background:#e7ecfb;color:var(--ink);font-weight:800}
+.btn.primary{background:var(--blue);color:#fff;box-shadow:0 3px 0 #1f4fa8}
+.btn.go{background:var(--green);color:#fff;box-shadow:0 3px 0 #0f7340}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.btn+.btn{margin-left:8px}
+.muted{color:var(--soft)}
+.eyebrow{font-size:13px;text-transform:uppercase;letter-spacing:1.2px;color:var(--soft);font-weight:800}
+.boss{display:flex;gap:14px;align-items:flex-end}
+.boss img{width:88px;height:auto;image-rendering:pixelated;flex:none;filter:drop-shadow(0 3px 0 #0002)}
+.bubble{position:relative;background:#fff8e2;border:2px solid #f0d58a;border-radius:16px;padding:10px 14px;flex:1}
+.bubble:before{content:"";position:absolute;left:-12px;bottom:16px;border:6px solid transparent;border-right-color:#f0d58a;border-width:6px 12px 6px 0}
+.bubble p{margin:.25em 0}
+.rival{background:#ffecec;border:2px dashed #f2a3a3;border-radius:14px;padding:8px 12px;margin-top:10px;font-size:15px}
+/* ladder */
+.ladder{display:grid;gap:10px}
+.rung{display:flex;align-items:center;gap:12px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px 14px}
+.rung .em{font-size:30px;width:44px;text-align:center}
+.rung .tx{flex:1;min-width:0}
+.rung .tx small{display:block;color:var(--soft);font-size:13px}
+.rung.lock{opacity:.55}
+.rung.now{border-color:var(--blue);box-shadow:0 0 0 4px #2f6fe022}
+.rung.done{border-color:#9ad8b6;background:#f3fcf7}
+.stars{color:var(--gold);letter-spacing:2px}
+.how{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.how div{background:#f3f6ff;border-radius:12px;padding:8px;font-size:13.5px;text-align:center}
+.how b{display:block;font-size:22px}
+@media (max-width:640px){.how{grid-template-columns:repeat(2,1fr)}.boss img{width:64px}}
+/* training */
+.dots{display:flex;gap:6px;margin:4px 0 8px}
+.dots i{flex:1;height:7px;border-radius:5px;background:#dfe5f7}
+.dots i.on{background:var(--blue)}.dots i.ok{background:var(--green)}
+.def{border-left:5px solid var(--purple);background:#f6f2ff;border-radius:10px;padding:8px 12px;margin:8px 0}
+.def b{color:var(--purple)}
+.timer{height:8px;background:#e5e9f6;border-radius:6px;overflow:hidden;margin:10px 0 4px}
+.timer i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#f59a2e);width:0}
+/* questions */
+.q h3{font-family:Nunito,sans-serif;font-weight:800;font-size:19px;line-height:1.35}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opt{text-align:left;background:#f4f7ff;border:2px solid #d6def6;border-radius:12px;padding:11px 14px;font-weight:700}
+.opt:hover:not(:disabled){border-color:var(--blue)}
+.opt.right{background:#e3f8ec;border-color:var(--green)}
+.opt.wrong{background:#ffe8e6;border-color:var(--red)}
+.opt:disabled{cursor:default}
+.lock{font-size:13px;color:var(--soft);margin-top:8px}
+.fb{margin-top:12px;border-radius:12px;padding:10px 14px;font-weight:700}
+.fb.ok{background:#e3f8ec;border:2px solid #9ad8b6}.fb.no{background:#fff1ea;border:2px solid #f6b99a}
+.num{display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap}
+.num input{font:inherit;font-size:20px;padding:9px 12px;border:2px solid #cfd8f3;border-radius:12px;width:180px}
+.shiftbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.shiftbtns .opt{flex:1;min-width:150px;text-align:center}
+svg.g{width:100%;max-width:420px;display:block;margin:8px auto 0;background:#fbfcff;border:2px solid #e3e8f7;border-radius:12px}
+svg.g text{font:700 12px Nunito,sans-serif;fill:#3a4166}
+svg.g .cv{transition:transform 1s cubic-bezier(.3,1.4,.5,1)}
+svg.g .ghost{opacity:.3}
+svg.g .hi path{stroke-width:5}
+/* shift HUD */
+.hud{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center}
+.bar{height:14px;background:#e3e8f7;border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#3ec97a,var(--green));transition:width .5s}
+.bar.ty i{background:linear-gradient(90deg,#f7a1a1,var(--red))}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font-size:12.5px;padding:3px 9px;border-radius:999px;background:#eef1fb;border:1px solid #d8def3}
+.chip.ok{background:#e3f8ec;border-color:#9ad8b6}
+.ticker{overflow:hidden;white-space:nowrap;background:#16204a;color:#ffd66b;border-radius:10px;padding:5px 0;font-size:14px;margin-top:10px}
+.ticker span{display:inline-block;padding-left:100%;animation:tick 26s linear infinite}
+@keyframes tick{to{transform:translateX(-100%)}}
+.streak{font-size:15px;font-weight:800;color:#e0702b}
+/* overlay */
+.ov{position:fixed;inset:0;background:#0b1233b8;display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+.ov .card{max-width:560px;width:100%;animation:pop .25s ease}
+@keyframes pop{from{transform:scale(.92);opacity:0}}
+.skillrow{display:grid;grid-template-columns:200px 1fr 54px;gap:10px;align-items:center;margin:6px 0;font-size:14.5px}
+@media (max-width:560px){.skillrow{grid-template-columns:1fr 70px 44px}}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#16204a;color:#ffd66b;border-radius:8px;padding:3px 9px;font-size:15px}
+canvas#conf{position:fixed;inset:0;pointer-events:none;z-index:30}
+.center{text-align:center}
+.big{font-size:44px}
+</style>
+</head>
+<body>
+<div class="top"><b>📈 Policy Pros</b><span class="pill">AP Macro · Unit 5</span><span class="sp"></span><span class="pill" id="who"></span><button class="tbtn" id="mute" title="Sound">🔊</button><button class="tbtn" id="home" title="Career ladder">🏢 Ladder</button><button class="tbtn" id="closeBtn" title="Back to Smithtopia" hidden>✕ Back to town</button></div>
+<main id="app"></main>
+<canvas id="conf"></canvas>
+<script src="policy_pros_data.js"></script>
+<script>
+(function(){
+"use strict";
+const {BOSS, CH, FINAL} = window.U5;
+const NEED = 14, PER_SKILL = 2, Q_SECS = 60, RETEACH_WAIT = [8, 15, 25], KEY = "u5-progress-v1", SALT = "smithtopia-u5-fed";
+const PAY = {desk:{coins:4, xp:200, town:15}, final:{coins:5, xp:300, town:40}};
+const qs = new URLSearchParams(location.search);
+let BR = null; try { BR = (window.parent !== window && window.parent.U5BRIDGE) || null; } catch(e){ BR = null; }
+const $ = s => document.querySelector(s), app = $("#app");
+const E = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rnd = n => Math.floor(Math.random() * n);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const words = s => String(s).split(/\s+/).length;
+const readSecs = q => Math.max(3, Math.min(7, Math.round((words(q.q) + (q.o || []).join(" ").split(/\s+/).length) / 9)));
+const pageSecs = p => Math.max(10, Math.min(35, Math.round((words(p.speech) + p.defs.map(d => d.join(" ")).join(" ").split(/\s+/).length + p.body.join(" ").split(/\s+/).length) / 6)));
+const IMG = {order:"econ_boss_order.png", star:"econ_boss_star.png", inspect:"econ_boss_inspect.png", scowl:"econ_boss_scowl.png", yell:"econ_boss_yell.png"};
+const boss = (mood, html) => `<div class="boss"><img src="${IMG[mood] || IMG.order}" alt="${E(BOSS.name)}"><div class="bubble"><div class="eyebrow">${E(BOSS.name)}</div>${html}</div></div>`;
+
+/* ------------------------------------------------------------ save */
+let S = load();
+function blank(){ return {v:1, name:"", ch:{}, fin:{st:"offer", best:0, tries:0}, paid:{}, mute:false}; }
+function load(){
+  let s = null;
+  try { s = BR && BR.load ? BR.load() : null; } catch(e){ s = null; }
+  if (!s) { try { s = JSON.parse(localStorage.getItem(KEY) || "null"); } catch(e){ s = null; } }
+  s = Object.assign(blank(), s || {}); s.ch = s.ch || {}; s.fin = s.fin || {st:"offer", best:0, tries:0}; s.paid = s.paid || {};
+  return s;
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} try { BR && BR.save && BR.save(JSON.parse(JSON.stringify(S))); } catch(e){} }
+const chs = id => S.ch[id] = S.ch[id] || {st:"offer", pg:0, tr:[]};
+const isDone = id => id === "final" ? S.fin.st === "done" : (S.ch[id] && S.ch[id].st === "done");
+const unlocked = i => i === 0 || isDone(CH[i - 1].id);
+const finalOpen = () => CH.every(c => isDone(c.id));
+
+/* name */
+(function(){ let n = ""; try { n = BR && BR.name ? BR.name() : ""; } catch(e){} n = n || qs.get("name") || S.name || ""; S.name = String(n).slice(0, 40); })();
+
+/* ------------------------------------------------------------ sound */
+let AC = null;
+function beep(ok){ if (S.mute) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const t = AC.currentTime;
+  (ok ? [660, 880] : [220, 180]).forEach((f, i) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = ok ? "triangle" : "sawtooth"; o.frequency.value = f;
+    g.gain.setValueAtTime(.0001, t + i * .09); g.gain.exponentialRampToValueAtTime(ok ? .16 : .07, t + i * .09 + .02); g.gain.exponentialRampToValueAtTime(.0001, t + i * .09 + .16);
+    o.connect(g).connect(AC.destination); o.start(t + i * .09); o.stop(t + i * .09 + .18); }); } catch(e){} }
+$("#mute").onclick = () => { S.mute = !S.mute; $("#mute").textContent = S.mute ? "🔇" : "🔊"; save(); };
+$("#mute").textContent = S.mute ? "🔇" : "🔊";
+$("#home").onclick = () => { stopTimers(); goHome(); };
+if (BR && BR.close) { $("#closeBtn").hidden = false; $("#closeBtn").onclick = () => { stopTimers(); BR.close(); }; }
+
+/* ------------------------------------------------------------ timers */
+let TIMERS = [];
+let FAST = 1; try { if (localStorage.getItem("pp.fast")) FAST = 0.03; } catch(e){}   /* automated tests only */
+const later = (fn, ms) => { const t = setTimeout(fn, ms * FAST); TIMERS.push(t); return t; };
+const every = (fn, ms) => { const t = setInterval(fn, ms); TIMERS.push(t); return t; };
+function stopTimers(){ TIMERS.forEach(t => { clearTimeout(t); clearInterval(t); }); TIMERS = []; }
+/* a filling bar that calls done after secs */
+function countdown(el, secs, label, done){
+  if (!el) return; let left = secs; const draw = () => { el.innerHTML = `<div class="timer"><i style="width:${(secs - left) / secs * 100}%"></i></div><div class="lock">${left > 0 ? `⏳ ${E(label)} ${left}s` : "✅ Ready"}</div>`; };
+  draw(); const iv = every(() => { left--; draw(); if (left <= 0) { clearInterval(iv); done && done(); } }, 1000 * FAST);
+}
+
+/* ------------------------------------------------------------ graphs */
+const GR = {
+  adas:{x:"Real GDP", y:"Price level", cv:{AD:{d:"M95,60.9 L285,199.1", col:"#2f6fe0", lab:[284,214]}, SRAS:{d:"M80,200 L300,60", col:"#e0453b", lab:[302,58]}, LRAS:{d:"M190,30 L190,230", col:"#127a43", lab:[176,26]}}, foot:[["Yf",190]]},
+  pc:{x:"Unemployment rate", y:"Inflation rate", cv:{SRPC:{d:"M70,40 Q120,200 320,212", col:"#7a4fd8", lab:[296,204]}, LRPC:{d:"M190,30 L190,230", col:"#127a43", lab:[176,26]}}, foot:[["NRU",190]]},
+  lf:{x:"Quantity of loanable funds", y:"Real interest rate", cv:{S:{d:"M80,200 L300,60", col:"#e2832b", lab:[304,58]}, D:{d:"M80,50 L300,210", col:"#2f6fe0", lab:[304,214]}}, foot:[]},
+  mm:{x:"Quantity of money", y:"Nominal interest rate", cv:{MS:{d:"M190,30 L190,230", col:"#127a43", lab:[180,26]}, MD:{d:"M70,50 L320,210", col:"#2f6fe0", lab:[300,206]}}, foot:[]},
+  ppc:{x:"Consumer goods", y:"Capital goods", cv:{PPC:{d:"M40,70 Q230,70 250,230", col:"#7a4fd8", lab:[200,92]}}, foot:[]}
+};
+function graph(kind, o){
+  o = o || {}; const g = GR[kind]; if (!g) return "";
+  const off = {}; if (kind === "adas" && o.st === "rec") off.AD = -50; if (kind === "adas" && o.st === "inf") off.AD = 50;
+  const cvs = Object.entries(g.cv).map(([k, c]) => `<g class="cv${o.hi === k ? " hi" : ""}" data-c="${k}" style="transform-origin:40px 230px;transform:translateX(${off[k] || 0}px)"><path d="${c.d}" stroke="${c.col}" stroke-width="3.5" fill="none" stroke-linecap="round"/><text x="${c.lab[0]}" y="${c.lab[1]}" style="fill:${c.col}">${k}</text></g>`).join("");
+  let dot = "";
+  if (kind === "adas" && o.st) { const dx = off.AD || 0, x = 80 + (150 + 0.7273 * dx) / 1.3636, y = 200 - 0.6364 * (x - 80);
+    dot = `<line x1="40" y1="${y}" x2="${x}" y2="${y}" stroke="#9aa3c7" stroke-dasharray="4 4"/><line x1="${x}" y1="${y}" x2="${x}" y2="230" stroke="#9aa3c7" stroke-dasharray="4 4"/><circle cx="${x}" cy="${y}" r="5.5" fill="#16204a"/><text x="${x - 6}" y="246">Y₁</text>`; }
+  if (kind === "lf" || kind === "mm") dot = `<circle cx="190" cy="${kind === "lf" ? 130 : 130}" r="5" fill="#16204a"/><line x1="40" y1="130" x2="190" y2="130" stroke="#9aa3c7" stroke-dasharray="4 4"/><text x="16" y="134">${kind === "lf" ? "r₁" : "i₁"}</text>`;
+  return `<svg class="g" viewBox="0 0 360 262" role="img" aria-label="${E(g.y)} vs ${E(g.x)} graph">
+    <line x1="40" y1="18" x2="40" y2="230" stroke="#3a4166" stroke-width="2.5"/><line x1="40" y1="230" x2="345" y2="230" stroke="#3a4166" stroke-width="2.5"/>
+    <text x="46" y="14">${E(g.y)}</text><text x="345" y="256" text-anchor="end">${E(g.x)}</text>
+    ${g.foot.map(([t, x]) => `<text x="${x}" y="246" text-anchor="middle">${t}</text>`).join("")}${cvs}${dot}</svg>`;
+}
+function animateShift(box, kind, c, dir){
+  const g = box.querySelector(`.cv[data-c="${c}"]`); if (!g || dir === "N") return;
+  const ghost = g.cloneNode(true); ghost.classList.add("ghost"); ghost.classList.remove("hi"); g.parentNode.insertBefore(ghost, g);
+  const t = g.querySelector("text"); if (t) t.textContent = c + "₂";
+  const tr = kind === "ppc" ? `scale(${dir === "R" ? 1.2 : .8})` : `translateX(${dir === "R" ? 48 : -48}px)`;
+  requestAnimationFrame(() => requestAnimationFrame(() => { g.style.transform = tr; }));
+}
+
+/* ------------------------------------------------------------ one question
+   renders q into el; calls done(ok) once, after showing feedback */
+function askQ(el, q, done, opt){
+  opt = opt || {};
+  const lockS = opt.noLock ? 0 : readSecs(q); window.PP_CUR = q;
+  const kind = q.t === "shift" ? q.g : (q.g && q.g.k);
+  let html = `<div class="q">${opt.tag ? `<div class="eyebrow">${opt.tag}</div>` : ""}<h3>${E(q.q)}</h3>${kind ? `<div class="gbox">${graph(kind, q.t === "shift" ? {hi:q.c} : q.g)}</div>` : ""}`;
+  let order = [];
+  if (q.t === "mc") { order = shuffle(q.o.map((_, i) => i)); html += `<div class="opts">${order.map(i => `<button class="opt" data-i="${i}" disabled>${E(q.o[i])}</button>`).join("")}</div>`; }
+  else if (q.t === "num") html += `<div class="num"><input type="text" inputmode="decimal" autocomplete="off" placeholder="Type a number" disabled> <span class="muted">${E(q.unit || "")}</span><button class="btn primary sub" disabled>Submit</button></div>`;
+  else if (q.t === "shift") { const isPPC = q.g === "ppc";
+    html += `<div class="shiftbtns">${[["L", isPPC ? "⬋ Shifts inward" : "⬅️ Shifts left"], ["N", "⏸️ No shift"], ["R", isPPC ? "⬈ Shifts outward" : "➡️ Shifts right"]].map(([k, l]) => `<button class="opt" data-k="${k}" disabled>${l}</button>`).join("")}</div>`; }
+  html += `<div class="lockbox"></div><div class="fbx"></div></div>`;
+  el.innerHTML = html;
+  const btns = [...el.querySelectorAll(".opt")], inp = el.querySelector("input"), sub = el.querySelector(".sub");
+  let answered = false, qt = null;
+  const enable = () => { btns.forEach(b => b.disabled = false); if (inp) { inp.disabled = false; sub.disabled = false; inp.focus(); } const lb = el.querySelector(".lockbox"); if (lb) lb.innerHTML = opt.timer ? `<div class="lock" id="qclock"></div>` : "";
+    if (opt.timer) { let left = opt.timer; const tick = () => { const c = el.querySelector("#qclock"); if (c) c.textContent = `⏱️ ${left}s`; if (left-- <= 0) finish(false, true); }; tick(); qt = every(tick, 1000); } };
+  const finish = (ok, timeUp) => {
+    if (answered) return; answered = true; if (qt) clearInterval(qt);
+    btns.forEach(b => b.disabled = true); if (inp) { inp.disabled = true; sub.disabled = true; }
+    if (q.t === "mc") btns.forEach(b => { const i = +b.dataset.i; if (i === q.a) b.classList.add("right"); });
+    if (q.t === "shift") { btns.forEach(b => { if (b.dataset.k === q.a) b.classList.add("right"); }); animateShift(el, q.g, q.c, q.a); }
+    const lb = el.querySelector(".lockbox"); if (lb) lb.innerHTML = "";
+    beep(ok);
+    el.querySelector(".fbx").innerHTML = `<div class="fb ${ok ? "ok" : "no"}">${ok ? "✅ Correct! " : timeUp ? "⏰ Time's up. " : "❌ Not quite. "}${q.t === "num" && !ok ? `The answer is <b>${E(q.a)}</b>${q.unit && q.unit !== "$" ? " " + E(q.unit) : ""}. ` : ""}${E(q.why)}</div>`;
+    done(ok);
+  };
+  btns.forEach(b => b.onclick = () => { if (q.t === "mc") { const i = +b.dataset.i; if (i !== q.a) b.classList.add("wrong"); finish(i === q.a); }
+    else { if (b.dataset.k !== q.a) b.classList.add("wrong"); finish(b.dataset.k === q.a); } });
+  if (inp) { const go = () => { const v = parseFloat(String(inp.value).replace(/[$,%\s]/g, "")); if (isNaN(v)) { inp.focus(); return; } finish(Math.abs(v - q.a) <= (q.tol || 0.01)); };
+    sub.onclick = go; inp.onkeydown = e => { if (e.key === "Enter") go(); }; }
+  if (lockS) { const lb = el.querySelector(".lockbox"); countdown(lb, lockS, "Read carefully…", enable); } else enable();
+}
+
+/* ------------------------------------------------------------ rewards */
+function outbox(ev){ try { const box = JSON.parse(localStorage.getItem("world.outbox") || "[]"); if (!box.some(e => e.type === ev.type && e.id === ev.id)) box.push(ev); localStorage.setItem("world.outbox", JSON.stringify(box)); } catch(e){}
+  try { window.parent !== window && window.parent.postMessage({world:"outbox"}, location.origin); } catch(e){} }
+function reward(key, p, label){
+  if (S.paid[key]) return false; S.paid[key] = Date.now();
+  outbox({type:"award", id:"u5_" + key, coins:p.coins, xp:p.xp, label:"Policy Pros: " + label});
+  try { BR && BR.pay && BR.pay(key, p.town, label); } catch(e){}
+  save(); return true;
+}
+function hash(s){ let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36).toUpperCase().slice(-4).padStart(4, "0"); }
+function makeCode(n){ const nonce = Math.random().toString(36).slice(2, 6).toUpperCase(); return `U5${n}-${nonce}-${hash((S.name || "").toLowerCase() + "|" + n + "|" + nonce + "|" + SALT)}`; }
+
+/* ------------------------------------------------------------ home: the career ladder */
+function goHome(){
+  stopTimers(); window.scrollTo(0, 0);
+  $("#who").textContent = S.name ? "👤 " + S.name : "";
+  const done = CH.filter(c => isDone(c.id)).length + (isDone("final") ? 1 : 0);
+  const stLabel = {offer:"Job offer", train:"Training", shift:"On shift", review:"Performance review", promo:"Promotion"};
+  const rung = (c, i) => { const st = c.id === "final" ? S.fin : S.ch[c.id], d = isDone(c.id), open = c.id === "final" ? finalOpen() : unlocked(i);
+    const cur = open && !d; const stars = d && st.stars ? "★".repeat(st.stars) + "☆".repeat(3 - st.stars) : "";
+    return `<div class="rung ${d ? "done" : cur ? "now" : "lock"}"><div class="em">${d ? "✅" : open ? c.e : "🔒"}</div>
+      <div class="tx"><b>Section ${c.n}: ${E(c.job)}</b><small>${E(c.topic)}</small>
+      ${d ? `<small><span class="stars">${stars}</span> ${st.acc != null ? `· ${st.acc}% accuracy` : ""}${st.score != null ? `· ${st.score}/${FINAL.total}` : ""} · code <span class="code">${E(st.code || "")}</span></small>` : cur && st && st.st !== "offer" ? `<small>▶ In progress: ${stLabel[st.st] || ""}</small>` : ""}</div>
+      ${d ? `<button class="btn" onclick="PP.notes('${c.id}')">📖 Notes</button>` : open ? `<button class="btn primary" onclick="PP.open('${c.id}')">${st && st.st !== "offer" ? "Continue" : "Start"}</button>` : `<span class="muted" style="font-size:13px">Finish section ${c.n - 1}</span>`}</div>`; };
+  app.innerHTML = `<div class="card">${boss(done ? "star" : "order", `<p><b>Welcome${S.name ? ", " + E(S.name.split(" ")[0]) : ""}!</b> I'm ${E(BOSS.name)}, ${E(BOSS.title)}.</p>
+      <p>This is your <b>AP Macroeconomics Unit 5</b> career: work your way up from Treasury Analyst to Chief Economist. ${done ? `You've finished <b>${done} of 7</b> sections.` : "Start with Section 1."}</p>`)}
+    <div class="how"><div><b>📩</b>Accept the job offer</div><div><b>📚</b>Train: read, then check yourself</div><div><b>⏱️</b>Work a shift: ${NEED} correct</div><div><b>🏅</b>Review → promotion + code</div></div>
+    <p class="muted" style="font-size:14px;margin:10px 0 0">Do <b>one section at a time</b>; each takes about 15–20 minutes and your progress saves automatically. Miss the same idea twice and I'll re-teach it before you go on.</p></div>
+    <div class="ladder">${CH.map(rung).join("")}${rung(FINAL, 6)}</div>`;
+}
+
+/* ------------------------------------------------------------ a desk */
+let C = null;
+function openCh(id){
+  stopTimers(); window.scrollTo(0, 0);
+  if (id === "final") return openFinal();
+  C = CH.find(c => c.id === id); const st = chs(id);
+  ({offer:paintOffer, train:paintTrain, shift:paintShift, review:paintReview, promo:paintPromo, done:goHome})[st.st]();
+}
+function head(stage){ const steps = ["Offer", "Training", "Shift", "Review", "Promotion"];
+  return `<div class="eyebrow">${C.e} Section ${C.n} · ${E(C.desk)}</div><div class="dots">${steps.map((s, i) => `<i class="${i < stage ? "ok" : i === stage ? "on" : ""}" title="${s}"></i>`).join("")}</div>`; }
+
+function paintOffer(){
+  app.innerHTML = `<div class="card">${head(0)}<h2>📩 Job offer: ${E(C.job)}</h2><p class="muted">${E(C.topic)}</p>
+    ${boss("order", C.offer.map((l, i) => `<p class="ln" style="opacity:0;transition:opacity .4s">${E(l)}</p>`).join(""))}
+    <div class="rival">😏 <b>Rival watch:</b> ${E(C.tyler)}</div>
+    <p style="margin-top:14px"><button class="btn go" id="acc" disabled>✍️ Accept the job</button> <button class="btn" onclick="PP.home()">Not now</button></p></div>`;
+  [...app.querySelectorAll(".ln")].forEach((p, i) => later(() => p.style.opacity = 1, 250 + i * 900));
+  later(() => { const b = $("#acc"); if (b) b.disabled = false; }, 250 + C.offer.length * 900);
+  $("#acc").onclick = () => { chs(C.id).st = "train"; chs(C.id).pg = 0; save(); paintTrain(); };
+}
+
+function paintTrain(){
+  window.scrollTo(0, 0);
+  const st = chs(C.id), i = Math.min(st.pg | 0, C.pages.length - 1), p = C.pages[i], seen = (st.tr || []).includes(i);
+  app.innerHTML = `<div class="card">${head(1)}<div class="eyebrow">Training ${i + 1} of ${C.pages.length}</div><h2>📚 ${E(p.h)}</h2>
+    ${boss("order", `<p>${E(p.speech)}</p>`)}
+    ${p.defs.map(([t, d]) => `<div class="def"><b>${E(t)}</b>: ${E(d)}</div>`).join("")}
+    ${p.body.map(b => `<p>${E(b)}</p>`).join("")}
+    <div id="rd"></div></div>
+    <div class="card" id="try" style="display:none"><div class="eyebrow">✏️ Check yourself</div><div id="tq"></div><div id="tnext" style="margin-top:12px"></div></div>`;
+  const showTry = () => { $("#try").style.display = ""; tryOnce(); };
+  const tryOnce = () => { $("#tnext").innerHTML = ""; askQ($("#tq"), p.tryq, ok => {
+      if (ok) { st.tr = [...new Set([...(st.tr || []), i])]; save();
+        $("#tnext").innerHTML = `<button class="btn go" id="nx">${i + 1 < C.pages.length ? "Next lesson ➡️" : "Start my shift ⏱️"}</button>`;
+        $("#nx").onclick = () => { if (i + 1 < C.pages.length) { st.pg = i + 1; save(); paintTrain(); } else { st.st = "shift"; st.sh = null; save(); paintShift(); } };
+      } else { $("#tnext").innerHTML = `<div id="rw"></div>`; countdown($("#rw"), 6, "Re-read the lesson above, then try again in", () => { $("#tnext").innerHTML = `<button class="btn primary" id="again">Try again</button>`; $("#again").onclick = tryOnce; }); }
+    }, {noLock:seen}); };
+  if (seen) showTry(); else countdown($("#rd"), pageSecs(p), "Read the lesson. The practice question opens in", showTry);
+}
+
+/* ------------------------------------------------------------ the shift */
+const NEWS = ["📰 BREAKING: Smithtopia Council demands answers on the economy", "📉 Markets jittery ahead of the Fed meeting", "🏗️ Mayor promises new bridge — who pays?",
+  "☕ Coffee prices up again at the Plaza café", "🎓 Colonial grads enter the job market", "💬 Tyler claims he's \"basically the Fed chair\"", "🏦 Bank of Smithtopia reports record deposits", "🚢 Port traffic doubles this quarter"];
+function newShift(){ const k = {}; Object.keys(C.skills).forEach(s => k[s] = [0, 0]); return {r:0, w:0, k, seen:[], miss:[], rt:{}, n:0, streak:0, best:0, ty:0}; }
+function pickQ(sh){
+  /* a missed question that has waited its turn comes back first */
+  const due = sh.miss.find(m => m[1] <= sh.n); if (due) { sh.miss = sh.miss.filter(m => m !== due); return due[0]; }
+  const need = Object.keys(C.skills).filter(s => sh.k[s][0] < PER_SKILL);
+  const pool = C.qs.map((q, i) => i).filter(i => !sh.seen.includes(i) && !sh.miss.some(m => m[0] === i));
+  let cand = pool.filter(i => need.includes(C.qs[i].s));
+  if (!cand.length) cand = pool;
+  if (!cand.length) { const old = C.qs.map((q, i) => i).filter(i => !sh.miss.some(m => m[0] === i)); cand = need.length ? old.filter(i => need.includes(C.qs[i].s)) : old; if (!cand.length) cand = old; }
+  /* prefer the skill with the fewest right answers */
+  cand.sort((a, b) => sh.k[C.qs[a].s][0] - sh.k[C.qs[b].s][0] + (Math.random() - .5) * .9);
+  return cand[0];
+}
+function shiftDone(sh){ return sh.r >= NEED && Object.keys(C.skills).every(s => sh.k[s][0] >= PER_SKILL); }
+function paintShift(){
+  window.scrollTo(0, 0); const st = chs(C.id); st.sh = st.sh || newShift(); const sh = st.sh; save();
+  if (shiftDone(sh)) { st.st = "review"; save(); return paintReview(); }
+  const qi = sh.cur != null ? sh.cur : (sh.cur = pickQ(sh)); save();
+  const q = C.qs[qi];
+  const chips = Object.entries(C.skills).map(([k, l]) => `<span class="chip ${sh.k[k][0] >= PER_SKILL ? "ok" : ""}">${sh.k[k][0] >= PER_SKILL ? "✓" : "○"} ${E(l)} ${Math.min(sh.k[k][0], PER_SKILL)}/${PER_SKILL}</span>`).join("");
+  app.innerHTML = `<div class="card">${head(2)}<h2>⏱️ Shift at ${E(C.desk)}</h2>
+    <div class="hud"><div><div class="bar"><i style="width:${Math.min(100, sh.r / NEED * 100)}%"></i></div></div><b>✅ ${sh.r}/${NEED}</b>
+      <div><div class="bar ty"><i style="width:${Math.min(100, sh.ty / NEED * 100)}%"></i></div></div><span class="muted" style="font-size:14px">😏 Tyler ${sh.ty}/${NEED}</span></div>
+    <div class="chips">${chips}</div>
+    ${sh.streak >= 2 ? `<div class="streak" style="margin-top:6px">🔥 ${sh.streak} in a row!</div>` : ""}
+    <div class="ticker"><span>${NEWS.map(E).join("   ·   ")}</span></div></div>
+    <div class="card" id="qc"></div><div id="qn" class="center"></div>`;
+  askQ($("#qc"), q, ok => {
+    sh.n++; sh.cur = null; const s = q.s;
+    if (ok) { sh.r++; sh.k[s][0]++; sh.streak++; sh.best = Math.max(sh.best, sh.streak); sh.seen.push(qi); }
+    else { sh.w++; sh.k[s][1]++; sh.streak = 0; sh.miss.push([qi, sh.n + 3]); }
+    /* Tyler keeps pace but never quite wins */
+    if (Math.random() < .62 && sh.ty < NEED - 1) sh.ty++;
+    save();
+    const bars = app.querySelectorAll(".hud .bar i"), lab = app.querySelectorAll(".hud > b, .hud > span");
+    if (bars[0]) bars[0].style.width = Math.min(100, sh.r / NEED * 100) + "%"; if (bars[1]) bars[1].style.width = Math.min(100, sh.ty / NEED * 100) + "%";
+    if (lab[0]) lab[0].textContent = `✅ ${sh.r}/${NEED}`; if (lab[1]) lab[1].textContent = `😏 Tyler ${sh.ty}/${NEED}`;
+    const misses = sh.k[s][1], needTeach = !ok && misses >= 2 && (sh.rt[s] | 0) < misses - 1;
+    $("#qn").innerHTML = `<button class="btn ${needTeach ? "primary" : "go"}" id="nx">${needTeach ? "📖 Quick re-teach" : shiftDone(sh) ? "Finish the shift 🏁" : "Next case ➡️"}</button>`;
+    $("#nx").onclick = () => { if (needTeach) reteach(s, sh, paintShift); else paintShift(); };
+    if (!ok) { $("#nx").disabled = true; later(() => { const b = $("#nx"); if (b) b.disabled = false; }, 2500); }
+  }, {tag:`Case ${sh.n + 1} · ${E(C.skills[q.s])}`, timer:Q_SECS});
+}
+function reteach(s, sh, back){
+  const k = sh.rt[s] | 0, wait = RETEACH_WAIT[Math.min(k, RETEACH_WAIT.length - 1)]; sh.rt[s] = k + 1; save();
+  const ov = document.createElement("div"); ov.className = "ov";
+  ov.innerHTML = `<div class="card">${boss("inspect", `<p><b>Hold on — let's re-teach "${E(C.skills[s])}".</b></p><p>${E(C.teach[s])}</p>`)}<div id="rtw"></div><p class="center"><button class="btn go" id="rtok" disabled>Got it — back to work</button></p></div>`;
+  document.body.appendChild(ov);
+  countdown(ov.querySelector("#rtw"), wait, "Read it twice. Back to work in", () => { const b = ov.querySelector("#rtok"); if (b) b.disabled = false; });
+  ov.querySelector("#rtok").onclick = () => { ov.remove(); back(); };
+}
+
+/* ------------------------------------------------------------ review: exit ticket on the weakest skills */
+function paintReview(){
+  window.scrollTo(0, 0); const st = chs(C.id), sh = st.sh || newShift();
+  const acc = sh.r + sh.w ? Math.round(sh.r / (sh.r + sh.w) * 100) : 100;
+  if (!st.rv) { const weak = Object.keys(C.skills).sort((a, b) => (sh.k[b][1] / (sh.k[b][0] + sh.k[b][1] || 1)) - (sh.k[a][1] / (sh.k[a][0] + sh.k[a][1] || 1)) || Math.random() - .5).slice(0, 3);
+    st.rv = {sk:weak, i:0, used:[]}; save(); }
+  const rv = st.rv;
+  const rows = Object.entries(C.skills).map(([k, l]) => { const [r, w] = sh.k[k] || [0, 0], p = r + w ? Math.round(r / (r + w) * 100) : 100;
+    return `<div class="skillrow"><span>${E(l)}</span><div class="bar"><i style="width:${p}%;${p < 70 ? "background:linear-gradient(90deg,#f7c76b,#f08c2e)" : ""}"></i></div><b>${p}%</b></div>`; }).join("");
+  if (rv.i >= rv.sk.length) return finishDesk(acc);
+  const s = rv.sk[rv.i];
+  const pool = C.qs.map((q, i) => i).filter(i => C.qs[i].s === s && !rv.used.includes(i));
+  const missed = (sh.miss || []).map(m => m[0]);
+  const qi = rv.cur != null ? rv.cur : (rv.cur = (shuffle(pool).sort((a, b) => (missed.includes(b) ? 1 : 0) - (missed.includes(a) ? 1 : 0))[0] ?? C.qs.findIndex(q => q.s === s))); save();
+  app.innerHTML = `<div class="card">${head(3)}<h2>🗂️ Performance review</h2>
+    ${boss(acc >= 75 ? "star" : "inspect", `<p>You finished the shift with <b>${acc}% accuracy</b>${sh.best >= 4 ? ` and a best streak of <b>${sh.best}</b>` : ""}. ${acc >= 90 ? "Outstanding work." : acc >= 75 ? "Solid work." : "You stuck with it, and that counts."}</p><p>Before I sign your promotion, answer one exit-ticket question on each of your three weakest skills. Get each one right.</p>`)}
+    <div style="margin-top:10px">${rows}</div></div>
+    <div class="card" id="qc"></div><div id="qn" class="center"></div>`;
+  askQ($("#qc"), C.qs[qi], ok => {
+    rv.used.push(qi); rv.cur = null;
+    if (ok) rv.i++;
+    save();
+    $("#qn").innerHTML = `<button class="btn ${ok ? "go" : "primary"}" id="nx">${ok ? (rv.i >= rv.sk.length ? "Get my promotion 🏅" : "Next exit-ticket question ➡️") : "📖 Re-teach, then a new question"}</button>`;
+    $("#nx").onclick = () => { if (ok) paintReview(); else reteachSimple(s, paintReview); };
+  }, {tag:`Exit ticket ${rv.i + 1} of ${rv.sk.length} · ${E(C.skills[s])}`});
+}
+function reteachSimple(s, back){
+  const st = chs(C.id); st.rvt = (st.rvt | 0) + 1; const wait = RETEACH_WAIT[Math.min(st.rvt - 1, RETEACH_WAIT.length - 1)]; save();
+  const ov = document.createElement("div"); ov.className = "ov";
+  ov.innerHTML = `<div class="card">${boss("inspect", `<p><b>Let's lock in "${E(C.skills[s])}".</b></p><p>${E(C.teach[s])}</p>`)}<div id="rtw"></div><p class="center"><button class="btn go" id="rtok" disabled>I'm ready</button></p></div>`;
+  document.body.appendChild(ov);
+  countdown(ov.querySelector("#rtw"), wait, "New question in", () => { const b = ov.querySelector("#rtok"); if (b) b.disabled = false; });
+  ov.querySelector("#rtok").onclick = () => { ov.remove(); back(); };
+}
+function finishDesk(acc){
+  const st = chs(C.id); st.acc = acc; st.stars = acc >= 90 ? 3 : acc >= 75 ? 2 : 1; st.code = st.code || makeCode(C.n); st.at = Date.now(); st.st = "promo"; save(); paintPromo();
+}
+function paintPromo(){
+  window.scrollTo(0, 0); const st = chs(C.id), fresh = reward(C.id, PAY.desk, C.job), next = CH[C.n] || null;
+  app.innerHTML = `<div class="card center">${head(4)}<div class="big">🏅</div><h2>Promoted: ${E(C.job)}!</h2>
+    <p class="stars" style="font-size:28px">${"★".repeat(st.stars)}${"☆".repeat(3 - st.stars)}</p>
+    ${boss("star", `<p>Section ${C.n} complete with <b>${st.acc}% accuracy</b>. ${E(C.n < 6 ? "Tyler is still filling out paperwork. You're moving up." : "Every desk in the building is done. Only the Chief Economist's exam remains.")}</p>`)}
+    <p>${fresh ? `🎁 <b>+${PAY.desk.coins} coins, +${PAY.desk.xp} XP</b> in Smith's Classroom and <b>+💵${PAY.desk.town} Smithbucks</b> in Smithtopia.` : "Rewards for this section were already paid."}</p>
+    <p>Your section code: <span class="code">${E(st.code)}</span><br><small class="muted">Show this code to Coach Smith if asked.</small></p>
+    <p><button class="btn go" id="nx">${next ? `Next: Section ${next.n} ➡️` : "Go to the Chief Economist's exam 🎓"}</button> <button class="btn" onclick="PP.home()">Back to the ladder</button></p>
+    <p class="muted" style="font-size:13px">Good stopping point! You can come back for the next section any time.</p></div>`;
+  st.st = "done"; save(); confetti();
+  $("#nx").onclick = () => next ? openCh(next.id) : openFinal();
+}
+
+/* ------------------------------------------------------------ notes for finished sections */
+function notes(id){
+  stopTimers(); window.scrollTo(0, 0);
+  const c = CH.find(x => x.id === id); if (!c) return openFinal();
+  app.innerHTML = `<div class="card"><div class="eyebrow">${c.e} Section ${c.n} notes</div><h2>${E(c.job)}: ${E(c.topic)}</h2></div>
+    ${c.pages.map(p => `<div class="card"><h3>${E(p.h)}</h3>${p.defs.map(([t, d]) => `<div class="def"><b>${E(t)}</b>: ${E(d)}</div>`).join("")}${p.body.map(b => `<p>${E(b)}</p>`).join("")}</div>`).join("")}
+    <div class="card"><h3>Quick review</h3>${Object.entries(c.teach).map(([k, t]) => `<p><b>${E(c.skills[k])}:</b> ${E(t)}</p>`).join("")}</div>
+    <p class="center"><button class="btn primary" onclick="PP.home()">Back to the ladder</button></p>`;
+}
+
+/* ------------------------------------------------------------ the final exam */
+const ALL = []; CH.forEach(c => c.qs.forEach((q, i) => ALL.push({c, q, id:c.id + "." + i})));
+const PER = {c1:4, c2:4, c3:3, c4:3, c5:3, c6:3};
+function buildExam(){ const out = []; CH.forEach(c => { const by = {}; c.qs.forEach((q, i) => (by[q.s] = by[q.s] || []).push(i));
+    const sk = shuffle(Object.keys(by)); for (let n = 0; n < PER[c.id]; n++) { const s = sk[n % sk.length]; let pool = by[s].filter(i => !out.includes(c.id + "." + i)); if (!pool.length) pool = c.qs.map((q, i) => i).filter(i => !out.includes(c.id + "." + i)); out.push(c.id + "." + pool[rnd(pool.length)]); } });
+  return shuffle(out); }
+const qById = id => { const [cid, i] = id.split("."); const c = CH.find(x => x.id === cid); return {c, q:c.qs[+i]}; };
+function openFinal(){
+  stopTimers(); window.scrollTo(0, 0); const F = S.fin;
+  if (!finalOpen()) return goHome();
+  if (F.st === "done") return paintFinalCert();
+  if (F.st === "exam") return paintExam();
+  if (F.st === "study") return paintStudy();
+  app.innerHTML = `<div class="card"><div class="eyebrow">🎓 Section 7 · ${E(FINAL.desk)}</div><h2>📩 The top job: ${E(FINAL.job)}</h2><p class="muted">${E(FINAL.topic)}</p>
+    ${boss("order", FINAL.offer.map(l => `<p>${E(l)}</p>`).join(""))}<div class="rival">😏 <b>Rival watch:</b> ${E(FINAL.tyler)}</div>
+    ${F.tries ? `<p class="muted">Best score so far: <b>${F.best}/${FINAL.total}</b>. You need ${FINAL.need}.</p>` : ""}
+    <p style="margin-top:14px"><button class="btn go" id="go">📝 Start the exam (${FINAL.total} questions)</button> <button class="btn" onclick="PP.home()">Not now</button></p></div>`;
+  $("#go").onclick = () => { F.st = "exam"; F.cur = {i:0, r:0, order:buildExam(), miss:[]}; F.tries = (F.tries | 0) + 1; save(); paintExam(); };
+}
+function paintExam(){
+  window.scrollTo(0, 0); const F = S.fin, X = F.cur;
+  if (!X || X.i >= X.order.length) return gradeExam();
+  const {c, q} = qById(X.order[X.i]);
+  app.innerHTML = `<div class="card"><div class="eyebrow">🎓 ${E(FINAL.desk)}</div><h2>Question ${X.i + 1} of ${X.order.length}</h2>
+    <div class="hud"><div class="bar"><i style="width:${X.i / X.order.length * 100}%"></i></div><b>✅ ${X.r}</b></div></div>
+    <div class="card" id="qc"></div><div id="qn" class="center"></div>`;
+  askQ($("#qc"), q, ok => { X.i++; if (ok) X.r++; else X.miss.push(c.id + ":" + q.s); save();
+    $("#qn").innerHTML = `<button class="btn go" id="nx">${X.i >= X.order.length ? "See my score 📊" : "Next question ➡️"}</button>`;
+    $("#nx").onclick = paintExam; if (!ok) { $("#nx").disabled = true; later(() => { const b = $("#nx"); if (b) b.disabled = false; }, 4000); }
+  }, {tag:`${c.e} From Section ${c.n}: ${E(c.skills[q.s])}`});
+}
+function gradeExam(){
+  const F = S.fin, X = F.cur, sc = X.r; F.best = Math.max(F.best | 0, sc); F.last = sc;
+  if (sc >= FINAL.need) { F.st = "done"; F.score = sc; F.acc = Math.round(sc / FINAL.total * 100); F.stars = sc >= 19 ? 3 : sc >= 17 ? 2 : 1; F.code = F.code || makeCode(7); F.at = Date.now(); save();
+    const fresh = reward("final", PAY.final, FINAL.job);
+    if (fresh) outbox({type:"cert", id:"u5_final", unit:"AP Macro Unit 5 · Policy Pros: Chief Economist", course:"ap-econ", score:F.acc});
+    confetti(); return paintFinalCert(fresh); }
+  F.st = "study"; F.study = [...new Set(X.miss)]; save(); paintStudy(sc);
+}
+function paintStudy(sc){
+  window.scrollTo(0, 0); const F = S.fin, list = (F.study || []).map(k => { const [cid, s] = k.split(":"); const c = CH.find(x => x.id === cid); return c ? {c, s} : null; }).filter(Boolean);
+  app.innerHTML = `<div class="card"><div class="eyebrow">🎓 ${E(FINAL.desk)}</div><h2>${sc != null ? `You scored ${sc}/${FINAL.total}` : "Study session"}</h2>
+    ${boss("inspect", `<p>You need <b>${FINAL.need}</b> to become Chief Economist. Not there yet — so let's teach the ideas you missed. Read each one, then retake the exam with new questions.</p>`)}</div>
+    ${list.map(({c, s}) => `<div class="card"><div class="eyebrow">${c.e} Section ${c.n}</div><h3>${E(c.skills[s])}</h3><p>${E(c.teach[s])}</p></div>`).join("")}
+    <div class="card center"><div id="sw"></div><button class="btn go" id="re" disabled>📝 Retake the exam</button> <button class="btn" onclick="PP.home()">Back to the ladder</button></div>`;
+  countdown($("#sw"), Math.min(40, 8 + list.length * 5), "Study time. Retake opens in", () => { const b = $("#re"); if (b) b.disabled = false; });
+  $("#re").onclick = () => { F.st = "exam"; F.cur = {i:0, r:0, order:buildExam(), miss:[]}; F.tries = (F.tries | 0) + 1; save(); paintExam(); };
+}
+function paintFinalCert(fresh){
+  window.scrollTo(0, 0); const F = S.fin;
+  app.innerHTML = `<div class="card center"><div class="big">🎓</div><h2>Chief Economist of Smithtopia!</h2>
+    <p class="stars" style="font-size:28px">${"★".repeat(F.stars || 1)}${"☆".repeat(3 - (F.stars || 1))}</p>
+    ${boss("star", `<p>${F.score}/${FINAL.total} on the Unit 5 exam. You've mastered fiscal and monetary policy, the Phillips curve, money and inflation, deficits and debt, crowding out, and economic growth. The office is yours.</p>`)}
+    ${fresh ? `<p>🎁 <b>+${PAY.final.coins} coins, +${PAY.final.xp} XP</b>, <b>+💵${PAY.final.town} Smithbucks</b>, and a certificate in your Trophy Hall.</p>` : ""}
+    <canvas id="cert" width="1100" height="780" style="width:100%;max-width:640px;border-radius:12px;border:2px solid var(--line)"></canvas>
+    <p>Code: <span class="code">${E(F.code)}</span></p>
+    <p><button class="btn primary" id="dl">⬇️ Download certificate</button> <button class="btn" onclick="PP.home()">Back to the ladder</button></p></div>`;
+  drawCert($("#cert"));
+  $("#dl").onclick = () => { const cv = $("#cert"); cv.toBlob(async b => { const buf = new Uint8Array(await b.arrayBuffer()), out = pngText(buf, "Verification", F.code + "|" + S.name + "|" + F.score);
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([out], {type:"image/png"})); a.download = `PolicyPros_Unit5_${(S.name || "student").replace(/\W+/g, "_")}.png`; a.click(); }, "image/png"); };
+}
+function drawCert(cv){
+  const x = cv.getContext("2d"), W = cv.width, H = cv.height, F = S.fin;
+  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#fffdf4"); g.addColorStop(1, "#eef3ff"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.strokeStyle = "#16204a"; x.lineWidth = 14; x.strokeRect(24, 24, W - 48, H - 48); x.strokeStyle = "#f2b632"; x.lineWidth = 4; x.strokeRect(46, 46, W - 92, H - 92);
+  x.textAlign = "center"; x.fillStyle = "#16204a";
+  x.font = "800 30px Nunito, sans-serif"; x.fillText("SMITHTOPIA POLICY OFFICE · SMITH'S CLASSROOM", W / 2, 120);
+  x.font = "800 64px 'Baloo 2', Nunito, sans-serif"; x.fillText("Certificate of Promotion", W / 2, 210);
+  x.font = "600 28px Nunito, sans-serif"; x.fillStyle = "#5b6283"; x.fillText("This certifies that", W / 2, 280);
+  x.font = "800 58px 'Baloo 2', Nunito, sans-serif"; x.fillStyle = "#2f6fe0"; x.fillText(S.name || "Student", W / 2, 360);
+  x.font = "600 28px Nunito, sans-serif"; x.fillStyle = "#1d2340";
+  x.fillText("has been promoted to CHIEF ECONOMIST by completing", W / 2, 430);
+  x.fillText("AP Macroeconomics Unit 5: Long-Run Consequences of Stabilization Policies", W / 2, 472);
+  x.font = "800 30px Nunito, sans-serif"; x.fillText(`Exam score: ${F.score}/${FINAL.total} (${F.acc}%)  ·  ${"★".repeat(F.stars || 1)}`, W / 2, 540);
+  x.font = "600 24px Nunito, sans-serif"; x.fillStyle = "#5b6283"; x.fillText(new Date(F.at || Date.now()).toLocaleDateString(undefined, {year:"numeric", month:"long", day:"numeric"}) + "   ·   " + BOSS.name + ", Director", W / 2, 610);
+  x.font = "700 26px ui-monospace, Menlo, Consolas, monospace"; x.fillStyle = "#16204a"; x.fillText("Verification code: " + F.code, W / 2, 680);
+}
+/* write a tEXt chunk into a PNG (after IHDR) so the code travels inside the file */
+function pngText(buf, key, val){
+  const crcT = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = crcT[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const data = new TextEncoder().encode(key + "\0" + val), type = new TextEncoder().encode("tEXt"), td = new Uint8Array(4 + data.length); td.set(type); td.set(data, 4);
+  const ch = new Uint8Array(12 + data.length), dv = new DataView(ch.buffer); dv.setUint32(0, data.length); ch.set(td, 4); dv.setUint32(8 + data.length, crc(td));
+  const at = 33, out = new Uint8Array(buf.length + ch.length); out.set(buf.slice(0, at)); out.set(ch, at); out.set(buf.slice(at), at + ch.length); return out;
+}
+
+/* ------------------------------------------------------------ confetti */
+function confetti(){
+  const cv = $("#conf"), x = cv.getContext("2d"); cv.width = innerWidth; cv.height = innerHeight;
+  const cols = ["#2f6fe0", "#17a35a", "#f2b632", "#e0453b", "#7a4fd8"], P = Array.from({length:140}, () => ({x:innerWidth / 2 + (Math.random() - .5) * 200, y:innerHeight / 3, vx:(Math.random() - .5) * 14, vy:-Math.random() * 13 - 3, c:cols[rnd(5)], r:Math.random() * 6, s:4 + Math.random() * 6}));
+  let f = 0; (function loop(){ x.clearRect(0, 0, cv.width, cv.height); P.forEach(p => { p.vy += .35; p.x += p.vx; p.y += p.vy; p.r += .1; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+    if (++f < 150) requestAnimationFrame(loop); else x.clearRect(0, 0, cv.width, cv.height); })();
+}
+
+/* ------------------------------------------------------------ start */
+window.PP = {home:goHome, open:openCh, notes, get state(){ return S; }, graph, _reset(){ S = blank(); save(); goHome(); }};
+if (!S.name) {
+  app.innerHTML = `<div class="card">${boss("order", `<p><b>Welcome to the Smithtopia Policy Office.</b> What name should go on your promotions?</p>`)}<div class="num"><input id="nm" type="text" maxlength="40" placeholder="First and last name"><button class="btn primary" id="nmok">Start</button></div></div>`;
+  const go = () => { const v = $("#nm").value.trim(); if (!v) return; S.name = v; save(); goHome(); };
+  $("#nmok").onclick = go; $("#nm").onkeydown = e => { if (e.key === "Enter") go(); };
+} else {
+  const want = qs.get("open"); save();
+  if (want && (CH.some(c => c.id === want) || want === "final")) openCh(want); else goHome();
+}
+})();
+</script>
+</body>
+</html>

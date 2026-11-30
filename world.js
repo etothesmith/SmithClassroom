@@ -219,7 +219,7 @@ function viewCampus(){
   </section>
   ${`<div class="eyebrow" style="margin:6px 2px">📌 ${WL("On the bulletin board","En el tablero")}</div>
     <div class="duestrip">${newsUnseen() ? `<button class="duecard" onclick="go('assignments');setTimeout(()=>{const n=document.getElementById('news');n&&n.scrollIntoView({behavior:'smooth'})},200)" style="border-left:8px solid var(--hot);background:#FFF1C9">
-      <small>📰 ${WL("What's new","Novedades")} · ${newsUnseen()} ${WL("new","nuevas")}</small><b>${WL("New in Smith's Classroom","Nuevo en Smith's Classroom")}</b></button>` : ""}${due.map(a => `<button class="duecard" onclick="TAB='${a.tab}';render()" style="border-left:8px solid ${courseArt(a.pack).hex}">
+      <small>📰 ${WL("What's new","Novedades")} · ${newsUnseen()} ${WL("new","nuevas")}</small><b>${WL("New in Smith's Classroom","Nuevo en Smith's Classroom")}</b></button>` : ""}${due.map(a => `<button class="duecard" onclick="${a.go || `TAB='${a.tab}';render()`}" style="border-left:8px solid ${courseArt(a.pack).hex}">
       <small>${esc(L(courseArt(a.pack).short))} · ${esc(L(a.tag))}</small><b>${esc(a.title)}</b></button>`).join("")}</div>`}
   <div class="row spread" style="margin-top:6px">
     <h2 style="font-size:26px">${WL("Grenadier Campus","Campus Grenadier")}</h2>
@@ -328,6 +328,13 @@ ASSIGNMENTS.push(
           es:"Repaso para el examen final de todas las unidades: tarjetas, batallas contra jefes, repaso inmediato y un Boleto de Salida para demostrar dominio. Un certificado por unidad y otro por el CFE de práctica final."},
    tag:{en:"CFE Review",es:"Repaso del CFE"}, done:() => cfeDone("gov")}
 );
+
+/* Policy Pros (AP Macro Unit 5) lives in Smithtopia: the card jumps to the Policy Office */
+ASSIGNMENTS.push({pack:"ap-econ", unit:"ap-m5", tab:"town", go:"try{localStorage.setItem('u5.go','1')}catch(e){};go('town')", icon:"📈", color:"#2F6FE0",
+  title:"Policy Pros: Unit 5",
+  blurb:{en:"Climb the Smithtopia Policy Office from Treasury Analyst to Chief Economist: fiscal and monetary policy, the Phillips curve, money and inflation, deficits and debt, crowding out, and growth. Seven sections, one at a time.",
+         es:"Sube en la Oficina de Políticas de Smithtopia de Analista del Tesoro a Economista Jefe: política fiscal y monetaria, curva de Phillips, dinero e inflación, déficit y deuda, desplazamiento y crecimiento. Siete secciones, una a la vez."},
+  tag:{en:"Unit 5 Game · in Smithtopia",es:"Juego Unidad 5 · en Smithtopia"}, done:() => (S.certs || []).some(c => c.src === "ev:u5_final")});
 
 /* ---------- assignment games (ag.html?g=<id>) ---------- */
 const AG_GAMES = [

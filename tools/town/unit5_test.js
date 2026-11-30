@@ -1,0 +1,136 @@
+/* Policy Pros (AP Macro Unit 5): pop-up, map place, a full section, re-teach, final exam, rewards, teacher panel (practice mode) */
+const { chromium } = require('playwright');
+const BASE = process.env.BASE || 'http://localhost:8765/', SHOTS = process.env.SHOTS || '/tmp';
+const results = []; let fail = 0;
+const check = (n, ok, info) => { results.push((ok ? 'PASS ' : 'FAIL ') + n + (info !== undefined ? '  ' + JSON.stringify(info) : '')); if (!ok) fail++; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+/* one driver step inside the game: dismiss a re-teach, answer (right or wrong), or press the next enabled button */
+const STEP = wrong => {
+  const q = window.PP_CUR, rt = document.querySelector('.ov #rtok');
+  if (rt) { if (!rt.disabled) { rt.click(); return 'reteach'; } return 'wait'; }
+  const live = [...document.querySelectorAll('.q .opt:not(:disabled)')], inp = document.querySelector('.q input:not(:disabled)');
+  if (q && (live.length || inp)) {
+    if (q.t === 'num') { inp.value = wrong ? String(q.a + 999) : String(q.a); document.querySelector('.q .sub').click(); return wrong ? 'num-' : 'num+'; }
+    const pick = q.t === 'mc' ? live.find(b => (+b.dataset.i === q.a) !== !!wrong) : live.find(b => (b.dataset.k === q.a) !== !!wrong);
+    pick.click(); return wrong ? 'ans-' : 'ans+';
+  }
+  for (const id of ['acc', 'nx', 'again', 'go', 're']) { const b = document.getElementById(id); if (b && !b.disabled) { b.click(); return id; } }
+  return 'wait';
+};
+(async () => {
+  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const ctx = await b.newContext({ viewport: { width: 1366, height: 800 } });
+  await ctx.route('**/town/config.js', r => r.fulfill({ contentType: 'text/javascript', body: 'window.TOWN_FIREBASE = null;' }));
+  const errs = [];
+  async function page(name){ const p = await ctx.newPage(); p.on('pageerror', e => errs.push(name + ': ' + e.message)); p.on('dialog', d => d.accept());
+    await p.addInitScript(() => { try { if (!localStorage.getItem('town.admTab')) localStorage.setItem('town.admTab', 'all'); localStorage.setItem('pp.fast', '1'); } catch(e){} Object.defineProperty(window, 'TOWN_FX', {configurable:true, get(){ return (k, d) => d; }, set(){} }); });
+    await p.goto(BASE + 'index.html'); await p.waitForFunction(() => window.U5TOWN && TOWN.net, null, { timeout: 20000 });
+    await p.evaluate(() => { document.querySelectorAll('body *').forEach(e => { if (/CHOOSE YOUR/i.test(e.textContent) && getComputedStyle(e).position === 'fixed') e.remove(); }); S.v2seen = '2.0'; }); return p; }
+  const T = await page('teacher'); await T.evaluate(() => { localStorage.removeItem('town.db'); });
+  const code = await T.evaluate(async () => { await TOWN.net.teacherSignIn('t@t.test'); return (await TOWN.net.createClass('AP Macro 2nd Period')).code; });
+  const A = await page('Ana');
+  await A.evaluate(async code => { S.myCourses = []; const r = await TOWN.net.join(code, 'Ana', 'Q', '1234'); if (r.ok) await TOWN.boot(); go('town'); }, code);
+  await A.waitForTimeout(2600);
+  await A.evaluate(() => { try { townCloseCard(); } catch(e){} const w = document.getElementById('whatsnew'); w && w.remove(); });
+  check('AP Macro class: the Unit 5 pop-up appears', await A.evaluate(() => !!document.getElementById('u5Pop')));
+  await A.screenshot({ path: SHOTS + '/u5_popup.png' });
+  check('the Town banner shows Unit 5', await A.evaluate(() => !!document.querySelector('.u5ban')));
+  await A.evaluate(() => u5PopClose());
+  check('"Later" hides the pop-up for today', await A.evaluate(() => { U5TOWN.pop(); return !document.getElementById('u5Pop'); }));
+  await A.evaluate(() => w2Go(null)); await A.waitForTimeout(400);
+  check('Policy Office is on the map (Study zone) with a NEW badge', await A.evaluate(() => /Policy Office/.test(document.body.innerText) && !!document.querySelector('.u5b')));
+  await A.evaluate(() => w2Go('policy')); await A.waitForTimeout(400);
+  await A.screenshot({ path: SHOTS + '/u5_place.png', fullPage: true });
+
+  /* open the game */
+  await A.evaluate(() => u5Open()); await A.waitForTimeout(1200);
+  const fr = () => A.frames().find(f => /policy_pros\.html/.test(f.url()));
+  check('the overlay opens the game with the student name', await fr().evaluate(() => /^Ana/.test(PP.state.name) && /Section 1/.test(document.body.innerText)));
+  await A.screenshot({ path: SHOTS + '/u5_ladder.png' });
+  check('section 2 is locked until section 1 is done', await fr().evaluate(() => document.querySelectorAll('.rung.lock').length === 6));
+  await fr().evaluate(() => PP.open('c1')); await A.waitForTimeout(300);
+  await A.screenshot({ path: SHOTS + '/u5_offer.png' });
+  /* drive: training with one wrong practice answer */
+  let log = [], wrongOnce = true, shot = {};
+  for (let i = 0; i < 400; i++) {
+    const st = await fr().evaluate(() => { const c = PP.state.ch.c1; return c ? c.st + ':' + c.pg : 'none'; });
+    if (st.startsWith('train:1') && !shot.train) { shot.train = 1; await sleep(150); await A.screenshot({ path: SHOTS + '/u5_training.png', fullPage: true }); }
+    if (st.startsWith('shift')) break;
+    const wrong = st.startsWith('train:2') && wrongOnce && await fr().evaluate(() => !!document.querySelector('#tq .opt:not(:disabled)'));
+    if (wrong) wrongOnce = false;
+    log.push(await fr().evaluate(STEP, wrong)); await sleep(40);
+  }
+  check('training: a wrong practice answer means re-read and try again', log.includes('again'), log.filter(x => x !== 'wait'));
+  check('training finishes into the shift', await fr().evaluate(() => PP.state.ch.c1.st === 'shift'));
+  /* shift: miss the same skill twice → re-teach */
+  let misses = 0, sawReteach = false;
+  for (let i = 0; i < 800; i++) {
+    const st = await fr().evaluate(() => PP.state.ch.c1.st);
+    if (st !== 'shift') break;
+    const sk = await fr().evaluate(() => (window.PP_CUR || {}).s);
+    const wrong = misses < 2 && sk === 'monetary' && await fr().evaluate(() => !!document.querySelector('.q .opt:not(:disabled), .q input:not(:disabled)'));
+    if (wrong) misses++;
+    const r = await fr().evaluate(STEP, wrong);
+    if (r === 'reteach') sawReteach = true;
+    if (!shot.shift && /ans|num/.test(r)) { shot.shift = 1; await sleep(1100); await A.screenshot({ path: SHOTS + '/u5_shift.png', fullPage: true }); }
+    if (!shot.rt && await fr().evaluate(() => !!document.querySelector('.ov'))) { shot.rt = 1; await sleep(400); await A.screenshot({ path: SHOTS + '/u5_reteach.png' }); }
+    await sleep(40);
+  }
+  const sh = await fr().evaluate(() => PP.state.ch.c1.sh);
+  check('shift ends at 14 right with 2+ per skill', sh.r >= 14 && Object.values(sh.k).every(k => k[0] >= 2), {r:sh.r, k:sh.k});
+  check('missing a skill twice triggers a re-teach', sawReteach && sh.rt.monetary >= 1, sh.rt);
+  /* review + promotion */
+  for (let i = 0; i < 200; i++) {
+    const st = await fr().evaluate(() => PP.state.ch.c1.st); if (st === 'done') break;
+    if (st === 'review' && !shot.rv) { shot.rv = 1; await sleep(200); await A.screenshot({ path: SHOTS + '/u5_review.png', fullPage: true }); }
+    const r = await fr().evaluate(STEP, false); if (r === 'nx' && (await fr().evaluate(() => PP.state.ch.c1.st)) === 'done') break; await sleep(40);
+  }
+  const c1 = await fr().evaluate(() => PP.state.ch.c1);
+  check('section 1 promoted with a code and accuracy', c1.st === 'done' && /^U51-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(c1.code) && c1.acc > 0 && c1.acc < 100, {code:c1.code, acc:c1.acc});
+  await A.screenshot({ path: SHOTS + '/u5_promo.png' });
+  const tw = await A.evaluate(() => ({u5:!!TOWN.town().u5, done:TOWN.town().u5.ch.c1.st, ob:JSON.parse(localStorage.getItem('world.outbox') || '[]').map(e => e.id)}));
+  check('progress is saved in the town save', tw.u5 && tw.done === 'done', tw);
+  /* rewards: Smithbucks once */
+  const pay = await A.evaluate(() => { const t0 = S.tokens; U5BRIDGE.pay('c1', 15, 'x'); return S.tokens - t0; });
+  check('section Smithbucks are paid only once', pay === 0, pay);
+  /* jump to the final: mark the other desks done */
+  await fr().evaluate(() => { ['c2','c3','c4','c5','c6'].forEach((id, i) => PP.state.ch[id] = {st:'done', acc:90, stars:3, code:'U5' + (i + 2) + '-TEST-0000'}); PP.home(); });
+  check('the ladder shows the exam unlocked', await fr().evaluate(() => document.querySelectorAll('.rung.done').length === 6 && document.querySelectorAll('.rung.now').length === 1));
+  await fr().evaluate(() => PP.open('final')); await sleep(200);
+  /* first try: fail on purpose (miss 6) → study session → retake → pass */
+  let n = 0;
+  for (let i = 0; i < 400; i++) {
+    const F = await fr().evaluate(() => PP.state.fin); if (F.st === 'study') break;
+    const answering = await fr().evaluate(() => !!document.querySelector('.q .opt:not(:disabled), .q input:not(:disabled)'));
+    const r = await fr().evaluate(STEP, answering && n < 6); if (answering && /ans|num/.test(r)) n++; await sleep(30);
+  }
+  check('a failing exam leads to a study session', await fr().evaluate(() => PP.state.fin.st === 'study' && PP.state.fin.study.length > 0));
+  await A.screenshot({ path: SHOTS + '/u5_study.png', fullPage: true });
+  for (let i = 0; i < 400; i++) { const F = await fr().evaluate(() => PP.state.fin); if (F.st === 'done') break; await fr().evaluate(STEP, false); await sleep(30); }
+  const fin = await fr().evaluate(() => PP.state.fin);
+  check('retake passes: Chief Economist with a code', fin.st === 'done' && fin.score === 20 && fin.tries === 2 && /^U57-/.test(fin.code), fin);
+  await sleep(500); await A.screenshot({ path: SHOTS + '/u5_cert.png' });
+  const ob = await A.evaluate(() => { const box = JSON.parse(localStorage.getItem('world.outbox') || '[]'); return {left:box.map(e => e.type + ':' + e.id), cert:(S.certs || []).some(c => c.src === 'ev:u5_final')}; });
+  check('the hub gets the Trophy Hall certificate', ob.cert, ob);
+  check('the exam is 20 questions from all six sections', await fr().evaluate(() => { const o = PP.state.fin.cur.order; return o.length === 20 && new Set(o.map(x => x.split('.')[0])).size === 6; }));
+  /* close and check town */
+  await fr().evaluate(() => { setTimeout(() => document.getElementById('closeBtn').click(), 50); }); await A.waitForTimeout(500);
+  check('Back to town closes the overlay', await A.evaluate(() => !document.getElementById('u5Overlay')));
+  check('finished students no longer see the banner', await A.evaluate(() => { TOWN.paintTown(); return !document.querySelector('.u5ban'); }));
+  await A.evaluate(() => TOWN.publishNow && TOWN.publishNow()); await A.waitForTimeout(1500);
+  /* teacher panel */
+  await T.evaluate(() => { TEACHER_OK = true; townTab('admin'); }); await T.waitForTimeout(2500);
+  const tp = await T.evaluate(() => { const b = document.getElementById('u5T'); return b ? b.innerText : null; });
+  check('teacher sees Unit 5 progress', tp && /Ana/.test(tp) && /7\/7/.test(tp) && /20\/20/.test(tp), tp);
+  await T.evaluate(() => { const b = document.getElementById('u5T'); b && b.scrollIntoView(); }); await T.screenshot({ path: SHOTS + '/u5_teacher.png' });
+  /* non-AP class sees no pop-up */
+  const B2 = await page('Gov');
+  const code2 = await T.evaluate(async () => (await TOWN.net.createClass('US Gov 4th')).code);
+  await B2.evaluate(async code => { S.myCourses = ['us-gov']; const r = await TOWN.net.join(code, 'Gil', 'G', '1234'); if (r.ok) await TOWN.boot(); go('town'); }, code2);
+  await B2.waitForTimeout(2600);
+  check('non-AP students get no pop-up or banner', await B2.evaluate(() => !document.getElementById('u5Pop') && !document.querySelector('.u5ban')));
+  /* hub card */
+  check('hub assignment card exists for AP Econ', await A.evaluate(() => typeof ASSIGNMENTS !== 'undefined' && ASSIGNMENTS.some(a => a.title === 'Policy Pros: Unit 5')));
+  check('no page errors', errs.length === 0, errs.slice(0, 5));
+  console.log(results.join('\n')); await b.close(); process.exit(fail ? 1 : 0);
+})();
