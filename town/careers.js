@@ -663,9 +663,19 @@ EXT.banner.push(() => {
 });
 
 /* ---------------------------------------------------------------- the login pop-up */
+/* students without a job see the hiring reminder every time they log in (once per visit);
+   job holders get their shift reminder once a day */
+let popTries = 0;
 function popup(){
-  if (!SESS() || T.CIV.proj) return; const c = civ(), d = day(); if (c.carPop === d) return;
-  const j = myJob(), open = Object.keys(CAREERS).filter(k => openSeats(k)), mq = isMayor() ? REQS.filter(r => r.status === "review").length : 0;
+  const quit = () => { window._jobPopPending = false; };
+  if (!SESS() || T.CIV.proj) return quit(); const c = civ(), d = day();
+  const box = document.getElementById("certAsk");
+  if (box && !box.classList.contains("hidden")) { if (popTries++ < 100) setTimeout(popup, 1000); else quit(); return; }   // another card is open: wait our turn
+  quit();
+  const j = myJob(), visit = "carPop:" + me();
+  if (j ? c.carPop === d : sessionStorage.getItem(visit)) return;
+  const open = Object.keys(CAREERS).filter(k => openSeats(k)), mq = isMayor() ? REQS.filter(r => r.status === "review").length : 0;
+  const pending = MYAPPS.filter(a => a.status === "pending").map(a => a.job);
   let html = "";
   if (j) { const q = openCases(j).length, du = duty();
     html = `<div class="eyebrow">🗓️ ${W2("Your shift today","Tu turno de hoy")}</div><h2>${CAREERS[j].e} ${E(jobTitle(j, car()))}</h2>
@@ -673,14 +683,16 @@ function popup(){
       ${mq ? `<li>🎖️ ${W2(`${mq} town requests on the mayor's desk`, `${mq} solicitudes en el escritorio del alcalde`)}</li>` : ""}</ul>
       <button class="btn primary wide" onclick="townCloseCard();go('town');setTimeout(()=>carGo('${j}'),350)">${W2("Go to work","Ir a trabajar")} →</button>`;
   } else if (open.length) {
-    html = `<div class="eyebrow">📢 ${W2("Now hiring in Smithtopia","Se busca personal en Smithtopia")}</div><h2>${W2("Get a job!","¡Consigue trabajo!")}</h2>
-      <p class="muted">${W2("Town jobs pay every day on top of your daily jobs and business. Send a résumé and Coach Smith picks who gets hired.","Los trabajos del pueblo pagan cada día, además de tus trabajos diarios y tu negocio. Envía tu currículum y Coach Smith elige.")}</p>
-      <div class="kopen">${open.slice(0, 8).map(k => `<button onclick="townCloseCard();go('town');setTimeout(()=>carGo('${k}'),350)">${CAREERS[k].e}<b>${E(L(CAREERS[k].title))}</b><small>💰 ${CAREERS[k].pay}/${W2("shift","turno")}</small></button>`).join("")}</div>
+    html = `<div class="eyebrow">📢 ${W2("Reminder: you don't have a town job yet","Recordatorio: aún no tienes trabajo en el pueblo")}</div><h2>${W2("Apply for a job!","¡Pide un trabajo!")}</h2>
+      <p class="muted">${W2("Town jobs pay Smithbucks every day on top of your daily jobs and business. Pick a job below, send your résumé, and Coach Smith decides who gets hired.","Los trabajos del pueblo pagan Smithbucks cada día, además de tus trabajos diarios y tu negocio. Elige un trabajo, envía tu currículum y Coach Smith decide.")}</p>
+      ${pending.length ? `<p>⏳ ${W2(`Your application${pending.length > 1 ? "s are" : " is"} waiting for Coach Smith: `, "Solicitudes en espera: ")}<b>${pending.filter(k => CAREERS[k]).map(k => E(L(CAREERS[k].title))).join(", ")}</b>. ${W2("You can apply to more than one.","Puedes pedir más de uno.")}</p>` : ""}
+      <div class="kopen kmini">${open.map(k => `<button onclick="townCloseCard();go('town');setTimeout(()=>carGo('${k}'),350)">${CAREERS[k].e}<b>${E(L(CAREERS[k].title))}</b><small>💰 ${CAREERS[k].pay}/${W2("shift","turno")}${pending.includes(k) ? " · ⏳" : ""}</small></button>`).join("")}</div>
+      <button class="btn primary wide" onclick="townCloseCard();go('town');setTimeout(()=>carGo(null),350)">💼 ${W2("See all the jobs","Ver todos los trabajos")} →</button>
       ${mq ? `<p>🎖️ ${W2(`${mq} town requests are on your desk, Mayor.`, `${mq} solicitudes en tu escritorio, Alcalde.`)}</p>` : ""}`;
   } else if (mq) html = `<div class="eyebrow">🎖️ ${W2("Mayor's desk","Escritorio del alcalde")}</div><h2>${W2(`${mq} requests to review`, `${mq} solicitudes por revisar`)}</h2>
       <button class="btn primary wide" onclick="townCloseCard();go('town');setTimeout(()=>carGo('board'),350)">${W2("Review","Revisar")} →</button>`;
   if (!html) return;
-  c.carPop = d; T.persist();
+  if (j) { c.carPop = d; T.persist(); } else { try { sessionStorage.setItem(visit, "1"); } catch(e){} }
   sheet(html + `<button class="btn ghost wide" onclick="townCloseCard()">${W2("Later","Después")}</button>`);
 }
 
@@ -709,6 +721,7 @@ EXT.onSession.push(() => {
       .forEach(c => T.toast(W2(`${KINDS[c.kind].e} ${c.forName || "Someone"} needs the ${L(CAREERS[j].title)}: ${L(KINDS[c.kind].l)}. Go to work!`, `${KINDS[c.kind].e} ${c.forName || "Alguien"} necesita al ${L(CAREERS[j].title)}: ${L(KINDS[c.kind].l)}. ¡A trabajar!`)));
     seenC = ids; }));
   setTimeout(() => { syncCareer(); lifeEvents(); mayorDaily(); }, 600);
+  popTries = 0; window._jobPopPending = true; setTimeout(popup, 2400);   // after the daily to-do card (1.8 s)
 });
 EXT.onClass.push((was, c) => {
   if (!SESS()) return; syncCareer(); mayorDaily();

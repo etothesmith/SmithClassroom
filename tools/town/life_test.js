@@ -55,6 +55,7 @@ const check = (n, ok, info) => { results.push((ok ? 'PASS ' : 'FAIL ') + n + (in
   const outside = await B.p.evaluate(() => ({ door: !!document.querySelector('.tdoor'), room: !!document.querySelector('.troom') }));
   check('a classmate can\'t walk in: they see the front door', outside.door && !outside.room, outside);
   await B.p.screenshot({ path: SHOTS + '/life_door.png' });
+  await A.p.evaluate(() => townCloseCard());   /* dismiss the login job reminder first */
   await B.p.evaluate(() => townKnock('ana-r')); await A.p.waitForTimeout(900);
   const ask = await A.p.evaluate(() => document.getElementById('certAsk').textContent);
   check('owner gets the knock', /is at your door/.test(ask), ask.slice(0, 80));
