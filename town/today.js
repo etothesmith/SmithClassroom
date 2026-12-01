@@ -20,7 +20,7 @@ function baseItems(){
   const out = [], C = CIV(); if (!C) return out;
   C.rollJobs(); const j = civ().jobs;
   j.picks.forEach(k => { const J = C.JOBS[k]; if (!J) return;
-    const prog = k === "answer10" ? ` (${Math.min(10, V.answeredToday())}/10)` : /^study/.test(k) ? ` (${Math.max(0, V.myXp() - (j.xp0 || V.myXp()))} XP)` : "";
+    const prog = k === "answer10" ? ` (${Math.min(10, V.answeredToday())}/10)` : /^study/.test(k) ? ` (${V.xpToday()} XP)` : "";
     out.push({k, e:J.e, learn:!!J.learn, t:W2(J.en, J.es) + prog, done:C.jobDone(k), paid:!!j.paid[k],
       go:k === "answer10" || /^study/.test(k) ? "todoStudy()" : null, act:`civCollect('${k}');todoRepaint()`}); });
   const W = window.WORLD_TODO;

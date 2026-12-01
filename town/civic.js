@@ -48,6 +48,10 @@ function civ(){
   return c;
 }
 const myXp = () => S.xp | 0;
+/* XP earned today, counted from where the day's jobs started. A start of 0 XP is a real start
+   (a new student), not "missing": the old "xp0 || myXp()" turned it into today's XP and showed 0 forever.
+   If the save was replaced (new computer) and XP is now below the start, start over from here. */
+function xpToday(){ const j = civ().jobs; if (j.xp0 == null || myXp() < j.xp0) { j.xp0 = myXp(); } return myXp() - j.xp0; }
 function xpSince(key){ const c = civ(); if (c.xp[key] == null) { c.xp[key] = myXp(); save(); } return Math.max(0, myXp() - c.xp[key]); }
 
 /* ---------------------------------------------------------------- catalog */
@@ -117,7 +121,7 @@ const START_COST = 10, DAILY_MAKE = 5;
 const answeredToday = () => { const d = typeof today === "function" ? today() : ""; return Object.values(S.prog || {}).filter(p => p && p.last === d).length; };
 const JOBS = {
   answer10:{e:"✏️", en:"Answer 10 practice questions in your classes", es:"Responde 10 preguntas de práctica de tus clases", pay:3, learn:1, check:() => answeredToday() >= 10},
-  study:  {e:"📚", en:"Earn 20 XP studying today", es:"Gana 20 XP estudiando hoy", learn:1, check:() => myXp() - (civ().jobs.xp0 || myXp()) >= 20},
+  study:  {e:"📚", en:"Earn 20 XP studying today", es:"Gana 20 XP estudiando hoy", learn:1, check:() => xpToday() >= 20},
   visit:  {e:"🏡", en:"Visit a classmate's house", es:"Visita la casa de un compañero"},
   sticker:{e:"⭐", en:"Leave a sticker on a house", es:"Deja una calcomanía en una casa"},
   chat:   {e:"💬", en:"Say something in Quick chat", es:"Di algo en el chat rápido"},
@@ -126,7 +130,7 @@ const JOBS = {
   vote:   {e:"🏆", en:"Vote for Home of the Week", es:"Vota por la Casa de la Semana"},
   hall:   {e:"🏛️", en:"Check the Town Hall", es:"Visita el Ayuntamiento"},
   buylocal:{e:"🤝", en:"Buy something from a classmate in the Market", es:"Compra algo a un compañero en el Mercado"},
-  study50:{e:"🧠", en:"Earn 50 XP today (pays 2)", es:"Gana 50 XP hoy (paga 2)", pay:2, learn:1, check:() => myXp() - (civ().jobs.xp0 || myXp()) >= 50},
+  study50:{e:"🧠", en:"Earn 50 XP today (pays 2)", es:"Gana 50 XP hoy (paga 2)", pay:2, learn:1, check:() => xpToday() >= 50},
   crate:  {e:"🎁", en:"Open a crate", es:"Abre una caja"},
   decorate:{e:"🛋️", en:"Place or move furniture in your house", es:"Pon o mueve un mueble en tu casa"},
   trade:  {e:"🔄", en:"Send or accept a trade", es:"Envía o acepta un intercambio"},
@@ -1007,7 +1011,7 @@ EXT.projector.push(cid => {
 });
 
 /* every visit to the hub counts for the weekly league, even outside the Town */
-T.CIV = {badWords, badShow, answeredToday, certPay, unitPaychecks, civ, qCard, sheet, closeSheet, cleanText, flag, jobPay, day, week, dayN, hashN, img, bar, CLS, E, W2, C, store, SESS, NET, paint, cur, hasLaw, sub, xpSince, myXp,
+T.CIV = {badWords, badShow, answeredToday, certPay, unitPaychecks, civ, qCard, sheet, closeSheet, cleanText, flag, jobPay, day, week, dayN, hashN, img, bar, CLS, E, W2, C, store, SESS, NET, paint, cur, hasLaw, sub, xpSince, myXp, xpToday,
   elec, get proj(){ return PROJ; }};
 window.CIVIC = {civ, week, goalProgress, unlocked, loanOwed, accrue, rollJobs, jobDone, EVENTS, LAWS, BIZ, UPGRADES, JOBS, get LEAGUE(){ return LEAGUE; }};
 })();

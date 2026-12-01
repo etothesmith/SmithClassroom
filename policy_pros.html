@@ -232,7 +232,7 @@ function askQ(el, q, done, opt){
 }
 
 /* ------------------------------------------------------------ rewards */
-function outbox(ev){ try { const box = JSON.parse(localStorage.getItem("world.outbox") || "[]"); if (!box.some(e => e.type === ev.type && e.id === ev.id)) box.push(ev); localStorage.setItem("world.outbox", JSON.stringify(box)); } catch(e){}
+function outbox(ev){ try { const box = JSON.parse(localStorage.getItem("world.outbox") || "[]").filter(e => !(e.type === ev.type && e.id === ev.id)); box.push(ev); localStorage.setItem("world.outbox", JSON.stringify(box)); } catch(e){}
   try { window.parent !== window && window.parent.postMessage({world:"outbox"}, location.origin); } catch(e){} }
 function reward(key, p, label){
   if (S.paid[key]) return false; S.paid[key] = Date.now();
@@ -257,7 +257,7 @@ function goHome(){
       ${d ? `<small><span class="stars">${stars}</span> ${st.acc != null ? `· ${st.acc}% accuracy` : ""}${st.score != null ? `· ${st.score}/${FINAL.total}` : ""} · code <span class="code">${E(st.code || "")}</span></small>` : cur && st && st.st !== "offer" ? `<small>▶ In progress: ${stLabel[st.st] || ""}</small>` : ""}
       ${redoing ? `<small>🔁 Redoing for a higher score: ${stLabel[st0.st] || (st0.st === "exam" ? "Exam" : st0.st === "study" ? "Study session" : "")}</small>` : ""}</div>
       ${redoing ? `<button class="btn primary" onclick="PP.open('${c.id}')">Continue redo</button>`
-        : d ? `<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${c.id === "final" ? `<button class="btn" onclick="PP.open('final')">🎓 Certificate</button>` : `<button class="btn" onclick="PP.notes('${c.id}')">📖 Notes</button>`}<button class="btn" onclick="PP.redo('${c.id}')" title="Your best score is kept">🔁 ${c.id === "final" ? "Retake" : "Redo"} for a higher score</button></span>` : open ? `<button class="btn primary" onclick="PP.open('${c.id}')">${st && st.st !== "offer" ? "Continue" : "Start"}</button>` : `<span class="muted" style="font-size:13px">Finish section ${c.n - 1}</span>`}</div>`; };
+        : d ? `<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${c.id === "final" ? `<button class="btn" onclick="PP.open('final')">🎓 Certificate</button>` : `${st.acc >= CERT_MIN ? `<button class="btn" onclick="PP.cert('${c.id}')">🎓 Certificate</button>` : ""}<button class="btn" onclick="PP.notes('${c.id}')">📖 Notes</button>`}<button class="btn" onclick="PP.redo('${c.id}')" title="Your best score is kept">🔁 ${c.id === "final" ? "Retake" : "Redo"} for a higher score</button></span>` : open ? `<button class="btn primary" onclick="PP.open('${c.id}')">${st && st.st !== "offer" ? "Continue" : "Start"}</button>` : `<span class="muted" style="font-size:13px">Finish section ${c.n - 1}</span>`}</div>`; };
   app.innerHTML = `<div class="card">${boss(done ? "star" : "order", `<p><b>Welcome${S.name ? ", " + E(S.name.split(" ")[0]) : ""}!</b> I'm ${E(BOSS.name)}, ${E(BOSS.title)}.</p>
       <p>This is your <b>AP Macroeconomics Unit 5</b> career: work your way up from Treasury Analyst to Chief Economist. ${done ? `You've finished <b>${done} of 7</b> sections.` : "Start with Section 1."}</p>`)}
     <div class="how"><div><b>📩</b>Accept the job offer</div><div><b>📚</b>Train: read, then check yourself</div><div><b>⏱️</b>Work a shift: ${NEED} correct</div><div><b>🏅</b>Review → promotion + code</div></div>
@@ -411,11 +411,39 @@ function paintPromo(){
     ${st.redo ? `<p class="${st.redo.up ? "" : "muted"}">🔁 ${st.redo.up ? `New best! ${st.redo.was}% → <b>${st.redo.now}%</b>. Your section code was updated.` : `This try: ${st.redo.now}%. Your best of <b>${st.redo.was}%</b> stays on record.`}</p>` : ""}
     ${boss("star", `<p>Section ${C.n} complete with <b>${st.acc}% accuracy</b>${st.redo ? " (your best)" : ""}. ${E(C.n < 6 ? "Tyler is still filling out paperwork. You're moving up." : "Every desk in the building is done. Only the Chief Economist's exam remains.")}</p>`)}
     <p>${fresh ? `🎁 <b>+${PAY.desk.coins} coins, +${PAY.desk.xp} XP</b> in Smith's Classroom and <b>+💵${PAY.desk.town} Smithbucks</b> in Smithtopia.` : "Rewards for this section were already paid."}</p>
-    <p>Your section code: <span class="code">${E(st.code)}</span><br><small class="muted">Show this code to Coach Smith if asked.</small></p>
+    ${st.acc >= CERT_MIN ? `<canvas id="cert" width="1100" height="780" style="width:100%;max-width:560px;border-radius:12px;border:2px solid var(--line)"></canvas>
+      <p><button class="btn primary" id="dl">⬇️ Download Section ${C.n} certificate</button></p><p class="muted" style="font-size:13px">It's also in your Trophy Hall. Code: <span class="code">${E(st.code)}</span></p>`
+      : `<p class="card" style="background:#fff6e5;border-color:#f2c46b">📜 Certificates need <b>${CERT_MIN}%</b> accuracy or higher. You had ${st.acc}%. You can still move on, or <button class="btn" onclick="PP.redo('${C.id}')">🔁 Redo this section</button> to earn your certificate.</p>
+      <p>Your section code: <span class="code">${E(st.code)}</span></p>`}
     <p><button class="btn go" id="nx">${next ? `Next: Section ${next.n} ➡️` : "Go to the Chief Economist's exam 🎓"}</button> <button class="btn" onclick="PP.home()">Back to the ladder</button></p>
     <p class="muted" style="font-size:13px">Good stopping point! You can come back for the next section any time.</p></div>`;
-  st.st = "done"; save(); confetti();
+  st.st = "done"; sendCerts(); save(); confetti();
+  if (st.acc >= CERT_MIN) wireCert(sectionCert(C, st));
   $("#nx").onclick = () => next ? openCh(next.id) : openFinal();
+}
+/* ------------------------------------------------------------ certificates for every section (70%+) */
+const CERT_MIN = 70;
+function sectionCert(c, st){ return {title:"Certificate of Promotion", rank:c.job.toUpperCase(), line2:`Section ${c.n} of AP Macroeconomics Unit 5: ${c.topic}`,
+  score:`Accuracy: ${st.acc}%  ·  ${"★".repeat(st.stars || 1)}`, at:st.at, code:st.code, file:`PolicyPros_Section${c.n}_${(S.name || "student").replace(/\W+/g, "_")}.png`}; }
+function finalCert(){ const F = S.fin; return {title:"Certificate of Promotion", rank:"CHIEF ECONOMIST", line2:"AP Macroeconomics Unit 5: Long-Run Consequences of Stabilization Policies",
+  score:`Exam score: ${F.score}/${FINAL.total} (${F.acc}%)  ·  ${"★".repeat(F.stars || 1)}`, at:F.at, code:F.code, file:`PolicyPros_Unit5_${(S.name || "student").replace(/\W+/g, "_")}.png`}; }
+function wireCert(o){ const cv = $("#cert"); if (!cv) return; drawCert(cv, o);
+  $("#dl").onclick = () => cv.toBlob(async b => { const buf = new Uint8Array(await b.arrayBuffer()), out = pngText(buf, "Verification", o.code + "|" + S.name + "|" + o.score);
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([out], {type:"image/png"})); a.download = o.file; a.click(); }, "image/png"); }
+/* every finished section at 70%+ gets a Trophy Hall certificate (sent again when a redo scores higher) */
+function sendCerts(){
+  S.certSent = S.certSent || {};
+  CH.forEach(c => { const st = S.ch[c.id]; if (!st || st.st !== "done" || !(st.acc >= CERT_MIN)) return;
+    if ((S.certSent[c.id] | 0) >= st.acc) return; S.certSent[c.id] = st.acc;
+    outbox({type:"cert", id:"u5_" + c.id, unit:`AP Macro Unit 5 · Policy Pros §${c.n}: ${c.job}`, course:"ap-econ", score:st.acc}); });
+}
+function paintSectionCert(id){
+  stopTimers(); window.scrollTo(0, 0); const c = CH.find(x => x.id === id), st = S.ch[id]; if (!c || !st || !(st.acc >= CERT_MIN)) return goHome();
+  app.innerHTML = `<div class="card center"><div class="eyebrow">${c.e} Section ${c.n}</div><h2>🎓 ${E(c.job)} certificate</h2>
+    <canvas id="cert" width="1100" height="780" style="width:100%;max-width:640px;border-radius:12px;border:2px solid var(--line)"></canvas>
+    <p>Code: <span class="code">${E(st.code)}</span></p>
+    <p><button class="btn primary" id="dl">⬇️ Download certificate</button> <button class="btn" onclick="PP.home()">Back to the ladder</button></p></div>`;
+  wireCert(sectionCert(c, st));
 }
 
 /* ------------------------------------------------------------ notes for finished sections */
@@ -494,25 +522,24 @@ function paintFinalCert(fresh){
     <canvas id="cert" width="1100" height="780" style="width:100%;max-width:640px;border-radius:12px;border:2px solid var(--line)"></canvas>
     <p>Code: <span class="code">${E(F.code)}</span></p>
     <p><button class="btn primary" id="dl">⬇️ Download certificate</button> <button class="btn" onclick="PP.home()">Back to the ladder</button></p></div>`;
-  drawCert($("#cert"));
-  $("#dl").onclick = () => { const cv = $("#cert"); cv.toBlob(async b => { const buf = new Uint8Array(await b.arrayBuffer()), out = pngText(buf, "Verification", F.code + "|" + S.name + "|" + F.score);
-      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([out], {type:"image/png"})); a.download = `PolicyPros_Unit5_${(S.name || "student").replace(/\W+/g, "_")}.png`; a.click(); }, "image/png"); };
+  wireCert(finalCert());
 }
-function drawCert(cv){
-  const x = cv.getContext("2d"), W = cv.width, H = cv.height, F = S.fin;
+function drawCert(cv, o){
+  const x = cv.getContext("2d"), W = cv.width, H = cv.height;
   const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#fffdf4"); g.addColorStop(1, "#eef3ff"); x.fillStyle = g; x.fillRect(0, 0, W, H);
   x.strokeStyle = "#16204a"; x.lineWidth = 14; x.strokeRect(24, 24, W - 48, H - 48); x.strokeStyle = "#f2b632"; x.lineWidth = 4; x.strokeRect(46, 46, W - 92, H - 92);
   x.textAlign = "center"; x.fillStyle = "#16204a";
   x.font = "800 30px Nunito, sans-serif"; x.fillText("SMITHTOPIA POLICY OFFICE · SMITH'S CLASSROOM", W / 2, 120);
-  x.font = "800 64px 'Baloo 2', Nunito, sans-serif"; x.fillText("Certificate of Promotion", W / 2, 210);
+  x.font = "800 64px 'Baloo 2', Nunito, sans-serif"; x.fillText(o.title, W / 2, 210);
   x.font = "600 28px Nunito, sans-serif"; x.fillStyle = "#5b6283"; x.fillText("This certifies that", W / 2, 280);
   x.font = "800 58px 'Baloo 2', Nunito, sans-serif"; x.fillStyle = "#2f6fe0"; x.fillText(S.name || "Student", W / 2, 360);
   x.font = "600 28px Nunito, sans-serif"; x.fillStyle = "#1d2340";
-  x.fillText("has been promoted to CHIEF ECONOMIST by completing", W / 2, 430);
-  x.fillText("AP Macroeconomics Unit 5: Long-Run Consequences of Stabilization Policies", W / 2, 472);
-  x.font = "800 30px Nunito, sans-serif"; x.fillText(`Exam score: ${F.score}/${FINAL.total} (${F.acc}%)  ·  ${"★".repeat(F.stars || 1)}`, W / 2, 540);
-  x.font = "600 24px Nunito, sans-serif"; x.fillStyle = "#5b6283"; x.fillText(new Date(F.at || Date.now()).toLocaleDateString(undefined, {year:"numeric", month:"long", day:"numeric"}) + "   ·   " + BOSS.name + ", Director", W / 2, 610);
-  x.font = "700 26px ui-monospace, Menlo, Consolas, monospace"; x.fillStyle = "#16204a"; x.fillText("Verification code: " + F.code, W / 2, 680);
+  x.fillText(`has been promoted to ${o.rank} by completing`, W / 2, 430);
+  const fit = (t, max) => { let size = 28; x.font = `600 ${size}px Nunito, sans-serif`; while (x.measureText(t).width > max && size > 18) { size--; x.font = `600 ${size}px Nunito, sans-serif`; } };
+  fit(o.line2, W - 160); x.fillText(o.line2, W / 2, 472);
+  x.font = "800 30px Nunito, sans-serif"; x.fillText(o.score, W / 2, 540);
+  x.font = "600 24px Nunito, sans-serif"; x.fillStyle = "#5b6283"; x.fillText(new Date(o.at || Date.now()).toLocaleDateString(undefined, {year:"numeric", month:"long", day:"numeric"}) + "   ·   " + BOSS.name + ", Director", W / 2, 610);
+  x.font = "700 26px ui-monospace, Menlo, Consolas, monospace"; x.fillStyle = "#16204a"; x.fillText("Verification code: " + o.code, W / 2, 680);
 }
 /* write a tEXt chunk into a PNG (after IHDR) so the code travels inside the file */
 function pngText(buf, key, val){
@@ -542,7 +569,8 @@ function redo(id){
   S.ch[id] = {st:"train", pg:0, tr:[], best:{acc:old.acc, stars:old.stars, code:old.code, at:old.at}};
   save(); openCh(id);
 }
-window.PP = {home:goHome, open:openCh, notes, redo, get state(){ return S; }, graph, _reset(){ S = blank(); save(); goHome(); }};
+window.PP = {home:goHome, open:openCh, notes, redo, cert:paintSectionCert, get state(){ return S; }, graph, _reset(){ S = blank(); save(); goHome(); }};
+try { sendCerts(); save(); } catch(e){}   /* sections finished earlier get their certificates too */
 if (!S.name) {
   app.innerHTML = `<div class="card">${boss("order", `<p><b>Welcome to the Smithtopia Policy Office.</b> What name should go on your promotions?</p>`)}<div class="num"><input id="nm" type="text" maxlength="40" placeholder="First and last name"><button class="btn primary" id="nmok">Start</button></div></div>`;
   const go = () => { const v = $("#nm").value.trim(); if (!v) return; S.name = v; save(); goHome(); };
