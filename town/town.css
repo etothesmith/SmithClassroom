@@ -769,3 +769,9 @@ body.u5open{overflow:hidden}
 .kopen.kmini{grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px;margin:8px 0}
 .kopen.kmini button{font-size:22px;padding:5px 4px;border-width:2px}
 .kopen.kmini b{font-size:12px;line-height:1.15}.kopen.kmini small{font-size:11px}
+
+/* ---------- "play your classmates" pop-up (Game Hall) ---------- */
+.gpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin:10px 0}
+.gpgrid div{background:#f4f1ff;border:2px solid #ddd3fb;border-radius:12px;padding:8px 6px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
+.gpgrid span{font-size:26px;line-height:1}.gpgrid b{font-size:13px;line-height:1.15}.gpgrid small{font-size:11px;color:#b5381f;font-weight:800}
+.gpgrid .gphot{background:#fff0ea;border-color:#f3a68f}

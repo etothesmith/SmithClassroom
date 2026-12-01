@@ -69,8 +69,9 @@ function pop(){
   if (!SESS() || !isAP() || finished() || document.getElementById("u5Pop") || document.getElementById("u5Overlay")) return;
   if (T.town().u5pop === day()) return;
   const card = document.getElementById("certAsk");   // the job reminder (or another card) goes first
-  if (window._jobPopPending || (card && !card.classList.contains("hidden"))) { setTimeout(pop, 2000); return; }
+  if (window._jobPopPending || (card && !card.classList.contains("hidden")) || document.getElementById("gamesPop")) { setTimeout(pop, 2000); return; }
   const s = u5(), n = nDone(s), nx = nextDesk(s), started = n > 0 || (s && Object.keys(s.ch || {}).length);
+  T.town().u5pop = day(); T.persist();   /* shown today: once a day is enough */
   const el = document.createElement("div"); el.id = "u5Pop"; el.className = "u5pop";
   el.innerHTML = `<div class="u5card" role="dialog" aria-modal="true" aria-labelledby="u5h">
     <div class="u5top">📈 AP Macroeconomics</div>
@@ -132,5 +133,7 @@ EXT.adminPanels.push({tab:"learning",
         ${pubs.map(p => `<tr><td>${E(p.name)}</td><td><b>${p.u5.n}/7</b></td><td>${p.u5.next ? `${E(DESKS.find(d => d[0] === p.u5.next)[2].split(" (")[0])} · ${lbl[p.u5.st] || ""}` : "🎓"}</td><td>${p.u5.acc != null ? p.u5.acc + "%" : "—"}</td><td>${p.u5.fin != null ? `${p.u5.fin}/20` : p.u5.tries ? `${p.u5.tries} ${W2("tries","intentos")}` : "—"}</td></tr>`).join("")}</table>`;
     } catch(e){ box.textContent = ""; } }});
 
-window.U5TOWN = {isAP, pop, nDone:() => nDone(u5()), DESKS};
+/* the Unit 5 pop-up is still due today (other pop-ups wait for it) */
+const due = () => !!SESS() && isAP() && !finished() && T.town().u5pop !== day();
+window.U5TOWN = {isAP, pop, due, nDone:() => nDone(u5()), DESKS};
 })();
