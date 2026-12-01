@@ -791,3 +791,8 @@ body.tquake{animation:tquake .12s linear 0s 20}
 .tcoinrain i{position:absolute;top:-50px;font-size:30px;font-style:normal;animation:tcoin linear forwards}
 @keyframes tcoin{to{transform:translateY(115vh) rotate(540deg)}}
 @media (prefers-reduced-motion:reduce){body.tquake{animation:none}.tcoinrain{display:none}}
+/* ---------- "play your classmates" pop-up (Game Hall) ---------- */
+.gpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin:10px 0}
+.gpgrid div{background:#f4f1ff;border:2px solid #ddd3fb;border-radius:12px;padding:8px 6px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
+.gpgrid span{font-size:26px;line-height:1}.gpgrid b{font-size:13px;line-height:1.15}.gpgrid small{font-size:11px;color:#b5381f;font-weight:800}
+.gpgrid .gphot{background:#fff0ea;border-color:#f3a68f}

@@ -402,11 +402,40 @@ function paintHall(el){
     ${act.length ? `<section class="panel"><div class="eyebrow">🎮 ${W2("Your games","Tus juegos")}</div>${act.map(row).join("")}</section>` : ""}
     ${past.length ? `<section class="panel"><div class="eyebrow">📜 ${W2("Recent results","Resultados recientes")}</div>${past.map(row).join("")}</section>` : ""}`;
 }
-EXT.tabs.push({key:"games", icon:"🎲", label:() => W2("Games","Juegos"), paint:el => { if (OPEN) paintGame(); else paintHall(el); }});
+EXT.tabs.push({key:"games", icon:"🎲", label:() => W2("Games","Juegos"), paint:el => { if (!T.town().gamesSeen) { T.town().gamesSeen = Date.now(); T.persist(); } if (OPEN) paintGame(); else paintHall(el); }});
 EXT.onLeave.push(() => { OPEN = null; CUR = null; });
 /* a reminder when it's your move */
 EXT.banner.push(() => { if (!SESS() || T.tt === "games") return ""; const n = GAMES.filter(g => (g.status === "playing" && g.turn === me()) || (g.status === "invited" && g.b === me()) || (g.status === "quiz" && g["q" + role(g)] < 0)).length;
   return n ? `<section class="panel jban"><b>🎲 ${W2(`${n} game${n > 1 ? "s" : ""} waiting for you`, `${n} juego(s) te esperan`)}</b><button class="btn primary" onclick="townTab('games')">${W2("Play","Jugar")}</button></section>` : ""; });
 
-window.GAMEHALL = {KINDS, ENGINE, FOUR, RPS, BJ, CC, CK, CH, get games(){ return GAMES; }, get cur(){ return CUR; }};
+/* ---------------------------------------------------------------- the "play your classmates" pop-up
+   At sign-in, once a day, until the student has opened the Game Hall (at most 3 times).
+   It waits its turn behind the daily to-do, the job reminder and the Unit 5 pop-up. */
+let gpTries = 0;
+function gamesPop(){
+  if (!SESS() || T.CIV.proj) return; const t = T.town(), d = V.day();
+  if (t.gamesSeen || (t.gamesPop && (t.gamesPop.d === d || t.gamesPop.n >= 3))) return;
+  const card = document.getElementById("certAsk");
+  if (window._jobPopPending || (card && !card.classList.contains("hidden")) || document.getElementById("u5Pop") || document.getElementById("u5Overlay") || document.getElementById("gamesPop") || (window.U5TOWN && U5TOWN.due())) {
+    if (gpTries++ < 120) setTimeout(gamesPop, 1500); return; }
+  t.gamesPop = {d, n:((t.gamesPop && t.gamesPop.n) | 0) + 1}; T.persist();
+  const el = document.createElement("div"); el.id = "gamesPop"; el.className = "u5pop";
+  el.innerHTML = `<div class="u5card gpcard" role="dialog" aria-modal="true" aria-labelledby="gpH">
+    <div class="u5top" style="background:linear-gradient(90deg,#5a2bb5,#e0453b)">🎲 ${W2("New in Smithtopia","Nuevo en Smithtopia")}</div>
+    <h2 id="gpH">${W2("Play against your classmates!","¡Juega contra tus compañeros!")}</h2>
+    <p>${W2("The Game Hall has 7 two-player games. Challenge anyone in your class, on your own computers.","El Salón de Juegos tiene 7 juegos para dos. Reta a cualquiera de tu clase, cada uno en su computadora.")}</p>
+    <div class="gpgrid">${Object.entries(KINDS).map(([k, K]) => `<div class="${k === "smack" ? "gphot" : ""}"><span>${K.e}</span><b>${E(L(K.l))}</b>${k === "smack" ? `<small>${W2("Live fight!","¡Pelea en vivo!")}</small>` : ""}</div>`).join("")}</div>
+    <ol class="u5steps">
+      <li>${W2("Open <b>🎲 Games</b>, pick a game and a classmate, and choose a wager from 0 to 25 Smithbucks.","Abre <b>🎲 Juegos</b>, elige un juego y un compañero, y una apuesta de 0 a 25 Smithbucks.")}</li>
+      <li>${W2("Before you play, you both answer 5 class questions. <b>Whoever gets more right goes first.</b>","Antes de jugar, los dos responden 5 preguntas de clase. <b>Quien acierte más empieza.</b>")}</li>
+      <li>${W2("The winner takes both wagers. A tie gives them back.","El ganador se lleva las dos apuestas. Un empate las devuelve.")}</li>
+    </ol>
+    <p class="u5find">${W2("Find it any time: <b>Town → 🎲 Games</b>. You'll get a reminder when it's your move.","Encuéntralo cuando quieras: <b>Pueblo → 🎲 Juegos</b>. Te avisamos cuando sea tu turno.")}</p>
+    <div class="u5btns"><button class="btn primary" onclick="gamesPopClose();go('town');setTimeout(()=>townTab('games'),300)">🎲 ${W2("Open the Game Hall","Abrir el Salón de Juegos")}</button><button class="btn ghost" onclick="gamesPopClose()">${W2("Later","Después")}</button></div></div>`;
+  document.body.appendChild(el);
+}
+window.gamesPopClose = () => { const el = document.getElementById("gamesPop"); if (el) el.remove(); };
+EXT.onSession.push(() => { gpTries = 0; setTimeout(gamesPop, 4000); });
+
+window.GAMEHALL = {KINDS, gamesPop, ENGINE, FOUR, RPS, BJ, CC, CK, CH, get games(){ return GAMES; }, get cur(){ return CUR; }};
 })();
