@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mastering Your Money: 1-Year Florida Budget Project</title>
+<style>
+@font-face{font-family:"Baloo 2";font-weight:800;font-display:swap;src:url(fonts/baloo-2-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"Nunito";font-weight:600;font-display:swap;src:url(fonts/nunito-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Nunito";font-weight:800;font-display:swap;src:url(fonts/nunito-latin-800-normal.woff2) format("woff2")}
+:root{--ink:#1b2340;--soft:#5a6283;--bg:#f3f6fb;--card:#fff;--line:#d9e0ee;--teal:#0e8a7d;--green:#17a35a;--red:#d9412f;--gold:#f2b632;--navy:#14204a;--need:#2f6fe0;--want:#e2832b;--save:#17a35a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.45 Nunito,system-ui,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;font-weight:800;line-height:1.1;margin:.2em 0}
+button,input,select,textarea{font:inherit}
+a{color:#1f5fc4}
+.top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;box-shadow:0 2px 12px #0004}
+.toprow{display:flex;align-items:center;gap:10px;padding:8px 14px;flex-wrap:wrap}
+.toprow b.t{font-family:"Baloo 2",sans-serif;font-size:19px}
+.toprow .sp{flex:1}
+.tbtn{background:#ffffff22;color:#fff;border:0;border-radius:10px;padding:6px 10px;cursor:pointer}
+.tbtn:hover{background:#ffffff3a}
+.score{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 14px 10px}
+.box{background:#ffffff14;border-radius:12px;padding:6px 10px}
+.box small{display:block;font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:#c9d3f2}
+.box b{font-size:20px}
+.box.ok b{color:#7ff0a8}.box.bad b{color:#ff9a8c}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:0 14px 10px}
+.tab{white-space:nowrap;border:0;border-radius:999px;padding:6px 12px;background:#ffffff1c;color:#fff;cursor:pointer}
+.tab.on{background:var(--gold);color:var(--navy)}
+.tab .ck{margin-left:4px}
+main{max-width:980px;margin:0 auto;padding:16px 14px 80px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px 18px;margin:12px 0}
+.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--teal);font-weight:800}
+.muted{color:var(--soft)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--soft)}
+label.f input,label.f select,textarea{border:2px solid #cfd8ea;border-radius:10px;padding:8px 10px;font-size:16px;color:var(--ink);background:#fff;width:100%}
+label.f input:focus,textarea:focus,select:focus{outline:3px solid #2f6fe055;border-color:#2f6fe0}
+textarea{min-height:110px;resize:vertical}
+.money{position:relative}.money:before{content:"$";position:absolute;left:10px;bottom:9px;color:var(--soft)}.money input{padding-left:22px}
+.calc{background:#f4f8ff;border:2px dashed #c9d6f2;border-radius:12px;padding:10px 12px}
+.calc table{width:100%;border-collapse:collapse}.calc td{padding:3px 4px}.calc td:last-child{text-align:right;font-weight:800}
+.calc tr.tot td{border-top:2px solid #c9d6f2;font-size:18px}
+.meter{height:14px;border-radius:9px;background:#e6ebf5;overflow:hidden;margin:6px 0}
+.meter i{display:block;height:100%;background:var(--green)}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:800}
+.pill.ok{background:#dcf6e6;color:#0f6b3b}.pill.bad{background:#ffe2dd;color:#a3261a}.pill.warn{background:#fff1c9;color:#7a5600}
+.q{border-left:6px solid var(--gold);background:#fffaf0;border-radius:12px;padding:10px 12px;margin-top:12px}
+.q b{display:block;margin-bottom:4px}
+.wc{font-size:13px;color:var(--soft);text-align:right}
+.wc.ok{color:var(--green)}
+.choices{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.choice{border:2px solid #cfd8ea;background:#fff;border-radius:12px;padding:8px 12px;cursor:pointer}
+.choice.on{border-color:var(--teal);background:#e3f6f3}
+.btn{border:0;border-radius:12px;padding:10px 16px;background:#e6ebf6;font-weight:800;cursor:pointer;color:var(--ink)}
+.btn.primary{background:#2f6fe0;color:#fff}.btn.go{background:var(--green);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.gotcha{border-left:6px solid var(--red);background:#fff3f1;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:15px}
+.sim{width:100%;border-collapse:collapse;font-size:14px}
+.sim th,.sim td{padding:5px 6px;border-bottom:1px solid #e4e9f3;text-align:right}
+.sim th:first-child,.sim td:first-child{text-align:left}
+.sim tr.shock td{background:#fff3f1}
+.neg{color:var(--red)}.pos{color:var(--green)}
+.check li{margin:4px 0}
+.split{display:grid;grid-template-columns:240px 1fr;gap:16px;align-items:center}
+@media (max-width:700px){.score{grid-template-columns:repeat(2,1fr)}.split{grid-template-columns:1fr}}
+#printDoc{display:none}
+@media print{
+  body{background:#fff}
+  .top,main{display:none!important}
+  #printDoc{display:block;color:#000;font:12pt/1.4 Georgia,"Times New Roman",serif}
+  #printDoc h1{font-size:20pt}#printDoc h2{font-size:14pt;margin-top:14pt;border-bottom:1px solid #999}
+  #printDoc table{width:100%;border-collapse:collapse;font-size:10pt}#printDoc td,#printDoc th{border:1px solid #bbb;padding:3px 5px;text-align:left}
+  #printDoc .pb{page-break-before:always}
+}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="toprow"><b class="t">💰 <span id="ttl"></span></b><span class="sp"></span>
+    <button class="tbtn" id="langBtn"></button>
+    <button class="tbtn" id="saveBtn"></button>
+    <button class="tbtn" id="loadBtn"></button><input type="file" id="loadFile" accept=".json,application/json" hidden></div>
+  <div class="score" id="score"></div>
+  <div class="tabs" id="tabs" role="tablist"></div>
+</div>
+<main id="app"></main>
+<div id="printDoc"></div>
+<script>
+(function(){
+"use strict";
+/* =============================================================================
+   Mastering Your Money: 1-Year Florida Budget Project (Florida Economics Honors,
+   SS.912.FL). Six stages: career & taxes, housing, transportation, daily living,
+   savings & a 12-month shock simulation, and the Honors dossier (PDF for Canvas).
+   Students research and enter real numbers with their sources; the page does the
+   math. Autosaves to this browser (synced to the student's Smith's Classroom
+   account) and can save/load a file.
+   ========================================================================== */
+const KEY = "budgetProject.v1";
+const TAX = {year:2026, std:16100, brackets:[[12400,.10],[50400,.12],[105700,.22],[201775,.24],[256225,.32],[640600,.35],[Infinity,.37]], fica:.0765};
+const SHOCKS = [{k:"A", usd:1000, e:"🌀", en:"Hurricane deductible & emergency relocation", es:"Deducible por huracán y reubicación de emergencia"},
+                {k:"B", usd:750, e:"🚗", en:"Major car breakdown (transmission, alternator or tires)", es:"Avería grave del auto (transmisión, alternador o llantas)"},
+                {k:"C", usd:500, e:"🏥", en:"Urgent care visit, imaging and prescriptions", es:"Visita a urgencias, estudios y recetas"}];
+const CARD_APR = .24, SUMMER = [5, 6, 7, 8];   /* Jun–Sep, 0-based */
+const MONTHS = {en:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], es:["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"]};
+
+/* ---------------------------------------------------------------- language */
+let parentS = null; try { parentS = window.parent !== window ? window.parent.S : null; } catch(e){}
+let LANG = (function(){ try { return localStorage.getItem("budgetProject.lang") || (parentS && parentS.lang) || "en"; } catch(e){ return "en"; } })();
+const T = (en, es) => LANG === "es" ? es : en;
+const E = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+
+/* ---------------------------------------------------------------- state */
+const blank = () => ({v:1, name:"", period:"", tab:0,
+  s1:{job:"", salary:"", src:"", q1:"", q2:""},
+  s2:{metro:"Orlando", room:"solo", rent:"", deposit:"", listing:"", elec:"", elecSummer:"", water:"", internet:"", phone:"", q3:""},
+  s3:{mode:"car", price:"", down:"", apr:"", months:"60", ins:"", insSrc:"", miles:"", mpg:"", gas:"", tolls:"", maint:"", pass:"", q4:""},
+  s4:{groceries:"", grocSrc:"", health:"", copays:"", personal:"", dining:"", subs:"", fun:"", clothing:"", gym:"", q5:""},
+  s5:{save:"", apy:"", q6:"", sim:null},
+  s6:{r1:"", r2:"", r3:"", r4:"", essay:""}, paid:false});
+let S = (function(){ try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); return s ? deepMerge(blank(), s) : blank(); } catch(e){ return blank(); } })();
+function deepMerge(a, b){ Object.keys(b || {}).forEach(k => { a[k] = (a[k] && typeof a[k] === "object" && !Array.isArray(a[k]) && b[k] && typeof b[k] === "object") ? deepMerge(a[k], b[k]) : b[k]; }); return a; }
+if (!S.name) { try { const n = (window.parent !== window && window.parent.TOWN && window.parent.TOWN.CIV && window.parent.TOWN.CIV.SESS && window.parent.TOWN.CIV.SESS()) ; S.name = (n && n.name) || (parentS && parentS.name) || ""; } catch(e){} }
+let saveT = null;
+function save(){ clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }, 250); }
+function saveNow(){ clearTimeout(saveT); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+window.addEventListener("pagehide", saveNow);
+
+/* ---------------------------------------------------------------- math */
+const n = v => { const x = parseFloat(String(v == null ? "" : v).replace(/[$,\s]/g, "")); return isFinite(x) ? x : 0; };
+const usd = (x, cents) => (x < 0 ? "−$" : "$") + Math.abs(x).toLocaleString("en-US", {minimumFractionDigits:cents ? 2 : 0, maximumFractionDigits:cents ? 2 : 0});
+const pct = x => (isFinite(x) ? Math.round(x * 1000) / 10 : 0) + "%";
+const words = s => String(s || "").trim().split(/\s+/).filter(Boolean).length;
+function fedTax(gross){ let taxable = Math.max(0, gross - TAX.std), tax = 0, lo = 0;
+  for (const [hi, r] of TAX.brackets) { if (taxable <= lo) break; tax += (Math.min(taxable, hi) - lo) * r; lo = hi; } return tax; }
+function marginal(gross){ const t = Math.max(0, gross - TAX.std); for (const [hi, r] of TAX.brackets) if (t <= hi) return r; return .37; }
+function carPayment(){ const s = S.s3, P = Math.max(0, n(s.price) - n(s.down)), r = n(s.apr) / 100 / 12, m = Math.max(1, n(s.months));
+  if (!P) return 0; return r ? P * r / (1 - Math.pow(1 + r, -m)) : P / m; }
+function model(){
+  const g = n(S.s1.salary), fed = fedTax(g), fica = g * TAX.fica, net = g - fed - fica;
+  const s2 = S.s2, share = s2.room === "room" ? .5 : 1;
+  const rent = n(s2.rent) * share;
+  const elecAvg = (n(s2.elec) * 8 + n(s2.elecSummer || s2.elec) * 4) / 12;
+  const utilities = (elecAvg + n(s2.water) + n(s2.internet)) * share;
+  const phone = n(s2.phone);
+  const s3 = S.s3, car = s3.mode === "car";
+  const gas = car && n(s3.mpg) ? n(s3.miles) * 21.7 / n(s3.mpg) * n(s3.gas) : 0;   /* 21.7 workdays a month */
+  const transport = car ? {pay:carPayment(), ins:n(s3.ins), gas, tolls:n(s3.tolls), maint:n(s3.maint)} : {pass:n(s3.pass)};
+  const s4 = S.s4;
+  const needs = {[T("Rent (your share)","Renta (tu parte)")]:rent, [T("Utilities (avg.)","Servicios (prom.)")]:utilities, [T("Phone","Teléfono")]:phone,
+    ...(car ? {[T("Car payment","Pago del auto")]:transport.pay, [T("Auto insurance","Seguro de auto")]:transport.ins, [T("Gas","Gasolina")]:gas, [T("Tolls (SunPass)","Peajes (SunPass)")]:transport.tolls, [T("Maintenance","Mantenimiento")]:transport.maint}
+           : {[T("Transit pass","Pase de transporte")]:transport.pass}),
+    [T("Groceries","Supermercado")]:n(s4.groceries), [T("Health insurance","Seguro médico")]:n(s4.health), [T("Copays & dental","Copagos y dental")]:n(s4.copays), [T("Toiletries & personal care","Higiene y cuidado personal")]:n(s4.personal)};
+  const wants = {[T("Restaurants & delivery","Restaurantes y entregas")]:n(s4.dining), [T("Streaming & subscriptions","Streaming y suscripciones")]:n(s4.subs),
+    [T("Entertainment & hobbies","Entretenimiento y pasatiempos")]:n(s4.fun), [T("Clothing","Ropa")]:n(s4.clothing), [T("Gym","Gimnasio")]:n(s4.gym)};
+  const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+  const mNet = net / 12, mNeeds = sum(needs), mWants = sum(wants), mSave = n(S.s5.save);
+  return {g, fed, fica, net, mGross:g / 12, mNet, needs, wants, mNeeds, mWants, mSave, left:mNet - mNeeds - mWants - mSave,
+    rent, rentFull:n(s2.rent), utilities, elecAvg, share, car, gas, transport, housingRatio:g ? n(s2.rent) * share / (g / 12) : 0,
+    effRate:g ? (fed + fica) / g : 0, marg:marginal(g)};
+}
+
+/* ---------------------------------------------------------------- 12-month simulation */
+function runSim(){
+  const M = model(), share = M.share, base = M.mNeeds + M.mWants - M.utilities;
+  const months = [0,1,2,3,4,5,6,7,8,9,10,11];
+  const picks = shuffle(months).slice(0, 3);   /* three random months, one shock each */
+  const apy = n(S.s5.apy) / 100, mr = Math.pow(1 + apy, 1 / 12) - 1;
+  let fund = 0, card = 0, interestPaid = 0, earned = 0; const rows = [];
+  months.forEach(m => {
+    const elec = SUMMER.includes(m) ? n(S.s2.elecSummer || S.s2.elec) : n(S.s2.elec);
+    const util = (elec + n(S.s2.water) + n(S.s2.internet)) * share;
+    const spend = base + util;
+    const si = picks.indexOf(m), shock = si >= 0 ? SHOCKS[si] : null;
+    let cash = M.mNet - spend - M.mSave;   /* what's left after bills and the planned deposit */
+    const cardInt = card * CARD_APR / 12; card += cardInt; interestPaid += cardInt;
+    const inte = fund * mr; fund += inte; earned += inte;
+    fund += M.mSave;
+    let note = "";
+    if (shock) { const fromFund = Math.min(fund, shock.usd); fund -= fromFund; const rest = shock.usd - fromFund; if (rest > 0) { card += rest; note = T(`${usd(rest)} went on the credit card`, `${usd(rest)} a la tarjeta de crédito`); } }
+    if (cash < 0) { const fromFund = Math.min(fund, -cash); fund -= fromFund; const rest = -cash - fromFund; if (rest > 0) card += rest; }
+    else if (card > 0) { const pay = Math.min(card, cash); card -= pay; cash -= pay; }
+    if (cash > 0) fund += cash;
+    rows.push({m, spend, shock:shock ? shock.k : null, fund, card, note});
+  });
+  S.s5.sim = {at:Date.now(), picks, rows, fund, card, interestPaid, earned, resilient:card < 0.5};
+  saveNow();
+}
+function shuffle(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* ---------------------------------------------------------------- the stages */
+const STAGES = [
+  {e:"💼", t:() => T("1 · Career & Taxes","1 · Carrera e impuestos")},
+  {e:"🏠", t:() => T("2 · Housing & Utilities","2 · Vivienda y servicios")},
+  {e:"🚗", t:() => T("3 · Transportation","3 · Transporte")},
+  {e:"🛒", t:() => T("4 · Food, Health & Fun","4 · Comida, salud y diversión")},
+  {e:"🌀", t:() => T("5 · Savings & Shocks","5 · Ahorro e imprevistos")},
+  {e:"📄", t:() => T("6 · Dossier & Canvas","6 · Informe y Canvas")}
+];
+const field = (path, label, o) => { o = o || {}; const v = get(path);
+  return `<label class="f">${label}<span class="${o.money ? "money" : ""}"><input data-p="${path}" value="${E(v)}" ${o.money ? 'inputmode="decimal"' : ""} placeholder="${E(o.ph || "")}" ${o.type ? `type="${o.type}"` : ""}></span>${o.help ? `<small>${o.help}</small>` : ""}</label>`; };
+const area = (path, label, min, help) => { const v = get(path), w = words(v);
+  return `<div class="q"><b>${label}</b>${help ? `<small class="muted">💡 ${help}</small>` : ""}<textarea data-p="${path}" data-min="${min}">${E(v)}</textarea><div class="wc ${w >= min ? "ok" : ""}" data-wc="${path}">${w}/${min} ${T("words","palabras")}</div></div>`; };
+function get(p){ return p.split(".").reduce((o, k) => o == null ? "" : o[k], S); }
+function set(p, v){ const ks = p.split("."), last = ks.pop(); ks.reduce((o, k) => o[k], S)[last] = v; }
+
+const stage = {};
+stage[0] = () => { const M = model();
+  return `<div class="card"><div class="eyebrow">${T("Stage 1","Etapa 1")} · SS.912.FL</div><h2>💼 ${T("Pick a career and find the real starting pay","Elige una carrera y busca el salario inicial real")}</h2>
+    <p>${T("You just graduated and you're on your own in Florida for 12 months. No help from family. Every number must come from real research.","Te acabas de graduar y vives solo en Florida por 12 meses. Sin ayuda de la familia. Cada número debe salir de una investigación real.")}</p>
+    <p class="muted">${T("Find the Florida wage for your job on","Busca el salario en Florida de tu trabajo en")} <a href="https://www.bls.gov/ooh/" target="_blank" rel="noopener">BLS Occupational Outlook Handbook</a> ${T("or","o")} <a href="https://www.bls.gov/oes/current/oes_fl.htm" target="_blank" rel="noopener">BLS Florida wages</a>. ${T("Use an entry-level (starting) wage, not the top of the range.","Usa un salario de nivel inicial, no el más alto.")}</p>
+    <div class="grid">${field("s1.job", T("Job title","Puesto de trabajo"), {ph:T("e.g. Registered Nurse","p. ej., Enfermera registrada")})}
+      ${field("s1.salary", T("Gross yearly salary","Salario bruto anual"), {money:1, ph:"0"})}
+      ${field("s1.src", T("Source link (where you found it)","Enlace de la fuente"), {ph:"https://www.bls.gov/..."})}</div></div>
+  <div class="card"><h3>🧾 ${T("Your paycheck after taxes","Tu sueldo después de impuestos")} (${TAX.year} IRS)</h3>
+    <div class="calc"><table>
+      <tr><td>${T("Gross salary","Salario bruto")}</td><td>${usd(M.g)}</td></tr>
+      <tr><td>− ${T("Standard deduction (not taxed)","Deducción estándar (no se grava)")}</td><td>${usd(Math.min(M.g, TAX.std))}</td></tr>
+      <tr><td>${T("Federal income tax (progressive brackets)","Impuesto federal sobre la renta (tramos progresivos)")}</td><td class="neg">−${usd(M.fed)}</td></tr>
+      <tr><td>FICA 7.65% (${T("Social Security 6.2% + Medicare 1.45%","Seguro Social 6.2% + Medicare 1.45%")})</td><td class="neg">−${usd(M.fica)}</td></tr>
+      <tr><td>${T("Florida state income tax","Impuesto estatal de Florida")}</td><td class="pos">$0 (0%)</td></tr>
+      <tr class="tot"><td>${T("Net take-home pay (year)","Sueldo neto (año)")}</td><td>${usd(M.net)}</td></tr>
+      <tr class="tot"><td>${T("Net take-home pay (month)","Sueldo neto (mes)")}</td><td>${usd(M.mNet)}</td></tr></table>
+      <p class="muted" style="margin:6px 0 0">${T(`Your top bracket: ${pct(M.marg)}. Total taxes take ${pct(M.effRate)} of your gross pay.`, `Tu tramo más alto: ${pct(M.marg)}. Los impuestos se llevan ${pct(M.effRate)} de tu salario bruto.`)}</p></div>
+    <div class="gotcha"><b>${T("Gotcha #1: gross vs. net.","Trampa #1: bruto vs. neto.")}</b> ${T(`Your gross is ${usd(M.mGross)} a month, but you only get ${usd(M.mNet)}. Always budget with the net number.`, `Tu sueldo bruto es ${usd(M.mGross)} al mes, pero solo recibes ${usd(M.mNet)}. Presupuesta siempre con el neto.`)}</div>
+    ${area("s1.q1", T("Q1. Why did you choose this career, and what training or degree does it need?","P1. ¿Por qué elegiste esta carrera y qué estudios necesita?"), 25)}
+    ${area("s1.q2", T("Q2. How much of your gross pay disappears to taxes each month? Why does Florida's 0% state income tax matter?","P2. ¿Cuánto de tu sueldo bruto se va en impuestos cada mes? ¿Por qué importa el 0% de impuesto estatal de Florida?"), 25)}</div>`; };
+
+stage[1] = () => { const M = model(), s = S.s2, ok = M.housingRatio <= .28;
+  return `<div class="card"><div class="eyebrow">${T("Stage 2","Etapa 2")}</div><h2>🏠 ${T("Find a real apartment","Busca un apartamento real")}</h2>
+    <p class="muted">${T("Search","Busca en")} <a href="https://www.zillow.com/" target="_blank" rel="noopener">Zillow</a>, <a href="https://www.apartments.com/" target="_blank" rel="noopener">Apartments.com</a> ${T("or check","o revisa")} <a href="https://www.huduser.gov/portal/datasets/fmr.html" target="_blank" rel="noopener">HUD Fair Market Rents</a>. ${T("Use an active listing and copy its link.","Usa un anuncio activo y copia su enlace.")}</p>
+    <div class="grid"><label class="f">${T("Florida metro","Ciudad de Florida")}<select data-p="s2.metro">${["Orlando","Tampa","Miami","Jacksonville","Tallahassee","Gainesville","Fort Myers","Other"].map(m => `<option ${s.metro === m ? "selected" : ""}>${m}</option>`).join("")}</select></label>
+      ${field("s2.rent", T("Monthly rent (whole apartment)","Renta mensual (apartamento completo)"), {money:1})}
+      ${field("s2.deposit", T("Security deposit + move-in fees","Depósito y gastos de mudanza"), {money:1})}
+      ${field("s2.listing", T("Listing link","Enlace del anuncio"), {ph:"https://..."})}</div>
+    <div class="choices" style="margin-top:10px"><button class="choice ${s.room === "solo" ? "on" : ""}" data-set="s2.room=solo">🙋 ${T("Live alone","Vivir solo")}</button><button class="choice ${s.room === "room" ? "on" : ""}" data-set="s2.room=room">👥 ${T("Split with a roommate (50/50)","Compartir con compañero (50/50)")}</button></div>
+    <div class="calc"><b>${T("28% housing rule","Regla del 28% en vivienda")}</b> · ${T("your rent share","tu parte de la renta")} ${usd(M.rent)} ${T("of","de")} ${usd(M.mGross)} ${T("gross a month","bruto al mes")}
+      <div class="meter"><i style="width:${Math.min(100, M.housingRatio / .5 * 100)}%;background:${ok ? "var(--green)" : "var(--red)"}"></i></div>
+      <span class="pill ${ok ? "ok" : "bad"}">${pct(M.housingRatio)} ${ok ? T("✓ under 28%","✓ menos de 28%") : T("over 28%: too much house","más de 28%: demasiada vivienda")}</span>
+      <span class="muted" style="font-size:13px"> · ${T("Many landlords also want gross income of 3× the rent","Muchos dueños piden ingresos de 3× la renta")}: ${n(s.rent) ? (M.mGross >= 3 * n(s.rent) * M.share ? "✅" : "⚠️") : "—"}</span></div></div>
+  <div class="card"><h3>⚡ ${T("Utilities","Servicios")}</h3><p class="muted">${T("Check electric prices with the","Revisa precios de electricidad en la")} <a href="https://www.eia.gov/electricity/state/florida/" target="_blank" rel="noopener">EIA (Florida)</a>. ${T("Florida AC runs nonstop June–September.","El aire acondicionado en Florida no para de junio a septiembre.")}</p>
+    <div class="grid">${field("s2.elec", T("Electric (Oct–May, per month)","Luz (oct–may, al mes)"), {money:1})}${field("s2.elecSummer", T("Electric (Jun–Sep summer peak)","Luz (jun–sep, pico de verano)"), {money:1})}
+      ${field("s2.water", T("Water, sewer & trash","Agua, alcantarillado y basura"), {money:1})}${field("s2.internet", T("Internet","Internet"), {money:1})}${field("s2.phone", T("Phone plan (yours alone)","Plan de teléfono (solo tuyo)"), {money:1})}</div>
+    <div class="gotcha"><b>${T("Gotcha #3: August AC bills.","Trampa #3: la luz en agosto.")}</b> ${T("A flat summer bill is a trap. Summer bills often run $150–$180 or more.","Una factura igual todo el año es una trampa. En verano suele subir a $150–$180 o más.")}</div>
+    ${area("s2.q3", T("Q3. Why did you pick this apartment (and roommate or not)? What did you give up to stay under 28%?","P3. ¿Por qué elegiste este apartamento (y con o sin compañero)? ¿A qué renunciaste para quedarte bajo el 28%?"), 25)}</div>`; };
+
+stage[2] = () => { const M = model(), s = S.s3, car = s.mode === "car";
+  return `<div class="card"><div class="eyebrow">${T("Stage 3","Etapa 3")}</div><h2>🚗 ${T("How will you get to work?","¿Cómo llegarás al trabajo?")}</h2>
+    <div class="choices"><button class="choice ${car ? "on" : ""}" data-set="s3.mode=car">🚗 ${T("Buy a car","Comprar un auto")}</button><button class="choice ${!car ? "on" : ""}" data-set="s3.mode=transit">🚌 ${T("Bus / bike / transit","Autobús / bici / transporte")}</button></div>
+    ${car ? `<p class="muted">${T("Price your car on","Busca el precio en")} <a href="https://www.kbb.com/" target="_blank" rel="noopener">Kelley Blue Book</a> ${T("and","y")} <a href="https://www.edmunds.com/tco.html" target="_blank" rel="noopener">Edmunds True Cost to Own</a>. ${T("Get an insurance quote for a new adult driver.","Pide una cotización de seguro para un conductor adulto nuevo.")}</p>
+    <div class="grid">${field("s3.price", T("Car price","Precio del auto"), {money:1})}${field("s3.down", T("Down payment","Enganche"), {money:1})}${field("s3.apr", T("Loan APR %","Tasa del préstamo (APR %)"), {ph:"7.5"})}
+      <label class="f">${T("Loan length","Plazo del préstamo")}<select data-p="s3.months">${[36, 48, 60, 72].map(m => `<option value="${m}" ${String(s.months) === String(m) ? "selected" : ""}>${m} ${T("months","meses")}</option>`).join("")}</select></label>
+      ${field("s3.ins", T("Auto insurance per month","Seguro de auto al mes"), {money:1})}${field("s3.insSrc", T("Insurance quote source","Fuente de la cotización"), {ph:"https://..."})}
+      ${field("s3.miles", T("Round-trip commute (miles/day)","Viaje ida y vuelta (millas/día)"), {ph:"20"})}${field("s3.mpg", T("Car's miles per gallon","Millas por galón del auto"), {ph:"30"})}${field("s3.gas", T("Gas price per gallon","Precio del galón"), {money:1})}
+      ${field("s3.tolls", T("SunPass tolls per month","Peajes SunPass al mes"), {money:1})}${field("s3.maint", T("Maintenance & tires per month","Mantenimiento y llantas al mes"), {money:1})}</div>
+    <div class="calc"><table><tr><td>${T("Monthly car payment","Pago mensual del auto")} (${usd(Math.max(0, n(s.price) - n(s.down)))} ${T("at","al")} ${n(s.apr)}% · ${s.months} ${T("mo","m")})</td><td>${usd(M.transport.pay || 0, 1)}</td></tr>
+      <tr><td>${T("Insurance","Seguro")}</td><td>${usd(n(s.ins), 1)}</td></tr><tr><td>${T("Gas","Gasolina")} (${n(s.miles)} ${T("mi/day × 21.7 workdays","mi/día × 21.7 días hábiles")})</td><td>${usd(M.gas, 1)}</td></tr>
+      <tr><td>${T("Tolls + maintenance","Peajes + mantenimiento")}</td><td>${usd(n(s.tolls) + n(s.maint), 1)}</td></tr>
+      <tr class="tot"><td>${T("True monthly cost to drive","Costo real mensual de manejar")}</td><td>${usd((M.transport.pay || 0) + n(s.ins) + M.gas + n(s.tolls) + n(s.maint), 1)}</td></tr></table></div>
+    <div class="gotcha"><b>${T("Gotcha #2 & #4: Florida insurance and true cost of ownership.","Trampas #2 y #4: el seguro en Florida y el costo real.")}</b> ${T("Florida law requires $10,000 Personal Injury Protection (PIP) and $10,000 Property Damage Liability (PDL), and Florida is one of the most expensive states to insure a young driver. A car payment is only part of what driving costs.","La ley de Florida exige $10,000 de Protección contra Lesiones Personales (PIP) y $10,000 de Responsabilidad por Daños a la Propiedad (PDL), y Florida es de los estados más caros para asegurar a un conductor joven. El pago del auto es solo una parte del costo.")}</div>`
+    : `<div class="grid">${field("s3.pass", T("Transit pass / rides / bike upkeep per month","Pase de transporte / viajes / bici al mes"), {money:1, help:T("LYNX in Orlando sells monthly passes. Add rideshare trips you'd really take.","LYNX en Orlando vende pases mensuales. Suma los viajes en app que de verdad harías.")})}</div>`}
+    ${area("s3.q4", T("Q4. Explain your transportation choice using opportunity cost. What does it cost you each month, and what else could that money do?","P4. Explica tu elección de transporte con el costo de oportunidad. ¿Cuánto te cuesta al mes y qué más podría hacer ese dinero?"), 25)}</div>`; };
+
+stage[3] = () => { const M = model();
+  return `<div class="card"><div class="eyebrow">${T("Stage 4","Etapa 4")}</div><h2>🛒 ${T("Food, health and daily life","Comida, salud y vida diaria")}</h2>
+    <p class="muted">${T("Base groceries on the","Basa el supermercado en los")} <a href="https://www.fns.usda.gov/cnpp/usda-food-plans-cost-food-reports" target="_blank" rel="noopener">${T("USDA Food Plans","Planes de Alimentos del USDA")}</a> ${T("for a young adult. Check health plan costs on","para un adulto joven. Revisa costos de seguro médico en")} <a href="https://www.healthcare.gov/" target="_blank" rel="noopener">Healthcare.gov</a> ${T("or your job's benefits.","o en los beneficios de tu trabajo.")}</p>
+    <h3 style="color:var(--need)">🔵 ${T("Needs","Necesidades")}</h3>
+    <div class="grid">${field("s4.groceries", T("Groceries per month","Supermercado al mes"), {money:1})}${field("s4.grocSrc", T("Grocery source (USDA plan)","Fuente (plan USDA)"), {ph:"USDA Low-Cost plan, age 19–50"})}
+      ${field("s4.health", T("Health insurance premium","Prima del seguro médico"), {money:1})}${field("s4.copays", T("Copays & dental (avg./month)","Copagos y dental (prom./mes)"), {money:1})}${field("s4.personal", T("Toiletries & personal care","Higiene y cuidado personal"), {money:1})}</div>
+    <h3 style="color:var(--want)">🟠 ${T("Wants","Deseos")}</h3>
+    <div class="grid">${field("s4.dining", T("Restaurants, coffee & delivery","Restaurantes, café y entregas"), {money:1})}${field("s4.subs", T("Streaming & subscriptions","Streaming y suscripciones"), {money:1})}
+      ${field("s4.fun", T("Entertainment, games & hobbies","Entretenimiento, juegos y pasatiempos"), {money:1})}${field("s4.clothing", T("Clothing (avg./month)","Ropa (prom./mes)"), {money:1})}${field("s4.gym", T("Gym or sports","Gimnasio o deportes"), {money:1})}</div>
+    <div class="calc" style="margin-top:10px">${T("Needs so far","Necesidades hasta ahora")}: <b>${usd(M.mNeeds)}</b> · ${T("Wants","Deseos")}: <b>${usd(M.mWants)}</b> · ${T("Left for savings","Queda para ahorrar")}: <b class="${M.mNet - M.mNeeds - M.mWants >= 0 ? "pos" : "neg"}">${usd(M.mNet - M.mNeeds - M.mWants)}</b></div>
+    ${area("s4.q5", T("Q5. If money got tight, which want would you cut first and why? Which need could you lower, and how?","P5. Si el dinero escaseara, ¿qué deseo cortarías primero y por qué? ¿Qué necesidad podrías bajar y cómo?"), 25)}</div>`; };
+
+stage[4] = () => { const M = model(), sim = S.s5.sim, target3 = (M.mNeeds) * 3, target6 = M.mNeeds * 6;
+  const apy = n(S.s5.apy) / 100, fv = M.mSave * 12 * (1 + apy / 2);   /* rough first-year growth */
+  return `<div class="card"><div class="eyebrow">${T("Stage 5","Etapa 5")}</div><h2>🌀 ${T("Save, then stress-test your year","Ahorra y pon a prueba tu año")}</h2>
+    <p>${T("Pay yourself first. Choose a monthly amount for a high-yield savings account (your emergency fund).","Págate primero. Elige una cantidad mensual para una cuenta de ahorro de alto rendimiento (tu fondo de emergencia).")}</p>
+    <div class="grid">${field("s5.save", T("Monthly savings deposit","Depósito mensual de ahorro"), {money:1, help:T(`20% of your net pay is ${usd(M.mNet * .2)}`, `El 20% de tu neto es ${usd(M.mNet * .2)}`)})}
+      ${field("s5.apy", T("Savings APY %","APY de ahorro %"), {ph:"4.0", help:T("Look up a real high-yield savings rate.","Busca una tasa real de ahorro de alto rendimiento.")})}</div>
+    <div class="calc"><table><tr><td>${T("Emergency fund goal (3 months of needs)","Meta del fondo (3 meses de necesidades)")}</td><td>${usd(target3)}</td></tr>
+      <tr><td>${T("Strong goal (6 months)","Meta fuerte (6 meses)")}</td><td>${usd(target6)}</td></tr>
+      <tr><td>${T("Saved after 12 months with interest (about)","Ahorrado en 12 meses con interés (aprox.)")}</td><td>${usd(fv)}</td></tr>
+      <tr class="tot"><td>${T("Money left over each month","Dinero sobrante al mes")}</td><td class="${M.left >= 0 ? "pos" : "neg"}">${usd(M.left)}</td></tr></table>
+      <p class="muted" style="margin:6px 0 0">${T("Compound interest check:","Revisa el interés compuesto:")} <a href="https://www.investor.gov/financial-tools-calculators/calculators/compound-interest-calculator" target="_blank" rel="noopener">Investor.gov</a></p></div></div>
+  <div class="card"><h3>🎲 ${T("The 12-month Florida shock simulator","Simulador de imprevistos de 12 meses")}</h3>
+    <p>${T("Three emergencies hit in random months. Your emergency fund pays first. Anything it can't cover goes on a credit card at 24% APR.","Tres emergencias llegan en meses al azar. Tu fondo de emergencia paga primero. Lo que no cubra va a una tarjeta de crédito al 24% APR.")}</p>
+    <div class="grid">${SHOCKS.map(s => `<div class="calc">${s.e} <b>${usd(s.usd)}</b><br><small>${E(T(s.en, s.es))}</small></div>`).join("")}</div>
+    <p style="margin-top:10px"><button class="btn primary" id="simBtn" ${M.mNet ? "" : "disabled"}>▶ ${sim ? T("Run the year again","Correr el año otra vez") : T("Run my 12 months","Correr mis 12 meses")}</button>
+      ${M.mNet ? "" : `<span class="muted"> ${T("Finish Stage 1 first.","Termina primero la Etapa 1.")}</span>`}</p>
+    ${sim ? simTable(sim) : ""}
+    ${area("s5.q6", T("Q6. What happened in your simulation? If a shock went on the credit card, what will it cost you, and what would you change?","P6. ¿Qué pasó en tu simulación? Si un imprevisto fue a la tarjeta, ¿cuánto te costará y qué cambiarías?"), 25)}</div>`; };
+function simTable(sim){
+  return `<table class="sim"><tr><th>${T("Month","Mes")}</th><th>${T("Bills & wants","Gastos")}</th><th>${T("Shock","Imprevisto")}</th><th>${T("Emergency fund","Fondo")}</th><th>${T("Card debt","Deuda tarjeta")}</th></tr>
+    ${sim.rows.map(r => { const s = r.shock ? SHOCKS.find(x => x.k === r.shock) : null;
+      return `<tr class="${s ? "shock" : ""}"><td>${MONTHS[LANG][r.m]}${SUMMER.includes(r.m) ? " ☀️" : ""}</td><td>${usd(r.spend)}</td><td>${s ? `${s.e} −${usd(s.usd)}` : ""}</td><td>${usd(r.fund)}</td><td class="${r.card > .5 ? "neg" : ""}">${usd(r.card)}</td></tr>`; }).join("")}</table>
+    <p style="margin-top:8px">${sim.resilient ? `<span class="pill ok">✅ ${T("Resilient budget","Presupuesto resistente")}</span> ${T(`You ended the year with ${usd(sim.fund)} saved and no credit card debt. You earned ${usd(sim.earned, 1)} in interest.`, `Terminaste el año con ${usd(sim.fund)} ahorrados y sin deuda. Ganaste ${usd(sim.earned, 1)} de interés.`)}`
+      : `<span class="pill bad">⚠️ ${T("Fragile budget","Presupuesto frágil")}</span> ${T(`You ended the year owing ${usd(sim.card)} at 24% APR and paid ${usd(sim.interestPaid, 1)} in interest. Raise your savings or cut wants, then run it again.`, `Terminaste el año debiendo ${usd(sim.card)} al 24% APR y pagaste ${usd(sim.interestPaid, 1)} de interés. Ahorra más o corta deseos y vuelve a correrlo.`)}`}</p>`;
+}
+
+stage[5] = () => { const M = model(), chk = checklist(), done = chk.every(c => c.ok);
+  return `<div class="card"><div class="eyebrow">${T("Stage 6","Etapa 6")}</div><h2>📄 ${T("Your Honors dossier","Tu informe de Honores")}</h2>
+    <div class="split"><canvas id="pie" width="240" height="240" aria-label="${T("50/30/20 pie chart","Gráfica 50/30/20")}"></canvas>
+    <div>${bar503020(M)}</div></div></div>
+  <div class="card"><h3>✍️ ${T("Honors reflections (75+ words each)","Reflexiones de Honores (75+ palabras cada una)")}</h3>
+    ${area("s6.r1", T("R1. Scarcity: Which trade-offs did your budget force? Name the opportunity cost of your biggest choice.","R1. Escasez: ¿Qué decisiones te obligó a tomar tu presupuesto? Nombra el costo de oportunidad de tu decisión más grande."), 75)}
+    ${area("s6.r2", T("R2. 50/30/20: How close is your budget to the 50/30/20 rule? Defend where you're over or under.","R2. 50/30/20: ¿Qué tan cerca está tu presupuesto de la regla 50/30/20? Defiende dónde te pasas o te quedas corto."), 75)}
+    ${area("s6.r3", T("R3. Florida reality: Which Florida cost (insurance, AC, rent, tolls) surprised you most, and how did you adjust?","R3. Realidad de Florida: ¿Qué costo de Florida (seguro, aire, renta, peajes) te sorprendió más y cómo te ajustaste?"), 75)}
+    ${area("s6.r4", T("R4. Risk: What did the shock simulator teach you about emergency funds and 24% credit card debt?","R4. Riesgo: ¿Qué te enseñó el simulador sobre los fondos de emergencia y la deuda de tarjeta al 24%?"), 75)}
+    ${area("s6.essay", T("Executive Synthesis Essay (150+ words): Where will this budget take you in 5 years? Analyze your long-term wealth path, using your numbers.","Ensayo de síntesis (150+ palabras): ¿A dónde te llevará este presupuesto en 5 años? Analiza tu camino de riqueza a largo plazo con tus números."), 150)}</div>
+  <div class="card"><h3>✅ ${T("Ready-to-submit checklist","Lista para entregar")}</h3><ul class="check">${chk.map(c => `<li>${c.ok ? "✅" : "⬜"} ${c.t}</li>`).join("")}</ul>
+    <div class="grid" style="margin-top:8px">${field("name", T("Your name","Tu nombre"))}${field("period", T("Class period","Periodo"))}</div>
+    <p style="margin-top:12px"><button class="btn go" id="pdfBtn" ${done ? "" : "disabled"}>📄 ${T("Save as PDF for Canvas","Guardar como PDF para Canvas")}</button>
+      ${done ? "" : `<span class="muted"> ${T("Finish every item on the checklist first.","Completa primero cada punto de la lista.")}</span>`}</p>
+    <p class="muted" style="font-size:14px">${T("In the print window, set Destination to “Save as PDF”, save it, and upload the file to the Canvas assignment.","En la ventana de impresión, elige Destino “Guardar como PDF”, guárdalo y súbelo a la tarea de Canvas.")}</p></div>`; };
+function bar503020(M){
+  const net = M.mNet || 1, rows = [["needs", T("Needs","Necesidades"), M.mNeeds, .5, "≤"], ["wants", T("Wants","Deseos"), M.mWants, .3, "≤"], ["save", T("Savings","Ahorro"), M.mSave + Math.max(0, M.left), .2, "≥"]];
+  return rows.map(([k, l, v, goal, op]) => { const p = v / net, ok = op === "≤" ? p <= goal + .005 : p >= goal - .005;
+    return `<div style="margin:6px 0"><b style="color:var(--${k === "needs" ? "need" : k === "wants" ? "want" : "save"})">${l}</b> ${usd(v)} · ${pct(p)} <span class="pill ${ok ? "ok" : "warn"}">${T("goal","meta")} ${op} ${goal * 100}%</span>
+      <div class="meter"><i style="width:${Math.min(100, p * 100)}%;background:var(--${k === "needs" ? "need" : k === "wants" ? "want" : "save"})"></i></div></div>`; }).join("")
+    + `<p class="muted" style="font-size:13px">${T("Savings includes money left over each month, which rolls into your emergency fund.","El ahorro incluye el dinero sobrante de cada mes, que va a tu fondo de emergencia.")}</p>`;
+}
+function drawPie(){
+  const cv = $("pie"); if (!cv) return; const x = cv.getContext("2d"), M = model(), vals = [M.mNeeds, M.mWants, M.mSave + Math.max(0, M.left)], tot = vals.reduce((a, b) => a + b, 0) || 1;
+  const cols = ["#2f6fe0", "#e2832b", "#17a35a"]; let a = -Math.PI / 2; x.clearRect(0, 0, 240, 240);
+  vals.forEach((v, i) => { const s = v / tot * Math.PI * 2; x.beginPath(); x.moveTo(120, 120); x.arc(120, 120, 110, a, a + s); x.closePath(); x.fillStyle = cols[i]; x.fill(); a += s; });
+  x.beginPath(); x.arc(120, 120, 52, 0, Math.PI * 2); x.fillStyle = "#fff"; x.fill(); x.fillStyle = "#1b2340"; x.font = "800 16px Nunito, sans-serif"; x.textAlign = "center"; x.fillText(usd(M.mNet), 120, 118); x.font = "600 12px Nunito, sans-serif"; x.fillText(T("net / month","neto / mes"), 120, 136);
+}
+function checklist(){
+  const M = model(), s = S, url = v => /^https?:\/\/\S+\.\S+/.test(String(v || "").trim()), q = (v, m) => words(v) >= m;
+  return [
+    {t:T("Career, salary and a source link (Stage 1)","Carrera, salario y enlace de fuente (Etapa 1)"), ok:!!s.s1.job.trim() && n(s.s1.salary) > 0 && url(s.s1.src)},
+    {t:T("Apartment rent, deposit and listing link (Stage 2)","Renta, depósito y enlace del anuncio (Etapa 2)"), ok:n(s.s2.rent) > 0 && n(s.s2.deposit) > 0 && url(s.s2.listing)},
+    {t:T("Utilities with a summer electric bill (Stage 2)","Servicios con la luz de verano (Etapa 2)"), ok:n(s.s2.elec) > 0 && n(s.s2.elecSummer) > 0},
+    {t:T("Transportation costs, with an insurance source if you drive (Stage 3)","Costos de transporte, con fuente del seguro si manejas (Etapa 3)"), ok:s.s3.mode === "car" ? n(s.s3.price) > 0 && n(s.s3.ins) > 0 && url(s.s3.insSrc) && n(s.s3.gas) > 0 : n(s.s3.pass) > 0},
+    {t:T("Groceries with a USDA source, and health insurance (Stage 4)","Supermercado con fuente USDA y seguro médico (Etapa 4)"), ok:n(s.s4.groceries) > 0 && !!s.s4.grocSrc.trim() && s.s4.health !== ""},
+    {t:T("A monthly savings amount and APY (Stage 5)","Ahorro mensual y APY (Etapa 5)"), ok:n(s.s5.save) > 0 && n(s.s5.apy) > 0},
+    {t:T("Budget balanced: money left over is $0 or more","Presupuesto equilibrado: sobrante de $0 o más"), ok:M.mNet > 0 && M.left >= -0.5},
+    {t:T("Shock simulator run with your final numbers","Simulador corrido con tus números finales"), ok:!!s.s5.sim && simFresh()},
+    {t:T("Questions Q1–Q6 answered (25+ words each)","Preguntas P1–P6 respondidas (25+ palabras)"), ok:q(s.s1.q1, 25) && q(s.s1.q2, 25) && q(s.s2.q3, 25) && q(s.s3.q4, 25) && q(s.s4.q5, 25) && q(s.s5.q6, 25)},
+    {t:T("Four reflections (75+ words each)","Cuatro reflexiones (75+ palabras)"), ok:q(s.s6.r1, 75) && q(s.s6.r2, 75) && q(s.s6.r3, 75) && q(s.s6.r4, 75)},
+    {t:T("Executive Synthesis Essay (150+ words)","Ensayo de síntesis (150+ palabras)"), ok:q(s.s6.essay, 150)},
+    {t:T("Your name and class period","Tu nombre y periodo"), ok:!!s.name.trim() && !!s.period.trim()}];
+}
+/* the simulation must reflect the current budget */
+let simSig = "";
+function sig(){ const M = model(); return [Math.round(M.mNet), Math.round(M.mNeeds), Math.round(M.mWants), Math.round(M.mSave), n(S.s5.apy), n(S.s2.elecSummer)].join("|"); }
+function simFresh(){ return S.s5.sim && S.s5.sim.sig === sig(); }
+
+/* ---------------------------------------------------------------- printable dossier */
+function buildPrint(){
+  const M = model(), sim = S.s5.sim, row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
+  const QA = [["s1.q1","Q1"],["s1.q2","Q2"],["s2.q3","Q3"],["s3.q4","Q4"],["s4.q5","Q5"],["s5.q6","Q6"]];
+  $("printDoc").innerHTML = `<h1>Mastering Your Money: 1-Year Florida Budget Dossier</h1>
+    <p><b>${E(S.name)}</b> · ${E(S.period)} · Florida Economics Honors (SS.912.FL) · ${new Date().toLocaleDateString()}</p>
+    <h2>1. Career & taxes</h2><table>${row("Career", E(S.s1.job))}${row("Gross salary", usd(M.g))}${row("Federal income tax (" + TAX.year + ")", usd(M.fed))}${row("FICA 7.65%", usd(M.fica))}${row("Florida state income tax", "$0")}${row("Net pay (year / month)", usd(M.net) + " / " + usd(M.mNet))}${row("Source", E(S.s1.src))}</table>
+    <h2>2. Housing & utilities</h2><table>${row("Metro", E(S.s2.metro))}${row("Rent (whole / my share)", usd(n(S.s2.rent)) + " / " + usd(M.rent) + (S.s2.room === "room" ? " (roommate)" : ""))}${row("Deposit & move-in", usd(n(S.s2.deposit)))}${row("Housing ratio (28% rule)", pct(M.housingRatio))}${row("Electric (normal / summer)", usd(n(S.s2.elec)) + " / " + usd(n(S.s2.elecSummer)))}${row("Water, internet, phone", usd(n(S.s2.water)) + ", " + usd(n(S.s2.internet)) + ", " + usd(n(S.s2.phone)))}${row("Listing", E(S.s2.listing))}</table>
+    <h2>3. Transportation</h2><table>${S.s3.mode === "car" ? row("Car price / down / APR / term", usd(n(S.s3.price)) + " / " + usd(n(S.s3.down)) + " / " + n(S.s3.apr) + "% / " + S.s3.months + " mo") + row("Payment / insurance / gas / tolls+maint.", usd(M.transport.pay, 1) + " / " + usd(n(S.s3.ins)) + " / " + usd(M.gas, 1) + " / " + usd(n(S.s3.tolls) + n(S.s3.maint))) + row("Insurance source", E(S.s3.insSrc)) : row("Transit / bike per month", usd(n(S.s3.pass)))}</table>
+    <h2>4. Monthly budget (50/30/20)</h2><table><tr><th>Category</th><th>Monthly</th></tr>
+      ${Object.entries(M.needs).map(([k, v]) => row("Need · " + E(k), usd(v, 1))).join("")}${Object.entries(M.wants).map(([k, v]) => row("Want · " + E(k), usd(v, 1))).join("")}
+      ${row("Savings deposit", usd(M.mSave, 1))}${row("<b>Left over</b>", "<b>" + usd(M.left, 1) + "</b>")}
+      ${row("Needs / Wants / Savings", pct(M.mNeeds / M.mNet) + " / " + pct(M.mWants / M.mNet) + " / " + pct((M.mSave + Math.max(0, M.left)) / M.mNet))}${row("Grocery source", E(S.s4.grocSrc))}</table>
+    <h2>5. Savings & 12-month shock simulation</h2>${sim ? `<table><tr><th>Month</th><th>Spending</th><th>Shock</th><th>Emergency fund</th><th>Card debt</th></tr>${sim.rows.map(r => { const s = r.shock ? SHOCKS.find(x => x.k === r.shock) : null; return `<tr><td>${MONTHS.en[r.m]}</td><td>${usd(r.spend)}</td><td>${s ? s.en + " (" + usd(s.usd) + ")" : ""}</td><td>${usd(r.fund)}</td><td>${usd(r.card)}</td></tr>`; }).join("")}</table>
+      <p>Result: <b>${sim.resilient ? "Resilient" : "Fragile"}</b>. Year-end fund ${usd(sim.fund)}, card debt ${usd(sim.card)}, interest earned ${usd(sim.earned, 1)}, card interest paid ${usd(sim.interestPaid, 1)}. Savings APY ${n(S.s5.apy)}%.</p>` : ""}
+    <h2 class="pb">Stage questions</h2>${QA.map(([p, l]) => `<p><b>${l}.</b> ${E(get(p))}</p>`).join("")}
+    <h2>Honors reflections</h2>${["r1","r2","r3","r4"].map((k, i) => `<p><b>R${i + 1}.</b> ${E(S.s6[k])}</p>`).join("")}
+    <h2>Executive Synthesis Essay</h2><p>${E(S.s6.essay)}</p>`;
+}
+
+/* ---------------------------------------------------------------- rewards in Smith's Classroom */
+function payOnce(){
+  if (S.paid) return; S.paid = Date.now(); saveNow();
+  try { const box = JSON.parse(localStorage.getItem("world.outbox") || "[]");
+    box.push({type:"award", id:"budget_project", coins:5, xp:300, label:"Mastering Your Money: Budget Project"}); localStorage.setItem("world.outbox", JSON.stringify(box)); } catch(e){}
+  try { window.parent !== window && window.parent.postMessage({world:"outbox"}, location.origin); } catch(e){}
+}
+
+/* ---------------------------------------------------------------- render */
+function stageDone(i){ const c = checklist();
+  return [[0], [1, 2], [3], [4], [5, 6, 7], [9, 10, 11]][i].every(k => c[k].ok) && (i !== 0 || words(S.s1.q1) >= 25 && words(S.s1.q2) >= 25); }
+function paintTop(){
+  $("ttl").textContent = T("Mastering Your Money: 1-Year Florida Budget","Domina tu dinero: presupuesto de 1 año en Florida");
+  $("langBtn").textContent = LANG === "es" ? "EN" : "ES";
+  $("saveBtn").textContent = "💾 " + T("Save file","Guardar archivo"); $("loadBtn").textContent = "📂 " + T("Load","Cargar");
+  const M = model(), ok = M.left >= 0;
+  $("score").innerHTML = `<div class="box"><small>${T("Monthly paycheck (net)","Sueldo mensual (neto)")}</small><b>${usd(M.mNet)}</b></div>
+    <div class="box"><small>${T("Total spending + savings","Gastos + ahorro")}</small><b>${usd(M.mNeeds + M.mWants + M.mSave)}</b></div>
+    <div class="box ${M.mNet ? (ok ? "ok" : "bad") : ""}"><small>${T("Money left over","Dinero sobrante")}</small><b>${M.left >= 0 ? "+" : ""}${usd(M.left)}</b></div>
+    <div class="box ${M.mNet ? (ok ? "ok" : "bad") : ""}"><small>${T("Budget status","Estado")}</small><b>${!M.mNet ? "—" : ok ? (M.mSave + Math.max(0, M.left) >= M.mNet * .2 && M.mNeeds <= M.mNet * .5 ? T("🟢 Great budget!","🟢 ¡Gran presupuesto!") : T("🟡 Balanced","🟡 Equilibrado")) : T("🔴 Overspending","🔴 Gastas de más")}</b></div>`;
+  $("tabs").innerHTML = STAGES.map((s, i) => `<button class="tab ${S.tab === i ? "on" : ""}" role="tab" aria-selected="${S.tab === i}" data-tab="${i}">${s.e} ${E(s.t())}${stageDone(i) ? '<span class="ck">✅</span>' : ""}</button>`).join("");
+}
+function paint(){
+  paintTop();
+  $("app").innerHTML = (S.tab === 0 ? `<div class="card" style="background:#14204a;color:#fff;border-color:#14204a"><div class="eyebrow" style="color:#f2b632">Florida Economics Honors · SS.912.FL.1.2 / FL.3.5</div>
+      <h1 style="font-size:30px">${T("Mastering Your Money: The Reality Check","Domina tu dinero: la prueba de la realidad")}</h1>
+      <p style="margin:0">${T("“Telling your money where to go instead of wondering where it went.” Work through the six stages in order. Your work saves automatically.","“Dile a tu dinero a dónde ir en lugar de preguntarte a dónde se fue.” Completa las seis etapas en orden. Tu trabajo se guarda solo.")}</p></div>` : "")
+    + stage[S.tab]()
+    + `<p style="display:flex;justify-content:space-between;gap:8px">${S.tab ? `<button class="btn" data-tab="${S.tab - 1}">← ${E(STAGES[S.tab - 1].t())}</button>` : "<span></span>"}${S.tab < 5 ? `<button class="btn primary" data-tab="${S.tab + 1}">${E(STAGES[S.tab + 1].t())} →</button>` : ""}</p>`;
+  if (S.tab === 5) drawPie();
+  const sb = $("simBtn"); if (sb) sb.onclick = () => { runSim(); S.s5.sim.sig = sig(); saveNow(); paint(); };
+  const pb = $("pdfBtn"); if (pb) pb.onclick = () => { buildPrint(); payOnce(); setTimeout(() => window.print(), 50); };
+}
+/* typing updates numbers without redrawing the field you're in */
+document.addEventListener("input", e => {
+  const p = e.target.dataset && e.target.dataset.p; if (!p) return;
+  set(p, e.target.value); save();
+  const wc = document.querySelector(`[data-wc="${p}"]`);
+  if (wc) { const w = words(e.target.value), m = +e.target.dataset.min; wc.textContent = `${w}/${m} ${T("words","palabras")}`; wc.classList.toggle("ok", w >= m); }
+  paintTop();
+  clearTimeout(window._rp); if (e.target.tagName !== "TEXTAREA") window._rp = setTimeout(() => { const a = document.activeElement, id = a && a.dataset && a.dataset.p, pos = a && a.selectionStart;
+    const y = window.scrollY; paint(); window.scrollTo(0, y); if (id) { const el = document.querySelector(`[data-p="${id}"]`); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch(err){} } } }, 450);
+});
+document.addEventListener("change", e => { const p = e.target.dataset && e.target.dataset.p; if (p && e.target.tagName === "SELECT") { set(p, e.target.value); save(); paint(); } });
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-tab]"); if (t) { S.tab = +t.dataset.tab; save(); paint(); window.scrollTo(0, 0); return; }
+  const c = e.target.closest("[data-set]"); if (c) { const [p, v] = c.dataset.set.split("="); set(p, v); save(); paint(); }
+});
+$("langBtn").onclick = () => { LANG = LANG === "es" ? "en" : "es"; try { localStorage.setItem("budgetProject.lang", LANG); } catch(e){} document.documentElement.lang = LANG; paint(); };
+$("saveBtn").onclick = () => { saveNow(); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], {type:"application/json"}));
+  a.download = `budget_${(S.name || "student").replace(/\W+/g, "_")}.json`; a.click(); };
+$("loadBtn").onclick = () => $("loadFile").click();
+$("loadFile").onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(txt => { try { const o = JSON.parse(txt); if (!o || o.v !== 1 || !o.s1) throw 0; S = deepMerge(blank(), o); saveNow(); paint(); } catch(err){ alert(T("That isn't a budget project file.","Ese no es un archivo del proyecto.")); } }); e.target.value = ""; };
+document.documentElement.lang = LANG;
+window.BUDGET = {get state(){ return S; }, model, fedTax, runSim, checklist, sig};
+paint();
+})();
+</script>
+</body>
+</html>
