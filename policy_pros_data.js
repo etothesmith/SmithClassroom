@@ -407,12 +407,70 @@ const CH = [
  ]}
 ];
 
+/* Re-teach cards, one per skill (the Money Moves model): a short title, a worked example,
+   then "teach it back": the key idea (true) beside a common misconception (the myth). */
+const RT = {
+ c1:{
+  gap:{title:"Where is the economy compared with LRAS?", ex:"Example: Real GDP is $900 billion but potential GDP is $1,000 billion. Output is LEFT of LRAS, so there's a recessionary gap and unemployment is above the natural rate.",
+       key:"If equilibrium output is right of LRAS, there is an inflationary gap and unemployment is below the natural rate.", myth:"If equilibrium output is right of LRAS, unemployment is above the natural rate."},
+  fiscal:{title:"Congress's budget tools", ex:"Example: In a recession, Congress cuts income taxes and spends more on roads. Both push AD to the right.",
+       key:"Fiscal policy uses government spending, taxes and transfer payments. The Fed buying bonds is NOT a fiscal tool.", myth:"Buying government bonds on the open market is an expansionary fiscal policy."},
+  monetary:{title:"The Fed's gas pedal and brakes", ex:"Example: To fight a recession, the Fed buys bonds. Banks get more reserves, the interest rate falls, firms invest more, and AD shifts right.",
+       key:"To fight a recession, the Fed buys bonds or lowers its policy rates, which lowers interest rates.", myth:"To fight a recession, the Fed sells bonds to increase the money supply."},
+  effects:{title:"Follow the arrows", ex:"Example: Expansionary fiscal policy → AD right → real GDP ↑, price level ↑, unemployment ↓, and the interest rate ↑ because the government borrows more.",
+       key:"Expansionary monetary policy lowers interest rates, while expansionary fiscal policy tends to raise them.", myth:"Expansionary policy lowers both the price level and unemployment."}},
+ c2:{
+  srpc:{title:"Sliding along the curve", ex:"Example: Consumer spending jumps → AD right → the economy moves UP the SRPC to higher inflation and lower unemployment. The curve itself stays put.",
+       key:"A change in aggregate demand moves the economy along the short-run Phillips curve.", myth:"An increase in aggregate demand shifts the short-run Phillips curve to the right."},
+  srshift:{title:"Supply shocks move the whole curve", ex:"Example: Oil prices spike → SRAS left → higher inflation AND higher unemployment at the same time (stagflation) → the SRPC shifts right.",
+       key:"A decrease in SRAS shifts the short-run Phillips curve to the right.", myth:"A decrease in SRAS shifts the short-run Phillips curve to the left."},
+  lrpc:{title:"No trade-off in the long run", ex:"Example: The natural rate is 5%. In the long run unemployment goes back to 5% whether inflation is 2% or 8%, so the LRPC is a vertical line at 5%.",
+       key:"The long-run Phillips curve is vertical at the natural rate of unemployment.", myth:"In the long run, policymakers can keep unemployment permanently lower by accepting higher inflation."},
+  link:{title:"Two graphs, one story", ex:"Example: In a recessionary gap, unemployment is above the natural rate, so on the Phillips curve graph the economy sits to the RIGHT of the LRPC.",
+       key:"A recessionary gap on the AD/AS graph is a point to the right of the LRPC.", myth:"A recessionary gap on the AD/AS graph is a point to the left of the LRPC."}},
+ c3:{
+  qtm:{title:"M × V = P × Y", ex:"Example: M = $500 and V = 4, so total spending M × V = $2,000. That equals nominal GDP (P × Y).",
+       key:"In the equation of exchange, P × Y equals nominal GDP.", myth:"In the equation of exchange, V stands for the value of real GDP."},
+  calc:{title:"Solve for the missing piece", ex:"Example: The money supply grows 6%, velocity is stable, and real GDP grows 2%. Inflation ≈ 6% − 2% = 4%.",
+       key:"With stable velocity, inflation is about equal to money growth minus real GDP growth.", myth:"With stable velocity, inflation is about equal to money growth plus real GDP growth."},
+  neutral:{title:"Money is neutral in the long run", ex:"Example: Smithtopia doubles its money supply. In the long run prices roughly double, but the town produces the same amount of real goods.",
+       key:"In the long run, increasing the money supply raises the price level but not real GDP.", myth:"In the long run, printing more money permanently raises real GDP."}},
+ c4:{
+  dd:{title:"Flow vs. stock", ex:"Example: The debt is $20 trillion. This year the government runs a $1 trillion deficit, so the debt becomes $21 trillion. A smaller deficit still ADDS to the debt.",
+       key:"A deficit is one year's shortfall; the debt is the total of past deficits minus surpluses.", myth:"When the deficit gets smaller, the national debt goes down."},
+  ddcalc:{title:"Do the budget math", ex:"Example: Taxes are $3.0T, government spending is $3.4T, and transfers are $0.4T. Balance = 3.0 − (3.4 + 0.4) = −$0.8T, a deficit of $0.8 trillion.",
+       key:"Budget balance = tax revenue − (government spending + transfer payments); a negative number is a deficit.", myth:"Budget balance = government spending − taxes, so a positive number means a surplus."},
+  cycle:{title:"Recessions grow deficits on their own", ex:"Example: In a recession people lose jobs, so income-tax revenue falls and unemployment benefits rise. The deficit grows even if Congress passes no new law.",
+       key:"During a recession, the budget deficit tends to rise automatically.", myth:"During a recession, the budget deficit tends to shrink automatically."},
+  fin:{title:"Who pays for the deficit?", ex:"Example: To cover a $1 trillion deficit, the Treasury sells $1 trillion of bonds to savers, banks and other countries, and owes them interest every year.",
+       key:"The government finances a deficit mainly by selling Treasury bonds.", myth:"The Treasury finances deficits mainly by having the Fed print new money."}},
+ c5:{
+  lf:{title:"The market for saving and borrowing", ex:"Example: Savers supply funds through banks; businesses demand those funds to build factories. Where supply meets demand sets the real interest rate.",
+       key:"In the loanable funds market, supply comes from saving and the price is the real interest rate.", myth:"In the loanable funds market, the Fed sets the supply and the price is the nominal interest rate."},
+  lfshift:{title:"Which curve moves?", ex:"Example: Households decide to save more → the SUPPLY of loanable funds shifts right → the real interest rate falls.",
+       key:"An increase in private saving shifts the supply of loanable funds right and lowers the real interest rate.", myth:"An increase in private saving shifts the demand for loanable funds right and raises the real interest rate."},
+  crowd:{title:"Government borrowing pushes out private borrowing", ex:"Example: The government borrows to cover a deficit → demand for loanable funds ↑ → the real interest rate rises from 3% to 5% → some businesses cancel new factories.",
+       key:"Crowding out happens when government borrowing raises the real interest rate and reduces private investment.", myth:"Crowding out happens when government borrowing lowers interest rates and increases private investment."},
+  lr:{title:"Less investment today, less growth tomorrow", ex:"Example: Crowding out means fewer new machines and factories. With less capital, potential GDP grows more slowly, so LRAS shifts right by less.",
+       key:"By lowering private investment, crowding out can slow long-run economic growth.", myth:"Crowding out speeds up long-run growth because it always adds more capital than it replaces."}},
+ c6:{
+  grow:{title:"Growth means more potential", ex:"Example: Moving from a point inside the PPC to a point on it is a recovery. Shifting the whole PPC outward is economic growth.",
+       key:"Economic growth is an increase in potential output, shown by LRAS shifting right or the PPC shifting out.", myth:"Moving from a point inside the PPC to a point on the PPC is economic growth."},
+  sources:{title:"Productivity drives living standards", ex:"Example: A bakery makes 400 loaves in 100 worker-hours, so productivity is 4 loaves per hour. Better ovens (capital) or training (human capital) raise it.",
+       key:"Long-run growth comes mainly from rising productivity: more capital, more skills and better technology.", myth:"Long-run growth comes mainly from printing more money so people can buy more."},
+  policy:{title:"Supply-side moves", ex:"Example: Funding job training and research raises productivity and shifts LRAS right. A one-time stimulus check only shifts AD.",
+       key:"Supply-side policies like education, infrastructure and research support shift LRAS to the right.", myth:"A temporary tax rebate is a supply-side policy that shifts LRAS to the right."},
+  graphs:{title:"Short run vs. long run on the graphs", ex:"Example: A Fed rate cut shifts AD right but leaves LRAS where it is. New technology shifts LRAS right and the PPC outward.",
+       key:"AD shifts are short-run; long-run growth shows as LRAS shifting right and the PPC shifting outward.", myth:"When the Fed cuts interest rates, LRAS shifts to the right."}}
+};
+CH.forEach(c => { c.rt = RT[c.id] || {}; });
+
 /* the final exam pulls from every desk */
 const FINAL = {id:"final", n:7, e:"🎓", job:"Chief Economist", desk:"The Chief Economist's Exam",
   topic:"Unit 5 Review: Long-Run Consequences of Stabilization Policies", need:16, total:20,
   offer:["You've worked every desk in the building. One job is left: Chief Economist.",
          "The exam is 20 questions from the whole unit. Get 16 right and the office is yours, along with a certificate for your Trophy Hall.",
-         "Miss one and I'll still teach you the idea before you move on. Ready?"],
+         "Fall short and I'll re-teach every idea you missed, and you'll prove each one before your retake. Ready?"],
   tyler:"Tyler is taking the exam too. He brought a lucky rubber duck. You brought the knowledge."};
 
 return {BOSS, CH, FINAL};

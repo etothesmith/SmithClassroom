@@ -117,7 +117,7 @@ W.MORE.views.policy = (el, back) => {
 EXT.pubExtra.push(() => { const s = u5(); if (!s) return {}; const nx = nextDesk(s);
   const accs = DESKS.slice(0, 6).filter(([id]) => doneDesk(s, id)).map(([id]) => deskAcc(s, id)).filter(a => a != null);
   return {u5:{n:nDone(s), next:nx ? nx[0] : "", st:stageOf(s), acc:accs.length ? Math.round(accs.reduce((a, b) => a + b, 0) / accs.length) : null,
-    fin:s.fin && s.fin.st === "done" ? s.fin.score : s.fin && s.fin.prev ? s.fin.prev.score : null, tries:(s.fin && s.fin.tries) | 0}}; });
+    fin:s.fin && s.fin.st === "done" ? s.fin.score : s.fin && s.fin.prev ? s.fin.prev.score : null, tries:(s.fin && s.fin.tries) | 0, rv:s.rvh && s.rvh.n ? {n:s.rvh.n, best:s.rvh.best | 0} : null}}; });
 EXT.adminPanels.push({tab:"learning",
   html: c => `<section class="panel tadm"><div class="eyebrow">📈 ${W2("AP Macro Unit 5: Policy Pros","AP Macro Unidad 5: Policy Pros")}</div>
     <label class="cform">${W2("Show the Unit 5 pop-up and banner to","Mostrar el aviso de la Unidad 5 a")}
@@ -129,8 +129,8 @@ EXT.adminPanels.push({tab:"learning",
       if (!pubs.length) { box.textContent = W2("No one has started yet. The game is on the Map → Study → 🏛️ Policy Office.", "Nadie ha empezado aún. El juego está en Mapa → Estudio → 🏛️ Oficina de Políticas."); return; }
       pubs.sort((a, b) => (b.u5.n - a.u5.n) || String(a.name).localeCompare(String(b.name)));
       const lbl = {offer:"offer", train:"training", shift:"on shift", review:"review", promo:"promotion", exam:"exam", study:"studying", done:"done"};
-      box.innerHTML = `<table class="u5tab"><tr><th>${W2("Student","Estudiante")}</th><th>${W2("Sections","Secciones")}</th><th>${W2("Now","Ahora")}</th><th>${W2("Avg accuracy","Precisión")}</th><th>${W2("Exam","Examen")}</th></tr>
-        ${pubs.map(p => `<tr><td>${E(p.name)}</td><td><b>${p.u5.n}/7</b></td><td>${p.u5.next ? `${E(DESKS.find(d => d[0] === p.u5.next)[2].split(" (")[0])} · ${lbl[p.u5.st] || ""}` : "🎓"}</td><td>${p.u5.acc != null ? p.u5.acc + "%" : "—"}</td><td>${p.u5.fin != null ? `${p.u5.fin}/20` : p.u5.tries ? `${p.u5.tries} ${W2("tries","intentos")}` : "—"}</td></tr>`).join("")}</table>`;
+      box.innerHTML = `<table class="u5tab"><tr><th>${W2("Student","Estudiante")}</th><th>${W2("Sections","Secciones")}</th><th>${W2("Now","Ahora")}</th><th>${W2("Avg accuracy","Precisión")}</th><th>${W2("Exam","Examen")}</th><th title="${W2("Review Center quizzes taken · best score","Cuestionarios de repaso · mejor puntaje")}">${W2("Review","Repaso")}</th></tr>
+        ${pubs.map(p => `<tr><td>${E(p.name)}</td><td><b>${p.u5.n}/7</b></td><td>${p.u5.next ? `${E(DESKS.find(d => d[0] === p.u5.next)[2].split(" (")[0])} · ${lbl[p.u5.st] || ""}` : "🎓"}</td><td>${p.u5.acc != null ? p.u5.acc + "%" : "—"}</td><td>${p.u5.fin != null ? `${p.u5.fin}/20` : p.u5.tries ? `${p.u5.tries} ${W2("tries","intentos")}` : "—"}</td><td>${p.u5.rv ? `${p.u5.rv.n}× · ${W2("best","mejor")} ${p.u5.rv.best}/10` : "—"}</td></tr>`).join("")}</table>`;
     } catch(e){ box.textContent = ""; } }});
 
 /* the Unit 5 pop-up is still due today (other pop-ups wait for it) */

@@ -6,14 +6,16 @@ const check = (n, ok, info) => { results.push((ok ? 'PASS ' : 'FAIL ') + n + (in
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 /* one driver step inside the game: dismiss a re-teach, answer (right or wrong), or press the next enabled button */
 const STEP = wrong => {
-  const q = window.PP_CUR, rt = document.querySelector('.ov #rtok');
-  if (rt) { if (!rt.disabled) { rt.click(); return 'reteach'; } return 'wait'; }
+  const q = window.PP_CUR, rt = document.querySelector('.rt #rtok');
+  if (rt) { const key = document.querySelector('.rt .tb[data-k="key"]:not(:disabled)'); if (key) { key.click(); return 'teachback'; }
+    if (!rt.disabled) { rt.click(); return 'reteach'; } return 'wait'; }
   const live = [...document.querySelectorAll('.q .opt:not(:disabled)')], inp = document.querySelector('.q input:not(:disabled)');
   if (q && (live.length || inp)) {
     if (q.t === 'num') { inp.value = wrong ? String(q.a + 999) : String(q.a); document.querySelector('.q .sub').click(); return wrong ? 'num-' : 'num+'; }
     const pick = q.t === 'mc' ? live.find(b => (+b.dataset.i === q.a) !== !!wrong) : live.find(b => (b.dataset.k === q.a) !== !!wrong);
     pick.click(); return wrong ? 'ans-' : 'ans+';
   }
+  const card = document.querySelector('.stud .tb[data-k="key"]:not(:disabled)'); if (card) { card.click(); return 'teachback'; }
   for (const id of ['acc', 'nx', 'again', 'go', 're']) { const b = document.getElementById(id); if (b && !b.disabled) { b.click(); return id; } }
   return 'wait';
 };
@@ -63,7 +65,7 @@ const STEP = wrong => {
   }
   check('training: a wrong practice answer means re-read and try again', log.includes('again'), log.filter(x => x !== 'wait'));
   check('training finishes into the shift', await fr().evaluate(() => PP.state.ch.c1.st === 'shift'));
-  /* shift: miss the same skill twice → re-teach */
+  /* shift: every miss → re-teach, then a new question on that skill */
   let misses = 0, sawReteach = false;
   for (let i = 0; i < 800; i++) {
     const st = await fr().evaluate(() => PP.state.ch.c1.st);
@@ -74,12 +76,12 @@ const STEP = wrong => {
     const r = await fr().evaluate(STEP, wrong);
     if (r === 'reteach') sawReteach = true;
     if (!shot.shift && /ans|num/.test(r)) { shot.shift = 1; await sleep(1100); await A.screenshot({ path: SHOTS + '/u5_shift.png', fullPage: true }); }
-    if (!shot.rt && await fr().evaluate(() => !!document.querySelector('.ov'))) { shot.rt = 1; await sleep(400); await A.screenshot({ path: SHOTS + '/u5_reteach.png' }); }
+    if (!shot.rt && await fr().evaluate(() => !!document.querySelector('.rt'))) { shot.rt = 1; await sleep(400); await A.screenshot({ path: SHOTS + '/u5_reteach.png' }); }
     await sleep(40);
   }
   const sh = await fr().evaluate(() => PP.state.ch.c1.sh);
-  check('shift ends at 14 right with 2+ per skill', sh.r >= 14 && Object.values(sh.k).every(k => k[0] >= 2), {r:sh.r, k:sh.k});
-  check('missing a skill twice triggers a re-teach', sawReteach && sh.rt.monetary >= 1, sh.rt);
+  check('shift ends at 14 right with 2+ per skill (3 on a missed skill)', sh.r >= 14 && Object.entries(sh.k).every(([s, k]) => k[0] >= ((sh.need || {})[s] || 2)) && sh.k.monetary[0] >= 3, {r:sh.r, k:sh.k, need:sh.need});
+  check('a miss triggers a re-teach', sawReteach && sh.need.monetary === 3, sh.need);
   /* review + promotion */
   for (let i = 0; i < 200; i++) {
     const st = await fr().evaluate(() => PP.state.ch.c1.st); if (st === 'done') break;
