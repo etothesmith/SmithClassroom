@@ -128,6 +128,8 @@ function API(store){
   return {
     store, mode:store.mode, ready:store.ready, now, sha, genCode, slug,
     session: () => sess,
+    /* Coach mode: the teacher borrows a session in memory (never saved), then gets the old one back */
+    coach(s){ if (s) { if (!this._coachPrev && sess && !sess.coach) this._coachPrev = sess; sess = s; } else { sess = this._coachPrev || null; this._coachPrev = null; this._onLeave = false; } },
     /* ---------- teacher ---------- */
     teacher: () => store.teacherUser(),
     teacherSignIn: (e, p) => store.teacherSignIn(e, p),

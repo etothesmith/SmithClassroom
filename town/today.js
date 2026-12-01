@@ -101,12 +101,12 @@ function weather(){
   if (h < 55) return "cloudy";
   return "sunny";
 }
-const WX = {sunny:["☀️","Sunny","Soleado"], cloudy:["⛅","Cloudy","Nublado"], rain:["🌧️","Rain showers","Lluvia"], storm:["⛈️","Afternoon thunderstorm","Tormenta de la tarde"]};
+const WX = {sunny:["☀️","Sunny","Soleado"], cloudy:["⛅","Cloudy","Nublado"], rain:["🌧️","Rain showers","Lluvia"], storm:["⛈️","Afternoon thunderstorm","Tormenta de la tarde"], snow:["❄️","Snow?!","¿¡Nieve!?"]};
 const DROPS = Array.from({length:90}, (_, i) => ({x:(i * 97) % 960, y:(i * 53) % 540, s:6 + (i % 5)}));
 const LAMPS = [[300,560],[520,600],[760,560],[940,520],[250,400]];
 let flash = 0;
 EXT.plazaFront.push(cx => {
-  const sky = SKY(), wx = weather(), t = performance.now();
+  const sky = SKY(), wx = (window.TODAY && TODAY.weather ? TODAY.weather() : weather()), t = performance.now();   /* events and Coach mode can set the weather */
   if (wx === "cloudy" || wx === "rain" || wx === "storm") { cx.fillStyle = wx === "cloudy" ? "rgba(120,130,150,.10)" : "rgba(70,80,100,.22)"; cx.fillRect(0, 0, 960, 540); }
   if (sky.c) { cx.fillStyle = sky.c; cx.fillRect(0, 0, 960, 540); }
   if (sky.k === "night" || sky.k === "dusk") LAMPS.forEach(([x, y]) => { const g = cx.createRadialGradient(x, y - 60, 4, x, y - 60, 90);
@@ -114,7 +114,7 @@ EXT.plazaFront.push(cx => {
   if (wx === "rain" || wx === "storm") { cx.strokeStyle = "rgba(220,235,255,.55)"; cx.lineWidth = 2; cx.beginPath();
     DROPS.forEach(p => { const y = (p.y + t * 0.5 * (p.s / 6)) % 560 - 20, x = (p.x + y * 0.15) % 960; cx.moveTo(x, y); cx.lineTo(x + 3, y + p.s * 2); }); cx.stroke();
     if (wx === "storm") { if (Math.random() < 0.002) flash = 1; if (flash > 0) { cx.fillStyle = `rgba(255,255,255,${flash * 0.5})`; cx.fillRect(0, 0, 960, 540); flash -= 0.06; } } }
-  const w = WX[wx]; cx.font = "800 15px 'Nunito', sans-serif"; const label = `${w[0]} ${S.lang === "es" ? w[2] : w[1]} · Orlando`;
+  const w = WX[wx] || WX.sunny; cx.font = "800 15px 'Nunito', sans-serif"; const label = `${w[0]} ${S.lang === "es" ? w[2] : w[1]} · Orlando`;
   const tw = cx.measureText(label).width + 20; cx.fillStyle = "rgba(29,27,46,.78)"; T.rr(cx, 950 - tw, 12, tw, 28, 14); cx.fill();
   cx.fillStyle = "#fff"; cx.textAlign = "center"; cx.fillText(label, 950 - tw / 2, 31);
 });

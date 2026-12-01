@@ -769,3 +769,25 @@ body.u5open{overflow:hidden}
 .kopen.kmini{grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px;margin:8px 0}
 .kopen.kmini button{font-size:22px;padding:5px 4px;border-width:2px}
 .kopen.kmini b{font-size:12px;line-height:1.15}.kopen.kmini small{font-size:11px}
+
+/* ---------- Coach mode ---------- */
+.tcoachhead{border-color:#f2b632!important}
+.tcoachgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.tcoachgrid button{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;border:2.5px solid var(--char,#1d1b2e);border-radius:14px;background:#fff;padding:10px 8px;cursor:pointer;box-shadow:0 3px 0 var(--char,#1d1b2e)}
+.tcoachgrid button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--char,#1d1b2e)}
+.tcoachgrid span{font-size:30px;line-height:1}.tcoachgrid b{font-size:14px}.tcoachgrid small{font-size:11.5px;color:#5b6283;line-height:1.25}
+.tcoachb{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}
+.tcoachshelf{display:flex;flex-wrap:wrap;gap:6px}.tcoachshelf span{background:#f4f1ff;border-radius:10px;padding:4px}
+#coachMega{position:fixed;left:50%;top:14px;transform:translateX(-50%) translateY(-140%);z-index:600;display:flex;align-items:center;gap:12px;max-width:min(760px,94vw);
+  background:#16204a;color:#fff;border:3px solid #f2b632;border-radius:18px;padding:8px 44px 8px 10px;box-shadow:0 12px 40px #0007;transition:transform .45s cubic-bezier(.3,1.5,.5,1)}
+#coachMega.show{transform:translateX(-50%) translateY(0)}
+#coachMega img{height:70px;image-rendering:pixelated}#coachMega small{display:block;color:#f2b632;font-weight:800;font-size:12px;letter-spacing:.6px}
+#coachMega b{font-size:20px;line-height:1.2}#coachMega button{position:absolute;right:8px;top:8px;background:none;border:0;color:#fff;font-size:18px;cursor:pointer}
+body.tquake{animation:tquake .12s linear 0s 20}
+@keyframes tquake{0%{transform:translate(0,0)}25%{transform:translate(-7px,4px) rotate(-.4deg)}50%{transform:translate(6px,-5px) rotate(.4deg)}75%{transform:translate(-4px,-3px)}100%{transform:translate(0,0)}}
+#plz.tflip{transform:rotate(180deg);transition:transform .8s}
+#plz{transition:transform .8s}
+.tcoinrain{position:fixed;inset:0;pointer-events:none;z-index:590;overflow:hidden}
+.tcoinrain i{position:absolute;top:-50px;font-size:30px;font-style:normal;animation:tcoin linear forwards}
+@keyframes tcoin{to{transform:translateY(115vh) rotate(540deg)}}
+@media (prefers-reduced-motion:reduce){body.tquake{animation:none}.tcoinrain{display:none}}
