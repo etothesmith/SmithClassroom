@@ -91,6 +91,11 @@ const STEP = wrong => {
   await A.screenshot({ path: SHOTS + '/u5_promo.png' });
   const tw = await A.evaluate(() => ({u5:!!TOWN.town().u5, done:TOWN.town().u5.ch.c1.st, ob:JSON.parse(localStorage.getItem('world.outbox') || '[]').map(e => e.id)}));
   check('progress is saved in the town save', tw.u5 && tw.done === 'done', tw);
+  const sc1 = await A.evaluate(() => { const c = (S.certs || []).find(c => c.src === 'ev:u5_c1'); return c ? c.score : null; });
+  const promoCert = await fr().evaluate(() => !!document.getElementById('cert') && !!document.getElementById('dl'));
+  check('section 1 gives its own certificate (promotion screen + Trophy Hall)', (c1.acc >= 70 ? sc1 === c1.acc && promoCert : sc1 === null && !promoCert), {acc:c1.acc, sc1, promoCert});
+  await fr().evaluate(() => PP.home()); await sleep(150);
+  check('the ladder has a Certificate button for a finished section', await fr().evaluate(() => /Certificate/.test(document.querySelectorAll('.rung')[0].innerText)) === (c1.acc >= 70));
   /* rewards: Smithbucks once */
   const pay = await A.evaluate(() => { const t0 = S.tokens; U5BRIDGE.pay('c1', 15, 'x'); return S.tokens - t0; });
   check('section Smithbucks are paid only once', pay === 0, pay);
@@ -106,6 +111,13 @@ const STEP = wrong => {
   await fr().evaluate(() => PP.open('c1')); await drive('c1');
   const up = await fr().evaluate(() => PP.state.ch.c1);
   check('a better redo raises the score and gives a new code', up.acc === 100 && up.code !== c1.code && up.redo && up.redo.up, {acc:up.acc, code:up.code, redo:up.redo});
+  await sleep(300);
+  check('the better redo upgrades the Trophy Hall certificate to 100%', await A.evaluate(() => { const c = (S.certs || []).filter(c => c.src === 'ev:u5_c1'); return c.length === 1 && c[0].score === 100; }));
+  /* below 70%: no certificate, a redo offer instead */
+  const low = await fr().evaluate(() => { const st = PP.state; st.ch.c2 = {st:'review', pg:3, tr:[], sh:{r:14, w:10, k:{srpc:[4,3], srshift:[4,3], lrpc:[3,2], link:[3,2]}, seen:[], miss:[], rt:{}, n:24, streak:0, best:2, ty:9}, rv:{sk:['srpc'], i:1, used:[]}}; PP.open('c2'); return {acc:st.ch.c2.acc, cert:!!document.getElementById('cert'), offer:/Certificates need/.test(document.body.innerText)}; });
+  await sleep(300);
+  check('a section under 70% gets no certificate and offers a redo', low.acc < 70 && !low.cert && low.offer && await A.evaluate(() => !(S.certs || []).some(c => c.src === 'ev:u5_c2')), low);
+  await fr().evaluate(() => { const st = PP.state; delete st.ch.c2; st.certSent && delete st.certSent.c2; PP.home(); });
   await fr().evaluate(() => { PP.redo('c1'); PP.state.ch.c1.best.acc = 100; PP.state.ch.c1.best.code = 'U51-KEEP-0000'; PP.open('c1'); });
   await drive('c1');
   const keep = await fr().evaluate(() => PP.state.ch.c1);
