@@ -129,7 +129,7 @@ const NAV = () => [
 function navSection(t){
   if (!t || t === "home" || t === "campus" || t === "assignments" || t === "showprep" || t === "showstudy") return "campus";
   if (t === "classes" || t.indexOf("pack:") === 0 || t.indexOf("unitwork:") === 0 || t.indexOf("coursework:") === 0 ||
-      t === "study" || t === "challenge" || t.indexOf("ag:") === 0 || ["marginal","moneymoves","counsel2","writing","marketlab","cfereview","budget"].includes(t)) return "classes";
+      t === "study" || t === "challenge" || t.indexOf("ag:") === 0 || ["marginal","moneymoves","counsel2","writing","marketlab","cfereview","budget","dossier"].includes(t)) return "classes";
   if (t === "town") return "town";
   if (t === "locker" || t === "art") return "locker";
   if (t === "arcade" || t === "smittys") return "arcade";
@@ -139,7 +139,7 @@ function navSection(t){
 }
 window.dock = function(){
   const el = document.getElementById("dock");
-  const full = ["gameshow","marginal","moneymoves","counsel2","writing","marketlab","cfereview","budget"].includes(TAB) || String(TAB).indexOf("ag:") === 0 || String(TAB).indexOf("arc3:") === 0;
+  const full = ["gameshow","marginal","moneymoves","counsel2","writing","marketlab","cfereview","budget","dossier"].includes(TAB) || String(TAB).indexOf("ag:") === 0 || String(TAB).indexOf("arc3:") === 0;
   el.style.display = full ? "none" : ""; if (full) { el.innerHTML = ""; return; }
   const cur = navSection(TAB);
   el.innerHTML = NAV().map(([k, ic, l]) =>
@@ -151,7 +151,7 @@ window.render = function(){
   if (!TAB || TAB === "home") TAB = "campus";
   if (TAB !== "town" && window.townAway) window.townAway();
   const v2 = {campus:viewCampus, classes:viewClasses, locker:viewLocker, trophies:viewTrophies, town:() => window.viewTown && window.viewTown(),
-              writing:() => viewFrame("writing"), marketlab:() => viewFrame("marketlab"), cfereview:() => viewFrame("cfereview"), budget:() => viewFrame("budget")}[TAB];
+              writing:() => viewFrame("writing"), marketlab:() => viewFrame("marketlab"), cfereview:() => viewFrame("cfereview"), budget:() => viewFrame("budget"), dossier:() => viewFrame("dossier")}[TAB];
   if (v2) { paintBar(); dock(); v2(); return; }
   if (String(TAB).indexOf("ag:") === 0) { paintBar(); dock(); viewAG(TAB.slice(3)); return; }
   if (String(TAB).indexOf("arc3:") === 0) { paintBar(); dock(); viewArc3(TAB.slice(5)); return; }
@@ -323,6 +323,10 @@ ASSIGNMENTS.push(
    blurb:{en:"Live on your own in Florida for a year: research a real salary, apartment, car and groceries, pay your taxes, balance a 50/30/20 budget, survive three random emergencies, and turn in an Honors dossier PDF on Canvas.",
           es:"Vive solo en Florida por un año: investiga un salario, apartamento, auto y comida reales, paga impuestos, equilibra un presupuesto 50/30/20, sobrevive tres emergencias al azar y entrega un informe PDF de Honores en Canvas."},
    tag:{en:"Unit 4 Project",es:"Proyecto Unidad 4"}, done:() => { try { return !!(JSON.parse(localStorage.getItem("budgetProject.v1") || "{}").paid); } catch(e){ return false; } }},
+  {pack:"econ-h", unit:"eh-u4", tab:"dossier", icon:"📑", color:"#1D4ED8", title:"Budget Research Dossier & Calculator",
+   blurb:{en:"Coach Smith's Honors research dossier: pick a Florida career, research real rent, car, insurance and food costs, answer 7 standards-based prompts, run the hurricane stress test, and export your Canvas PDF.",
+          es:"El informe de investigación de Honores del Coach Smith: elige una carrera en Florida, investiga costos reales de renta, auto, seguro y comida, responde 7 preguntas de los estándares, haz la prueba de huracán y exporta tu PDF para Canvas."},
+   tag:{en:"Unit 4 Research",es:"Investigación Unidad 4"}, done:() => { try { return !!(JSON.parse(localStorage.getItem("budgetDossier.v1") || "{}").paid); } catch(e){ return false; } }},
   {pack:"econ-h", unit:null, tab:"cfereview", icon:"🎟️", color:"#F5C542", title:"CFE Review Quest",
    blurb:{en:"Final exam review for every unit: study cards, boss battles, instant reteaching, and an Exit Ticket to prove mastery. A certificate for each unit and one for the Final Mock CFE.",
           es:"Repaso para el examen final de todas las unidades: tarjetas, batallas contra jefes, repaso inmediato y un Boleto de Salida para demostrar dominio. Un certificado por unidad y otro por el CFE de práctica final."},
@@ -455,7 +459,8 @@ function viewFrame(kind){
   const cfg = {writing:{src:"frq_writing_lab.html", t:WL("FRQ Writing Lab","Laboratorio de escritura FRQ"), img:"bld_writing_center"},
                marketlab:{src:"econ_market_structures_assignment.html", t:WL("Market Structures Lab","Laboratorio de estructuras de mercado"), img:"bld_market"},
                cfereview:{src:"cfe_review_quest.html", t:WL("CFE Review Quest","Misión de Repaso: CFE"), img:"bld_writing_center"},
-               budget:{src:"budget_project.html", t:WL("Mastering Your Money: Budget Project","Domina tu dinero: proyecto de presupuesto"), img:"bld_writing_center"}}[kind];
+               budget:{src:"budget_project.html", t:WL("Mastering Your Money: Budget Project","Domina tu dinero: proyecto de presupuesto"), img:"bld_writing_center"},
+               dossier:{src:"budget_dossier.html", t:WL("Budget Research Dossier","Informe de investigación del presupuesto"), img:"bld_writing_center"}}[kind];
   /* CFE Review Quest opens in the same language as the site */
   if (kind === "cfereview") { try { localStorage.setItem("cfeRQ_lang", S.lang === "es" ? "es" : "en"); } catch(e){} }
   V().innerHTML = `
