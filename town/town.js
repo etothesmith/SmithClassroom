@@ -25,7 +25,11 @@ let MARKET = [], CHAT = [], PLAZA = {}, MY_SALES = [], MY_BUYS = [], T_FROM = []
 let toastEl = null;
 /* extension points used by town/civic.js (Town Hall, Bank, Jobs, businesses, events, plaza quiz) */
 const EXT = {tabs:[], onClass:[], onSession:[], priceMult:[], listCheck:[], onSold:[], plazaBack:[], plazaFront:[], plazaTap:[],
-             adminPanels:[], streetBadge:[], houseExtra:[], plazaSub:[], banner:[], pubExtra:[], projector:[], onLeave:[], onBuy:[], onHire:[], jobPanel:[], mansion:[], marketTop:[], nameTag:[], personDraw:[]};
+             adminPanels:[], streetBadge:[], houseExtra:[], plazaSub:[], banner:[], pubExtra:[], projector:[], onLeave:[], onBuy:[], onHire:[], jobPanel:[], mansion:[], marketTop:[], nameTag:[], personDraw:[],
+             chaos:[], coachTabs:[], coachCard:[], coachHouse:[], onCoach:[]};
+/* Coach mode: the teacher walks the Town as Coach Smith. SESS.coach is set; student-only work
+   (saves, publishing, crates, to-dos, pop-ups) is skipped, and TOWN.session reads null for the other modules. */
+const coachOn = () => !!(SESS && SESS.coach);
 const run = (list, ...a) => list.forEach(f => { try { f(...a); } catch(e){ console.warn("town ext", e); } });
 
 /* ---------------------------------------------------------------- state */
@@ -86,10 +90,10 @@ function packSave(){
   return JSON.stringify({s, extra});
 }
 let _pushT = null;
-function cloudSoon(){ if (!NET || !SESS || NET.mode !== "cloud") return; clearTimeout(_pushT); _pushT = setTimeout(pushNow, 4000); }
+function cloudSoon(){ if (!NET || !SESS || coachOn() || NET.mode !== "cloud") return; clearTimeout(_pushT); _pushT = setTimeout(pushNow, 4000); }
 /* push right away; resolves true when the account has the latest progress */
 async function pushNow(){
-  clearTimeout(_pushT); if (!NET || !SESS || NET.mode !== "cloud") return false;
+  clearTimeout(_pushT); if (!NET || !SESS || coachOn() || NET.mode !== "cloud") return false;
   const blob = packSave(); if (blob.length >= 900000) { console.warn("cloud save too big", blob.length); return false; }
   try { await NET.pushSave(blob); localStorage.setItem("town.cloudAt", String(Date.now())); return true; }
   catch(e){ console.warn("cloud save", e); return false; }
@@ -137,10 +141,10 @@ async function pullCloud(){
 
 /* ---------------------------------------------------------------- publish my profile */
 let _pubT = null;
-function publishSoon(){ if (!NET || !SESS) return; clearTimeout(_pubT); _pubT = setTimeout(publishNow, 800); }
+function publishSoon(){ if (!NET || !SESS || coachOn()) return; clearTimeout(_pubT); _pubT = setTimeout(publishNow, 800); }
 function myEq(){ return S.avatar || (typeof avStarter === "function" ? avStarter(0) : null); }
 function publishNow(){
-  if (!NET || !SESS) return; const t = town();
+  if (!NET || !SESS || coachOn()) return; const t = town();
   const extra = {}; EXT.pubExtra.forEach(f => { try { Object.assign(extra, f()); } catch(e){} });
   NET.publish({eq:myEq(), lvl:levelOf(S.xp), house:{style:t.house.style, slots:t.house.slots}, door:t.house.door || "knock", shelf:Object.keys(freeInv()).slice(0, 40),
                since:t.since, ...extra}).catch(e => console.warn("publish", e));
@@ -165,7 +169,7 @@ function startBg(){
 let KNOCK_OUT = {}, KNOCK_SEEN = {};
 const dayStr = () => new Date().toISOString().slice(0, 10);
 const doorOf = p => (p && p.door) || "knock";
-function canEnter(sid){ if (!SESS || sid === SESS.sid) return true; const p = PUB[sid]; if (doorOf(p) === "open" || (p && p.party > Date.now())) return true;
+function canEnter(sid){ if (!SESS || sid === SESS.sid || coachOn()) return true; const p = PUB[sid]; if (doorOf(p) === "open" || (p && p.party > Date.now())) return true;
   const k = KNOCK_OUT[sid]; return !!(k && k.status === "in" && k.day === dayStr()); }
 function knocksIn(rows){
   if (doorOf({door:town().house.door}) === "closed") return;
@@ -200,6 +204,8 @@ function paintDoorstep(el, sid, p){
     ${EXT.houseExtra.filter(f => f.doorstep).map(f => f.html(sid) || "").join("")}`;
 }
 function onClassDoc(was){
+  run(EXT.chaos, was, CLS);
+  if (coachOn()) { if (isTown() && (!was || was.frozen !== CLS.frozen || was.chatOn !== CLS.chatOn || JSON.stringify(was.muted) !== JSON.stringify(CLS.muted)) && TT !== "plaza") paintTown(); return; }
   if (!CLS) { if (was && SESS) { toast(WL("Coach Smith closed this class. Join with your new class code.", "Coach Smith cerró esta clase. Entra con tu nuevo código.")); townLeaveGo(); } return; }
   const t = town();
   if (CLS.stimulus && CLS.stimulus.id) once("stim:" + CLS.stimulus.id, () => { coins(CLS.stimulus.coins | 0); persist();
@@ -219,7 +225,7 @@ async function boot(){
   const s = await NET.resume().catch(() => null);
   if (s) await startSession(s);
   if (isTown()) paintTown();
-  setInterval(() => { if (SESS) crateTick(); }, 15000);
+  setInterval(() => { if (SESS && !coachOn()) crateTick(); }, 15000);
 }
 
 /* ---------------------------------------------------------------- settlement (each side applies its own half, once) */
@@ -283,6 +289,7 @@ function paintTown(){
   clearView();
   if (TT === "admin") return paintAdmin();
   if (!SESS) return paintJoin();
+  if (coachOn()) return paintCoachTown();
   if (CLS && CLS.frozen) {
     V().innerHTML = `${modeBanner()}<section class="panel raised tfreeze"><img src="${npc("point")}" alt="" onerror="this.remove()">
       <div><div class="eyebrow">${esc(SESS.className || "")}</div><h1>${WL("Eyes up front!","¡Atención al frente!")}</h1>
@@ -304,13 +311,48 @@ function paintTown(){
   <div id="tbody"></div>${teacherLink()}`;
   badge(); paintSub();
 }
+function paintCoachTown(){
+  const tabs = [["plaza","🏙️",WL("Plaza","Plaza")],["homes","🏡",WL("Every house","Todas las casas")]].concat(EXT.coachTabs.map(t => [t.key, t.icon, t.label()]));
+  if (!tabs.some(t => t[0] === TT)) TT = "plaza";
+  V().innerHTML = `<section class="panel raised thead tcoachhead" style="background-image:url(${TA}banner_town.jpg)">
+    <div class="theadin"><div class="eyebrow">🦸 ${WL("Coach mode","Modo Coach")} · ${esc((CLS && CLS.name) || SESS.className || "")}</div>
+      <h1>${WL("Coach Smith is in town","Coach Smith está en el pueblo")}</h1>
+      <div class="tme">${WL("Students see you on the plaza. Nothing here touches your own grades or saves.","Los estudiantes te ven en la plaza.")}
+        <button class="tlink" onclick="townCoachExit()">⬅ ${WL("Back to the teacher panel","Volver al panel docente")}</button></div></div></section>
+  ${CLS && CLS.frozen ? `<section class="panel jban"><b>🧊 ${WL("The Town is frozen for students.","El pueblo está congelado para los estudiantes.")}</b><button class="btn" onclick="coachDo('freeze')">${WL("Unfreeze","Descongelar")}</button></section>` : ""}
+  <nav class="tsub" role="tablist">${tabs.map(([k, ic, l]) => `<button role="tab" aria-selected="${TT === k}" onclick="townTab('${k}')">${ic} ${l}</button>`).join("")}</nav>
+  <div id="tbody"></div>`;
+  paintSub();
+}
+/* start / stop Coach mode (teacher only) */
+let COACH_PREV = null;
+window.townCoach = async function(cid){
+  if (!TEACHER_OK || !NET || !NET.teacher || !NET.teacher()) return;
+  const list = await NET.myClasses().catch(() => []), c = list.find(x => x.id === cid); if (!c) return;
+  if (PL) { NET.leavePlaza(); stopPlaza(); }
+  clearView(); stopBg();
+  if (SESS && !SESS.coach) COACH_PREV = SESS;
+  NET.coach({cid, sid:"coach", name:"Coach Smith", coach:true, className:c.name});
+  SESS = NET.session(); CLS = c; PUB = {};
+  BG.add(NET.watchClass(cc => { const was = CLS; CLS = cc; onClassDoc(was); }));
+  BG.add(NET.watchPub(rows => { if (rows) rows.forEach(p => PUB[p.id] = p); }));
+  run(EXT.onCoach, SESS);
+  TT = "plaza"; VISIT = null;
+  if (!isTown() && typeof go === "function") go("town"); else paintTown();
+};
+window.townCoachExit = function(){
+  if (!coachOn()) return; NET.leavePlaza(); clearView(); stopBg();
+  NET.coach(null); SESS = NET.session(); CLS = null; PUB = {};
+  if (SESS) startBg();
+  TT = "admin"; paintTown();
+};
 function teacherLink(){ return TEACHER_OK ? `<p class="muted" style="text-align:center;margin-top:14px"><button class="btn ghost" onclick="townTab('admin')">🧑‍🏫 ${WL("Teacher: manage the Town","Docente: administrar el Pueblo")}</button></p>` : ""; }
 window.townTab = function(k){ window._tfresh = Date.now(); if (TT === "plaza" && k !== "plaza" && NET && SESS) NET.leavePlaza(); TT = k; VISIT = null; paintTown(); window.scrollTo(0, 0); };
 function paintSub(){
   const el = document.getElementById("tbody"); if (!el) return;
   if (Date.now() - (window._tfresh || 0) < 600) { el.classList.add("tfresh"); clearTimeout(el._tf); el._tf = setTimeout(() => el.classList.remove("tfresh"), 400); }
   VIEW_SUBS.forEach(u => { try { u(); } catch(e){} }); VIEW_SUBS = []; stopPlaza();
-  const ext = EXT.tabs.find(t => t.key === TT);
+  const ext = (coachOn() ? EXT.coachTabs : EXT.tabs).find(t => t.key === TT);
   (ext ? ext.paint : {plaza:paintPlaza, homes:paintHomes, market:paintMarket, trades:paintTrades, shop:paintShop}[TT] || paintPlaza)(el);
 }
 
@@ -430,7 +472,7 @@ function paintPlaza(el){
   const send = (extra) => { const t = Date.now(); PL.pending = true;
     if (t - PL.lastSend < (NET.plazaRealtime && NET.plazaRealtime() ? 600 : 2500) && !extra) return;
     PL.lastSend = t; PL.pending = false;
-    NET.move({x:Math.round(me.tx ?? me.x), y:Math.round(me.ty ?? me.y), eq:myEq(), ...(extra || {})}).catch(e => toastOnce(e)); };
+    NET.move({x:Math.round(me.tx ?? me.x), y:Math.round(me.ty ?? me.y), eq:coachOn() ? null : myEq(), ...(coachOn() ? {coach:true} : {}), ...(extra || {})}).catch(e => toastOnce(e)); };
   PL.send = send;
   send({emote:"wave", emoteAt:Date.now()});
   PL.beat = setInterval(() => { if (PL.pending) send(); else if (Date.now() - PL.lastSend > 30000) send(); }, 1300);
@@ -449,7 +491,7 @@ function paintPlaza(el){
     rows.forEach(p => { if (p.id === SESS.sid || !p.at || p.at < cut) return; seen[p.id] = 1;
       const o = PL.others[p.id] || (PL.others[p.id] = {x:p.x, y:p.y});
       const pub = PUB[p.id], real = pub && pub.uid === p.uid ? pub.name : p.name;
-      Object.assign(o, {tx:p.x, ty:p.y, name:real, eq:p.eq, emote:p.emote, emoteAt:p.emoteAt || 0}); });
+      Object.assign(o, {tx:p.x, ty:p.y, name:p.coach ? "Coach Smith" : real, eq:p.eq, emote:p.emote, emoteAt:p.emoteAt || 0, coach:!!p.coach}); });
     Object.keys(PL.others).forEach(k => { if (!seen[k]) delete PL.others[k]; });
     const n = Object.keys(PL.others).length + 1, on = document.getElementById("tOnline");
     if (on) on.textContent = WL(`${n} in town`, `${n} en el pueblo`);
@@ -487,12 +529,26 @@ function drawPlaza(){
   SIGNS.forEach(s => { cx.fillStyle = "rgba(255,255,255,.92)"; cx.strokeStyle = "#1d1b2e"; cx.lineWidth = 3;
     rr(cx, s.x - 58, s.y - 22, 116, 40, 12); cx.fill(); cx.stroke();
     cx.fillStyle = "#1d1b2e"; cx.font = "800 18px 'Baloo 2', sans-serif"; cx.textAlign = "center"; cx.fillText(`${s.e} ${S.lang === "es" ? s.l[1] : s.l[0]}`, s.x, s.y + 6); });
-  const all = Object.entries(PL.others).map(([sid, o]) => ({...o, sid})).concat([{...PL.me, sid:SESS.sid, name:SESS.name, eq:myEq(), me:true, emote:PL.myEmote, emoteAt:PL.myEmoteAt}]);
+  const all = Object.entries(PL.others).map(([sid, o]) => ({...o, sid})).concat([{...PL.me, sid:SESS.sid, name:SESS.name, eq:coachOn() ? null : myEq(), me:true, coach:coachOn(), emote:PL.myEmote, emoteAt:PL.myEmoteAt}]);
   all.sort((a, b) => a.y - b.y).forEach(drawPerson);
   run(EXT.plazaFront, cx);
 }
+const COACH_IMG = {}; ["idle","walk","cheer","point"].forEach(k => { const im = new Image(); im.src = `assets/smith_${k}.png`; COACH_IMG[k] = im; });
+function drawCoach(p){
+  const {cx} = PL, moving = p.tx != null && Math.hypot(p.tx - p.x, p.ty - p.y) > 4, cheer = p.emote && Date.now() - (p.emoteAt || 0) < 5000;
+  const im = COACH_IMG[cheer ? "cheer" : moving ? "walk" : "idle"], h = 138 * (PL.fx && PL.fx.scale || 1), w = im.naturalWidth ? h * im.naturalWidth / im.naturalHeight : h * .7;
+  const g = cx.createRadialGradient(p.x, p.y - 4, 4, p.x, p.y - 4, 46); g.addColorStop(0, "rgba(255,210,80,.55)"); g.addColorStop(1, "rgba(255,210,80,0)");
+  cx.fillStyle = g; cx.beginPath(); cx.ellipse(p.x, p.y, 46, 14, 0, 0, Math.PI * 2); cx.fill();
+  if (im.complete && im.naturalWidth) { cx.save(); if (p.face === -1) { cx.translate(p.x, 0); cx.scale(-1, 1); cx.translate(-p.x, 0); } cx.drawImage(im, p.x - w / 2, p.y - h, w, h); cx.restore(); }
+  cx.font = "26px sans-serif"; cx.textAlign = "center"; cx.fillText("👑", p.x, p.y - h - 4);
+  cx.font = "800 14px 'Nunito', sans-serif"; const label = "⭐ COACH SMITH", tw = cx.measureText(label).width + 16;
+  cx.fillStyle = "#F2B632"; rr(cx, p.x - tw / 2, p.y + 4, tw, 21, 10); cx.fill(); cx.fillStyle = "#1d1b2e"; cx.fillText(label, p.x, p.y + 19);
+  const said = CHAT.find(c => c.sid === "coach" && Date.now() - c.at < 7000);
+  if (said) bubble(p.x, p.y - h - 30, L2(window.TOWN_PHRASE[said.p]) || "…");
+}
 function drawPerson(p){
-  const {cx} = PL, im = sprite(p.eq), h = 100, w = h * 0.4, bob = p.moving ? Math.sin(performance.now() / 90) * 2 : 0;
+  if (p.coach) return drawCoach(p);
+  const {cx} = PL, sc = (PL.fx && PL.fx.scale) || 1, im = sprite(p.eq), h = 100 * sc, w = h * 0.4, bob = p.moving ? Math.sin(performance.now() / 90) * 2 : 0;
   cx.fillStyle = "rgba(0,0,0,.18)"; cx.beginPath(); cx.ellipse(p.x, p.y, 20, 6, 0, 0, Math.PI * 2); cx.fill();
   if (im && im.complete) { cx.save(); if (p.face === -1) { cx.translate(p.x, 0); cx.scale(-1, 1); cx.translate(-p.x, 0); }
     cx.drawImage(im, p.x - w / 2, p.y - h + bob, w, h); cx.restore(); }
@@ -538,6 +594,15 @@ function paintChatLog(){
 }
 function playerCard(sid){
   const p = PUB[sid] || {name:(PL.others[sid] || {}).name}; const box = document.getElementById("certAsk"); if (!box) return;
+  if (sid === "coach") { box.classList.remove("hidden"); box.innerHTML = `<div class="certask tcard" role="dialog" aria-modal="true"><img src="assets/smith_cheer.png" alt="" style="height:120px;image-rendering:pixelated">
+      <h2>Coach Smith</h2><p class="muted">${WL("The Coach is walking around town. Behave!","El Coach anda por el pueblo. ¡Pórtense bien!")}</p>
+      <div class="tcardb"><button class="btn primary" onclick="townWave('coach')">👋 ${WL("Wave","Saludar")}</button></div>
+      <button class="btn ghost wide" onclick="townCloseCard()">${WL("Close","Cerrar")}</button></div>`; return; }
+  if (coachOn()) { box.classList.remove("hidden"); box.innerHTML = `<div class="certask tcard" role="dialog" aria-modal="true">
+      <h2>${esc(p.name || "")}</h2><p class="muted">${WL("Level","Nivel")} ${p.lvl || 1}</p>
+      <div class="tcardb tcoachb">${EXT.coachCard.map(f => { try { return f(sid, p) || ""; } catch(e){ return ""; } }).join("")}
+        <button class="btn" onclick="townCloseCard();townVisit('${sid}')">🏡 ${WL("Walk into their house","Entrar a su casa")}</button></div>
+      <button class="btn ghost wide" onclick="townCloseCard()">${WL("Close","Cerrar")}</button></div>`; return; }
   box.classList.remove("hidden");
   box.innerHTML = `<div class="certask tcard" role="dialog" aria-modal="true">
     <h2>${esc(p.name || "")}</h2><p class="muted">${WL("Level","Nivel")} ${p.lvl || 1}</p>
@@ -588,11 +653,12 @@ function paintHouse(el, sid){
         ${[["knock","✊ " + WL("Knock first","Tocar primero")],["open","🚪 " + WL("Open house","Casa abierta")],["closed","⛔ " + WL("Do Not Disturb","No molestar")]].map(([v, l]) =>
           `<button aria-pressed="${doorOf({door:h.door}) === v}" onclick="townDoor('${v}')">${l}</button>`).join("")}</div>
         <p class="muted" style="font-size:12px;margin:6px 0 0">${WL("Knock first: classmates ask, and you choose who comes in. Open house: anyone can walk in today. Do Not Disturb: no knocking.","Tocar primero: tus compañeros piden permiso y tú eliges. Casa abierta: cualquiera puede entrar. No molestar: nadie toca.")}</p></section>`
+      : coachOn() ? `<div class="tstick">${window.TOWN_STICKERS.map(([k, e]) => `<button onclick="townSticker('${sid}','${k}')" aria-label="${k}">${e}</button>`).join("")}</div>${EXT.coachHouse.map(f => { try { return f(sid, p) || ""; } catch(e){ return ""; } }).join("")}`
       : `<div class="tstick">${window.TOWN_STICKERS.map(([k, e]) => `<button onclick="townSticker('${sid}','${k}')" aria-label="${k}">${e}</button>`).join("")}
          <button class="btn primary" onclick="townTrade('${sid}')">🤝 ${WL("Trade","Intercambiar")}</button></div>`}
     <section class="panel"><div class="eyebrow">${WL("Guest stickers","Calcomanías de visitas")}</div><div id="tStk" class="tstk"></div></section>
-    ${EXT.houseExtra.map(f => f.html(sid) || "").join("")}`;
-  run(EXT.houseExtra.map(f => f.after || (() => {})), sid);
+    ${coachOn() ? "" : EXT.houseExtra.map(f => f.html(sid) || "").join("")}`;
+  if (!coachOn()) run(EXT.houseExtra.map(f => f.after || (() => {})), sid);
   const im = el.querySelector(".towner"); if (im && p.eq && typeof composeAvatar === "function") composeAvatar(p.eq).then(r => { if (r) im.src = r.full; });
   VIEW_SUBS.push(NET.watchStickers(sid, rows => { const box = document.getElementById("tStk"); if (!box || !rows) return;
     rows.sort((a, b) => b.at - a.at);
@@ -955,7 +1021,7 @@ function drawPlazaOthers(){
   run(EXT.plazaFront, cx);
 }
 
-window.TOWN = {boot, get net(){ return NET; }, get session(){ return SESS; }, town, crateTick, pushNow,
+window.TOWN = {boot, get net(){ return NET; }, get session(){ return SESS && SESS.coach ? null : SESS; }, get coach(){ return coachOn() ? SESS : null; }, town, crateTick, pushNow, playerCard,
   EXT, get cls(){ return CLS; }, get pub(){ return PUB; }, get tt(){ return TT; }, get plaza(){ return PL; }, get adminCid(){ return ADMIN_CID; },
   viewSub: u => VIEW_SUBS.push(u), publishNow, paintSub, paintTown, paintAdmin, toast, coins, persist, once, addItem, has, freeInv, itemArt, itemName, artImg, rarityChip,
   ITEMS, L2, TA, isTown, canEnter, shopMult, priceOf, rr, publishSoon, lots, adminSet: patch => adminSet(patch)};
