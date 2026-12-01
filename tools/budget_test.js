@@ -1,0 +1,86 @@
+/* Budget project (Econ Honors Unit 4): tax math, 28% rule, car loan, 50/30/20, shock simulator, checklist, PDF dossier, hub card, rewards */
+const { chromium } = require('playwright');
+const BASE = process.env.BASE || 'http://localhost:8765/', SHOTS = process.env.SHOTS || '/tmp';
+const results = []; let fail = 0;
+const check = (n, ok, info) => { results.push((ok ? 'PASS ' : 'FAIL ') + n + (info !== undefined ? '  ' + JSON.stringify(info) : '')); if (!ok) fail++; };
+const W = n => Array.from({length:n}, (_, i) => 'word' + i).join(' ');
+(async () => {
+  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 860 } });
+  await ctx.route('**/town/config.js', r => r.fulfill({ contentType: 'text/javascript', body: 'window.TOWN_FIREBASE = null;' }));
+  await ctx.route(/google|gstatic|firebase/, r => r.abort());
+  const errs = [];
+  const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
+  await p.addInitScript(() => { window.print = () => { window.__printed = (window.__printed || 0) + 1; }; });
+  await p.goto(BASE + 'budget_project.html'); await p.waitForFunction(() => window.BUDGET);
+  const tax = await p.evaluate(() => [BUDGET.fedTax(55000), BUDGET.fedTax(16000), BUDGET.fedTax(80000)]);
+  check('2026 federal tax: $55k → $4,420; under the standard deduction → $0; $80k → $8,770', Math.round(tax[0]) === 4420 && tax[1] === 0 && Math.round(tax[2]) === 8770, tax);
+  const fill = async (path, v) => { await p.evaluate(([path, v]) => { const el = document.querySelector(`[data-p="${path}"]`); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); }, [path, v]); };
+  await fill('s1.job', 'Registered Nurse'); await fill('s1.salary', '55000'); await fill('s1.src', 'https://www.bls.gov/oes/current/oes_fl.htm');
+  await fill('s1.q1', W(30)); await fill('s1.q2', W(30));
+  const m1 = await p.evaluate(() => BUDGET.model());
+  check('net pay = gross − federal − FICA 7.65%, FL 0%', Math.abs(m1.net - (55000 - 4420 - 4207.5)) < .01 && Math.abs(m1.mNet - 3864.375) < .01, {net:m1.net, mNet:m1.mNet});
+  await p.screenshot({ path: SHOTS + '/budget_1.png', fullPage: true });
+  await p.evaluate(() => document.querySelector('[data-tab="1"]').click());
+  await fill('s2.rent', '1500'); await fill('s2.deposit', '1800'); await fill('s2.listing', 'https://www.apartments.com/example');
+  await fill('s2.elec', '110'); await fill('s2.elecSummer', '175'); await fill('s2.water', '60'); await fill('s2.internet', '60'); await fill('s2.phone', '45'); await fill('s2.q3', W(30));
+  let m = await p.evaluate(() => BUDGET.model());
+  check('solo: housing ratio = 1500 / 4583 = 32.7% (over 28%)', Math.abs(m.housingRatio - 1500 / (55000 / 12)) < 1e-6, m.housingRatio);
+  await p.evaluate(() => document.querySelector('[data-set="s2.room=room"]').click()); await p.waitForTimeout(200);
+  m = await p.evaluate(() => BUDGET.model());
+  check('roommate halves rent and shared utilities', m.rent === 750 && Math.abs(m.utilities - ((110 * 8 + 175 * 4) / 12 + 120) / 2) < .01, {rent:m.rent, util:m.utilities});
+  await p.screenshot({ path: SHOTS + '/budget_2.png', fullPage: true });
+  await p.evaluate(() => document.querySelector('[data-tab="2"]').click());
+  await fill('s3.price', '18000'); await fill('s3.down', '2000'); await fill('s3.apr', '7.5'); await fill('s3.ins', '240'); await fill('s3.insSrc', 'https://www.example-insurer.com/quote');
+  await fill('s3.miles', '20'); await fill('s3.mpg', '30'); await fill('s3.gas', '3.20'); await fill('s3.tolls', '30'); await fill('s3.maint', '50'); await fill('s3.q4', W(30));
+  m = await p.evaluate(() => BUDGET.model());
+  const r = .075 / 12, pay = 16000 * r / (1 - Math.pow(1 + r, -60));
+  check('car loan amortization: $16,000 at 7.5% for 60 months', Math.abs(m.transport.pay - pay) < .01, m.transport.pay);
+  check('gas = 20 mi × 21.7 days ÷ 30 mpg × $3.20', Math.abs(m.gas - 20 * 21.7 / 30 * 3.2) < .01, m.gas);
+  await p.evaluate(() => document.querySelector('[data-tab="3"]').click());
+  await fill('s4.groceries', '330'); await fill('s4.grocSrc', 'USDA Low-Cost Food Plan'); await fill('s4.health', '120'); await fill('s4.copays', '30'); await fill('s4.personal', '40');
+  await fill('s4.dining', '150'); await fill('s4.subs', '30'); await fill('s4.fun', '100'); await fill('s4.clothing', '50'); await fill('s4.gym', '30'); await fill('s4.q5', W(30));
+  await p.evaluate(() => document.querySelector('[data-tab="4"]').click());
+  await fill('s5.save', '300'); await fill('s5.apy', '4'); await fill('s5.q6', W(30)); await p.waitForTimeout(800);
+  m = await p.evaluate(() => BUDGET.model());
+  check('scoreboard shows money left over ≥ 0', m.left >= 0, {left:m.left, net:m.mNet, needs:m.mNeeds, wants:m.mWants});
+  await p.evaluate(() => document.getElementById('simBtn').click()); await p.waitForTimeout(300);
+  const sim = await p.evaluate(() => BUDGET.state.s5.sim);
+  check('simulator runs 12 months with 3 shocks in different months', sim.rows.length === 12 && sim.rows.filter(r => r.shock).length === 3, sim.picks);
+  /* a fragile budget: no savings and overspending → credit card debt */
+  const frag = await p.evaluate(() => { const st = BUDGET.state, keep = JSON.stringify(st); st.s5.save = '0'; st.s4.fun = '1400'; BUDGET.runSim(); const s = st.s5.sim; Object.assign(st, JSON.parse(keep)); return {card:s.card, resilient:s.resilient}; });
+  check('a fragile budget ends with 24% credit card debt', frag.card > 0 && !frag.resilient, frag);
+  await p.evaluate(() => { document.getElementById('simBtn') ? document.getElementById('simBtn').click() : 0; });
+  await p.waitForTimeout(200);
+  await p.screenshot({ path: SHOTS + '/budget_5.png', fullPage: true });
+  await p.evaluate(() => document.querySelector('[data-tab="5"]').click());
+  check('PDF button locked until the checklist is done', await p.evaluate(() => document.getElementById('pdfBtn').disabled));
+  for (const k of ['r1','r2','r3','r4']) await fill('s6.' + k, W(80));
+  await fill('s6.essay', W(160)); await fill('name', 'Maria G.'); await fill('period', '2nd Period Econ Honors'); await p.waitForTimeout(900);
+  const chk = await p.evaluate(() => BUDGET.checklist().filter(c => !c.ok).map(c => c.t));
+  check('checklist complete', chk.length === 0, chk);
+  await p.screenshot({ path: SHOTS + '/budget_6.png', fullPage: true });
+  await p.evaluate(() => document.getElementById('pdfBtn').click()); await p.waitForTimeout(300);
+  const out = await p.evaluate(() => ({printed:window.__printed, doc:document.getElementById('printDoc').innerText.length, paid:!!BUDGET.state.paid, ob:JSON.parse(localStorage.getItem('world.outbox') || '[]').map(e => e.id)}));
+  check('Save as PDF builds the dossier, prints, and pays once', out.printed === 1 && out.doc > 1500 && out.paid && out.ob.includes('budget_project'), out);
+  await p.emulateMedia({ media: 'print' }); await p.screenshot({ path: SHOTS + '/budget_print.png', fullPage: true }); await p.emulateMedia({ media: 'screen' });
+  /* change a number → simulation is stale → checklist reopens */
+  await p.evaluate(() => document.querySelector('[data-tab="3"]').click()); await fill('s4.fun', '120'); await p.waitForTimeout(800);
+  check('changing the budget requires re-running the simulator', await p.evaluate(() => !BUDGET.checklist()[7].ok));
+  /* progress survives a reload */
+  await p.reload(); await p.waitForFunction(() => window.BUDGET);
+  check('work autosaves and reloads', await p.evaluate(() => BUDGET.state.s1.job === 'Registered Nurse' && BUDGET.state.s6.essay.split(' ').length === 160));
+  /* Spanish */
+  await p.evaluate(() => document.getElementById('langBtn').click());
+  check('Spanish toggle', await p.evaluate(() => /Domina tu dinero/.test(document.body.innerText)));
+  /* hub card under Econ Honors Unit 4 */
+  const h = await ctx.newPage(); h.on('pageerror', e => errs.push('hub: ' + e.message));
+  await h.goto(BASE + 'index.html'); await h.waitForFunction(() => typeof ASSIGNMENTS !== 'undefined');
+  const card = await h.evaluate(() => { const a = ASSIGNMENTS.find(a => a.tab === 'budget'); return a && {pack:a.pack, unit:a.unit, done:a.done()}; });
+  check('Econ Honors Unit 4 assignment card, marked done after turn-in', card && card.pack === 'econ-h' && card.unit === 'eh-u4' && card.done, card);
+  await h.evaluate(() => { TAB = 'budget'; render(); }); await h.waitForTimeout(1500);
+  check('opens inside Smith\'s Classroom', await h.evaluate(() => !!document.querySelector('iframe[src="budget_project.html"]')));
+  await h.screenshot({ path: SHOTS + '/budget_hub.png' });
+  check('no page errors', errs.length === 0, errs.slice(0, 4));
+  console.log(results.join('\n')); await b.close(); process.exit(fail ? 1 : 0);
+})();

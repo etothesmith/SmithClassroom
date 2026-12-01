@@ -78,7 +78,7 @@ function rollCrate(){
 }
 
 /* ---------------------------------------------------------------- cloud save */
-const EXTRA = /^(money-moves-progress|ag\.|arc\.|cfeReviewQuest|cfd2|counsel|smittys|marginal|world\.avatar$)/i;
+const EXTRA = /^(money-moves-progress|ag\.|arc\.|cfeReviewQuest|cfd2|counsel|smittys|marginal|budgetProject\.v1$|world\.avatar$)/i;
 function packSave(){
   const s = JSON.parse(JSON.stringify(S)); delete s.cfg;
   const extra = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i);
