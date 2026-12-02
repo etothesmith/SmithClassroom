@@ -48,8 +48,8 @@ const CAREERS = {
   marshal:     {e:"🚓", seats:2, pay:3, per:2, subj:"gov", place:["Marshal's Office","Oficina del alguacil"], title:["Town Marshal","Alguacil"],
     what:["Handle reports from townspeople, by the book: rights and due process.","Atiende reportes de los vecinos según la ley: derechos y debido proceso."],
     duty:{kind:"quiz", n:3, l:["Patrol: 3 questions on rights and laws","Patrulla: 3 preguntas de derechos y leyes"]}},
-  judge:       {e:"⚖️", seats:1, pay:4, per:3, subj:"gov", place:["Courthouse","Juzgado"], title:["Town Judge","Juez"],
-    what:["Hear small-claims cases from townspeople and rule on them.","Escucha casos de reclamos menores y dicta sentencia."],
+  judge:       {e:"⚖️", seats:2, pay:4, per:3, subj:"gov", place:["Courthouse","Juzgado"], title:["Town Judge","Juez"],
+    what:["Two judges sit on the bench together. Hear small-claims cases and contested citations, talk it over, and agree on a ruling: both votes must match.","Dos jueces trabajan juntos. Escuchen reclamos menores y multas impugnadas, conversen y pónganse de acuerdo: ambos votos deben coincidir."],
     duty:{kind:"quiz", n:4, l:["Study case law: 4 questions","Estudia jurisprudencia: 4 preguntas"]}},
   tutor:       {e:"📚", seats:2, pay:3, per:3, subj:"any", place:["Tutoring Center","Centro de tutorías"], title:["Tutor","Tutor"],
     what:["Classmates ask for help with a unit; you work 5 questions from it with them.","Tus compañeros piden ayuda con una unidad; tú resuelves 5 preguntas de ella."],
@@ -296,11 +296,73 @@ function settleMine(rows){
       if (c.kind === "sick") { civ().sick = null; T.toast(W2(`🩺 You're cured! Thanks, Dr. ${c.workerName || ""}.`, `🩺 ¡Estás curado! Gracias, Dr. ${c.workerName || ""}.`)); }
       else if (c.kind === "loan") { if (c.result === "approve") { civ().bank.boost = {n:20, until:Date.now() + 7 * 864e5}; T.toast(W2("💵 The banker approved your request: you can borrow 20 more Smithbucks this week.","💵 El banquero aprobó: puedes pedir 20 Smithbucks más esta semana.")); }
         else T.toast(W2("The banker denied your bigger loan. Pay loans on time to raise your credit score.","El banquero negó tu préstamo. Paga a tiempo para subir tu crédito.")); }
-      else if (c.kind === "claim") T.toast(c.result === "plaintiff" ? W2(`⚖️ Judge ${c.workerName || ""} ruled in your favor.`, `⚖️ El juez falló a tu favor.`) : W2(`⚖️ Judge ${c.workerName || ""} dismissed your case.`, `⚖️ El juez desestimó tu caso.`));
+      else if (c.kind === "claim") { const who = /&/.test(c.workerName || "") ? W2(`The court (Judges ${c.workerName})`, `El tribunal (${c.workerName})`) : W2(`Judge ${c.workerName || ""}`, `El juez ${c.workerName || ""}`);
+        T.toast(c.result === "plaintiff" ? W2(`⚖️ ${who} ruled in your favor.`, `⚖️ ${who} falló a tu favor.`) : W2(`⚖️ ${who} dismissed your case.`, `⚖️ ${who} desestimó tu caso.`)); }
       else if (c.kind === "order") { civ().fed = day(); T.toast(L(K.done)); }
       else { if (K.pay) T.coins(K.pay); if (K.done) T.toast(L(K.done)); }
     }) || ch; });
   if (ch) T.persist();
+}
+
+/* ---------------------------------------------------------------- the bench: two judges must agree
+   Each judge studies the case and votes. With two judges hired, a ruling only takes effect when both
+   votes match; if they split, they talk it over in the bench conference and change votes until they agree.
+   With one judge hired, that judge rules alone (and a town NPC covers an empty courthouse). */
+const bench = () => holders("judge");
+const nameOf = s => staffNames()[s] || (s === me() ? SESS().name : "a judge");
+const rulingOf = (votes, js) => { js = js || bench(); if (!js.length) return null; const v = js.map(s => (votes || {})[s]); return v.every(x => x && x === v[0]) ? v[0] : null; };
+const isSplit = c => { const js = bench(), v = js.map(s => (c.votes || {})[s]); return js.length > 1 && v.every(Boolean) && v.some(x => x !== v[0]); };
+const benchNames = () => bench().map(nameOf).join(" & ");
+let BENCH = null;   /* the case id whose bench sheet is open */
+async function castVote(c, r){
+  const votes = {...(c.votes || {}), [me()]:r}, out = rulingOf(votes);
+  const d = {votes, panel:[...new Set([...(c.panel || []), me()])], worker:me(), workerName:SESS().name};
+  if (out) Object.assign(d, {status:"done", result:out, n:c.need, doneAt:Date.now(), workerName:benchNames()});
+  try { await store().update(`${C()}/cases/${c.id}`, d); Object.assign(c, d); }
+  catch(e){ return T.toast(W2("Couldn't record your vote. Try again.","No se pudo registrar tu voto.")); }
+  if (out) { T.once("bench:" + c.id, () => { const n = payCase("claim"); T.toast(W2(`⚖️ Ruling issued: the bench agreed. +${n} Smithbucks.`, `⚖️ Sentencia dictada: el tribunal se puso de acuerdo. +${n} Smithbucks.`)); }); T.persist(); BENCH = null; closeSheet(); paint(); return; }
+  const other = bench().filter(s => s !== me()).map(nameOf).join(", ");
+  T.toast(isSplit({votes}) ? W2(`⚠️ You and ${other} disagree. Talk it over in the bench conference and agree.`, `⚠️ Tú y ${other} no coinciden. Conversen y pónganse de acuerdo.`)
+    : W2(`🗳️ Vote recorded. Waiting for ${other || "the other judge"}.`, `🗳️ Voto registrado. Esperando a ${other || "el otro juez"}.`));
+  benchSheet(c.id);
+}
+function benchSheet(id){
+  const c = CASES.find(x => x.id === id); if (!c) { BENCH = null; return; } BENCH = id;
+  const K = KINDS[c.kind], js = bench(), mine = (c.votes || {})[me()], split = isSplit(c), lbl = k => { const o = K.decide.find(x => x[0] === k); return o ? `${o[1]} ${L(o[2])}` : "—"; };
+  sheet(`<div class="eyebrow">⚖️ ${W2("The bench","El tribunal")} · ${E(L(K.l))}</div><h2>${E(c.forName)}</h2>
+    ${c.opt && K.opts ? `<p>${E(L((K.opts.find(o => o[0] === c.opt) || [0, ["", ""]])[1]))}</p>` : ""}
+    <div class="kbench">${js.map(s => { const v = (c.votes || {})[s]; return `<div><b>👩‍⚖️ ${E(nameOf(s))}${s === me() ? ` (${W2("you","tú")})` : ""}</b><span>${v ? lbl(v) : `<i class="muted">${W2("hasn't voted yet","aún no vota")}</i>`}</span></div>`; }).join("")}</div>
+    ${split ? `<p class="kwarn">⚠️ ${W2("Split decision. A ruling needs both judges to agree. Explain your reasoning below, listen to the other judge, then change your vote or convince them.","Votos divididos. Para dictar sentencia, ambos jueces deben estar de acuerdo. Explica tu razonamiento, escucha al otro juez y cambia tu voto o convéncelo.")}</p>`
+      : js.length > 1 && mine ? `<p class="muted">${W2("Waiting for the other judge. You can leave them a note.","Esperando al otro juez. Puedes dejarle una nota.")}</p>` : ""}
+    ${js.length > 1 ? `<div class="eyebrow" style="margin-top:10px">💬 ${W2("Bench conference","Conferencia del tribunal")}</div>
+      <div class="knotes">${(c.notes || []).slice(-12).map(n => `<p><b>${E(n.name)}:</b> ${E(n.t)}</p>`).join("") || `<p class="muted">${W2("No notes yet. Explain why you voted the way you did.","Aún no hay notas. Explica por qué votaste así.")}</p>`}</div>
+      <div class="knote"><input id="kNote" maxlength="200" placeholder="${W2("Explain your reasoning…","Explica tu razonamiento…")}"><button class="btn" onclick="carNote('${c.id}')">${W2("Send","Enviar")}</button></div><p class="kerr" id="kNoteErr"></p>` : ""}
+    <div class="eyebrow" style="margin-top:10px">${mine ? W2("Change your vote","Cambiar tu voto") : W2("Your vote","Tu voto")}</div>
+    <div class="cyn">${K.decide.map(([k, e, l]) => `<button class="btn ${k === mine ? "primary" : ""}" ${k === mine ? "disabled" : ""} onclick="carVote('${c.id}','${k}')">${e} ${L(l)}</button>`).join("")}</div>
+    <button class="btn ghost wide" onclick="carBenchClose()">${W2("Close","Cerrar")}</button>`);
+}
+window.carBenchClose = () => { BENCH = null; closeSheet(); };
+window.carVote = (id, r) => { const c = CASES.find(x => x.id === id); if (c) castVote(c, r); };
+window.carNote = async function(id){
+  const c = CASES.find(x => x.id === id), inp = document.getElementById("kNote"), err = document.getElementById("kNoteErr"), t = (inp.value || "").trim();
+  if (!c || !t) return; if (badShow(err, [t], "bench note")) return;
+  const notes = [...(c.notes || []), {by:me(), name:SESS().name, t:t.slice(0, 200), at:Date.now()}].slice(-30);
+  try { await store().update(`${C()}/cases/${id}`, {notes, worker:me(), workerName:SESS().name}); c.notes = notes; benchSheet(id); }
+  catch(e){ err.textContent = W2("Couldn't send the note.","No se pudo enviar la nota."); }
+};
+/* the other judge gets paid, and hears about votes and notes */
+function benchWatch(rows){
+  if (myJob() !== "judge") return;
+  rows.filter(c => c.kind === "claim" && c.status === "done" && (c.votes || {})[me()])
+    .forEach(c => T.once("bench:" + c.id, () => { const n = payCase("claim"); T.toast(W2(`⚖️ The bench agreed on ${c.forName}'s case. +${n} Smithbucks.`, `⚖️ El tribunal se puso de acuerdo en el caso de ${c.forName}. +${n} Smithbucks.`)); }));
+}
+function benchNews(rows){
+  if (myJob() !== "judge") return;
+  rows.filter(c => c.kind === "claim").forEach(c => { Object.entries(c.votes || {}).filter(([s]) => s !== me()).forEach(([s, v]) =>
+      T.once(`benchv:${c.id}:${s}:${v}`, () => T.toast(isSplit(c) ? W2(`⚠️ ${nameOf(s)} voted differently on ${c.forName}'s case. Open the bench to talk it over.`, `⚠️ ${nameOf(s)} votó distinto en el caso de ${c.forName}. Abre el tribunal para conversar.`)
+        : (c.votes || {})[me()] ? "" : W2(`🗳️ ${nameOf(s)} voted on ${c.forName}'s case. Your turn to study it and vote.`, `🗳️ ${nameOf(s)} votó en el caso de ${c.forName}. Te toca estudiarlo y votar.`))));
+    const n = (c.notes || []).slice(-1)[0]; if (n && n.by !== me()) T.once(`benchn:${c.id}:${n.at}`, () => T.toast(`💬 ${n.name}: ${n.t.slice(0, 80)}`)); });
+  if (BENCH && rows.some(c => c.id === BENCH)) benchSheet(BENCH);
 }
 
 /* ---------------------------------------------------------------- doing the work */
@@ -308,6 +370,9 @@ window.carCase = function(id){
   const c = CASES.find(x => x.id === id), j = myJob(); if (!c || !j || c.job !== j || c.status !== "open") return;
   const K = KINDS[c.kind];
   if (c.kind === "photo") return T.toast(W2(`Visit ${c.forName}'s house and tap 📸 there.`, `Visita la casa de ${c.forName} y toca 📸 ahí.`));
+  if (c.kind === "claim") { if ((c.votes || {})[me()]) return benchSheet(c.id);
+    /* each judge studies the case on their own, then votes */
+    return work({title:`${L(K.l)} · ${c.forName}`, e:K.e, need:K.need, subj:CAREERS[j].subj, onDone:() => decide(c), onStop:() => {}}); }
   work({title:`${L(K.l)} · ${c.forName}`, e:K.e, need:Math.max(1, (c.need || K.need) - (c.n | 0)), subj:CAREERS[j].subj, unit:c.unit || null,
     onDone: () => { if (K.decide) return decide(c); closeCase(c, null); },
     /* patient progress is saved on the case after every right answer, so it survives a closed tab */
@@ -319,9 +384,10 @@ function decide(c){
   sheet(`<div class="eyebrow">${K.e} ${L(K.l)}</div><h2>${E(c.forName)}</h2>
     ${c.kind === "loan" ? `<p>${W2("Look at their credit before you decide.","Revisa su crédito antes de decidir.")} <b>${W2("Credit score","Puntaje")}: ${c.credit || "?"}</b></p>` : ""}
     ${c.opt && K.opts ? `<p>${E(L((K.opts.find(o => o[0] === c.opt) || [0, ["", ""]])[1]))}</p>` : ""}
+    ${c.kind === "claim" && bench().length > 1 ? `<p class="muted">${W2("You're one of two judges. Your vote counts once the other judge votes the same way.","Eres uno de dos jueces. Tu voto cuenta cuando el otro juez vote igual.")}</p>` : ""}
     <div class="cyn">${K.decide.map(([k, e, l]) => `<button class="btn ${k === K.decide[0][0] ? "primary" : ""}" onclick="carDecide('${c.id}','${k}')">${e} ${L(l)}</button>`).join("")}</div>`);
 }
-window.carDecide = (id, r) => { const c = CASES.find(x => x.id === id); closeSheet(); if (c) closeCase(c, r); };
+window.carDecide = (id, r) => { const c = CASES.find(x => x.id === id); closeSheet(); if (!c) return; if (c.kind === "claim") return castVote(c, r); closeCase(c, r); };
 async function closeCase(c, result){
   try {
     await store().update(`${C()}/cases/${c.id}`, {status:"done", n:c.need, worker:me(), workerName:SESS().name, doneAt:Date.now(), ...(result ? {result} : {})});
@@ -603,7 +669,8 @@ function paintBuilding(el, k){
     ${(mine || q.length) && Object.values(KINDS).some(K => K.job === k) ? `<section class="panel"><div class="eyebrow">📋 ${W2("Waiting for help","Esperando ayuda")} (${q.length})</div>
       ${q.map(c => { const K = KINDS[c.kind] || {e:"•", l:["",""]}; const u = c.unit && typeof findUnit === "function" ? findUnit(c.unit) : null;
         return `<div class="cjob"><span>${K.e}</span><b>${E(L(K.l))} · ${E(c.forName)}${u ? ` <small>${E(L2(u.title))}</small>` : ""}${c.opt && K.opts ? ` <small>${E(L((K.opts.find(o => o[0] === c.opt) || [0, ["",""]])[1]))}</small>` : ""}${c.n ? ` <small>${c.n}/${c.need}</small>` : ""}</b>
-          ${mine ? `<button class="btn primary" onclick="carCase('${c.id}')">${c.kind === "photo" ? "📸" : W2("Help","Ayudar")}</button>` : !hs.length && npcs(k).length ? `<i class="muted">🤖 ${E(npcs(k)[0][1])} ${W2("is on it","va en camino")}</i>` : `<i class="muted">${W2("waiting","esperando")}</i>`}</div>`; }).join("") || `<p class="muted">${W2("Nobody needs help right now.","Nadie necesita ayuda ahora.")}</p>`}</section>` : ""}
+          ${c.kind === "claim" && hs.length > 1 ? `<small class="kvotes">${isSplit(c) ? "⚠️ " + W2("split","dividido") : `🗳️ ${Object.keys(c.votes || {}).filter(s => hs.includes(s)).length}/${hs.length}`}</small>` : ""}
+          ${mine ? `<button class="btn primary" onclick="carCase('${c.id}')">${c.kind === "photo" ? "📸" : c.kind === "claim" && (c.votes || {})[me()] ? "⚖️ " + W2("Bench","Tribunal") : c.kind === "claim" ? W2("Study & vote","Estudiar y votar") : W2("Help","Ayudar")}</button>` : !hs.length && npcs(k).length ? `<i class="muted">🤖 ${E(npcs(k)[0][1])} ${W2("is on it","va en camino")}</i>` : `<i class="muted">${W2("waiting","esperando")}</i>`}</div>`; }).join("") || `<p class="muted">${W2("Nobody needs help right now.","Nadie necesita ayuda ahora.")}</p>`}</section>` : ""}
     ${services.length ? `<section class="panel"><div class="eyebrow">🛎️ ${W2("Services","Servicios")}</div><div class="cmake">${services.map(([kind, K]) => `<button class="btn" onclick="carRequest('${kind}')">${K.e} ${E(L(K.l))}</button>`).join("")}</div>
       ${!hs.length && npcs(k).length ? `<p class="muted" style="font-size:12px">🤖 ${W2(`${npcs(k)[0][1]} (a town NPC) is covering this job. Requests are answered in about 3 minutes. Apply to take the seat!`, `${npcs(k)[0][1]} (NPC) cubre este trabajo. Responde en unos 3 minutos. ¡Pide el puesto!`)}</p>` : ""}</section>` : ""}
     ${(EXT.jobPanel || []).map(f => { try { return f(k, mine) || ""; } catch(e){ return ""; } }).join("")}
@@ -719,7 +786,8 @@ EXT.onSession.push(() => {
     const ids = new Set(rows.map(r => r.id));
     if (seenR && isMayor()) rows.filter(r => r.status === "review" && !seenR.has(r.id) && r.sid !== me()).slice(0, 2).forEach(r => T.toast(W2(`📌 New town request on your desk, Mayor: ${PROJECTS[r.proj] ? L(PROJECTS[r.proj].l) : r.proj} (from ${r.name}).`, `📌 Nueva solicitud en tu escritorio, Alcalde: ${PROJECTS[r.proj] ? L(PROJECTS[r.proj].l) : r.proj} (de ${r.name}).`)));
     seenR = ids; }));
-  BGS.push(store().watch(`${C()}/cases`, {where:[["status","==","open"]]}, rows => { if (!rows) return; CASES = rows;
+  BGS.push(store().watch(`${C()}/cases`, {where:[["panel","array-contains",me()]]}, rows => { if (rows && SESS()) benchWatch(rows.filter(c => (c.panel || []).includes(me()))); }));
+  BGS.push(store().watch(`${C()}/cases`, {where:[["status","==","open"]]}, rows => { if (!rows) return; CASES = rows; benchNews(rows);
     const j = myJob(), ids = new Set(rows.map(c => c.id));
     if (seenC && j) rows.filter(c => c.job === j && !seenC.has(c.id) && c.for !== me() && KINDS[c.kind] && !["litter","park"].includes(c.kind)).slice(0, 2)
       .forEach(c => T.toast(W2(`${KINDS[c.kind].e} ${c.forName || "Someone"} needs the ${L(CAREERS[j].title)}: ${L(KINDS[c.kind].l)}. Go to work!`, `${KINDS[c.kind].e} ${c.forName || "Alguien"} necesita al ${L(CAREERS[j].title)}: ${L(KINDS[c.kind].l)}. ¡A trabajar!`)));
@@ -731,7 +799,7 @@ EXT.onClass.push((was, c) => {
   if (!SESS()) return; syncCareer(); mayorDaily();
   if (T.isTown() && T.tt === "downtown" && (!was || JSON.stringify([was.staff, was.mayor]) !== JSON.stringify([c.staff, c.mayor])) && window._carDraw) window._carDraw();
 });
-T.CAR = {CAREERS, KINDS, LEVELS, PUBLIC, isMayor, staff, staffNames, myApps:() => MYAPPS, myJob, car, duty, levelOf, nextLevel, jobTitle, openCases, holders, payCase, promoCheck, L, me};
+T.CAR = {CAREERS, KINDS, LEVELS, PUBLIC, isMayor, rulingOf, staff, staffNames, myApps:() => MYAPPS, myJob, car, duty, levelOf, nextLevel, jobTitle, openCases, holders, payCase, promoCheck, L, me};
 EXT.pubExtra.push(() => { const k = car(); return {career:k.job ? {job:k.job, lvl:levelOf(k)[1], shifts:k.shifts | 0, cases:k.cases | 0, last:k.last || ""} : null, sick:!!(civ().sick)}; });
 
 /* ================================================================ teacher: careers, applications, stories, requests */

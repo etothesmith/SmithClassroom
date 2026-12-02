@@ -88,11 +88,30 @@ window.jsPay = async function(id){ const c = CITES.find(x => x.id === id); if (!
   if ((S.tokens | 0) < c.fine) return T.toast(W2(`You need 💵${c.fine}.`, `Necesitas 💵${c.fine}.`));
   await store().update(`${C()}/citations/${id}`, {status:"paid", upd:Date.now()}); T.once("cite:" + id, () => T.coins(-c.fine + (window.TOWN_FX ? TOWN_FX("finerebate", 0) : 0))); T.persist();
   T.toast(W2(`✅ Paid your 💵${c.fine} fine.`, `✅ Pagaste tu multa de 💵${c.fine}.`)); };
-window.jsContest = async function(id){ await store().update(`${C()}/citations/${id}`, {status:"contested", upd:Date.now()}).catch(() => {}); T.toast(W2("⚖️ Contested. The judge (or Coach Smith) will decide.","⚖️ Impugnada. El juez decidirá.")); };
-window.jsRule = async function(id, uphold){ await store().update(`${C()}/citations/${id}`, {status:uphold ? "open" : "dismissed", ruled:uphold ? "upheld" : "dismissed", ruledBy:myName() || "Coach Smith", upd:Date.now()}).catch(() => {});
-  if (isJudge() && T.CAR) T.CAR.payCase("rule"); T.toast(uphold ? W2("Citation upheld: the fine stands.","Multa confirmada.") : W2("Citation dismissed.","Multa anulada.")); };
+window.jsContest = async function(id){ await store().update(`${C()}/citations/${id}`, {status:"contested", upd:Date.now()}).catch(() => {}); T.toast(W2("⚖️ Contested. The judges (or Coach Smith) will decide.","⚖️ Impugnada. Los jueces decidirán.")); };
+/* contested citations: with two judges, both must vote the same way (Coach Smith can still rule directly) */
+const jName = s => ((CLS().staffNames || {})[s]) || (s === me() ? myName() : W2("a judge","un juez"));
+const citeSplit = c => { const js = judges(), v = js.map(s => (c.votes || {})[s]); return js.length > 1 && v.every(Boolean) && v.some(x => x !== v[0]); };
+window.jsRule = async function(id, uphold){ const c = CITES.find(x => x.id === id); if (!c) return; const r = uphold ? "upheld" : "dismissed";
+  if (!isJudge()) { await store().update(`${C()}/citations/${id}`, {status:uphold ? "open" : "dismissed", ruled:r, ruledBy:myName() || "Coach Smith", upd:Date.now()}).catch(() => {});
+    return T.toast(uphold ? W2("Citation upheld: the fine stands.","Multa confirmada.") : W2("Citation dismissed.","Multa anulada.")); }
+  const votes = {...(c.votes || {}), [me()]:r}, js = judges(), v = js.map(s => votes[s]), out = v.every(x => x && x === v[0]) ? v[0] : null;
+  const d = {votes, voter:me(), upd:Date.now(), ...(out ? {status:out === "upheld" ? "open" : "dismissed", ruled:out, ruledBy:js.map(jName).join(" & ")} : {})};
+  try { await store().update(`${C()}/citations/${id}`, d); Object.assign(c, d); } catch(e){ return T.toast(W2("Couldn't record your vote.","No se pudo registrar tu voto.")); }
+  if (out) { T.once("rulepay:" + id, () => { const n = T.CAR ? T.CAR.payCase("rule") : 0; T.toast(out === "upheld" ? W2(`⚖️ The bench agreed: citation upheld. +${n} Smithbucks.`, `⚖️ Acuerdo: multa confirmada. +${n}.`) : W2(`⚖️ The bench agreed: citation dismissed. +${n} Smithbucks.`, `⚖️ Acuerdo: multa anulada. +${n}.`)); }); T.persist(); }
+  else T.toast(citeSplit({votes}) ? W2("⚠️ Split decision. Talk it over with the other judge and agree.","⚠️ Votos divididos. Conversen y pónganse de acuerdo.") : W2("🗳️ Vote recorded. Waiting for the other judge.","🗳️ Voto registrado. Esperando al otro juez."));
+  redraw(); };
+window.jsCiteNote = async function(id){ const c = CITES.find(x => x.id === id), inp = document.getElementById("jsn_" + id), err = document.getElementById("jsne_" + id), t = ((inp && inp.value) || "").trim();
+  if (!c || !t) return; if (window.badShow && window.badShow(err, [t], "bench note")) return;
+  const notes = [...(c.notes || []), {by:me(), name:myName(), t:t.slice(0, 200), at:Date.now()}].slice(-30);
+  try { await store().update(`${C()}/citations/${id}`, {notes, voter:me(), upd:Date.now()}); c.notes = notes; redraw(); } catch(e){ if (err) err.textContent = W2("Couldn't send.","No se pudo enviar."); } };
 window.jsDismiss = id => store().update(`${C()}/citations/${id}`, {status:"dismissed", upd:Date.now()}).catch(() => {});
 function settleCites(){ let ch = false;
+  if (isJudge()) { CITES.filter(c => c.ruled && (c.votes || {})[me()]).forEach(c => { ch = T.once("rulepay:" + c.id, () => { const n = T.CAR ? T.CAR.payCase("rule") : 0; T.toast(W2(`⚖️ The bench agreed on ${c.toName}'s citation. +${n} Smithbucks.`, `⚖️ El tribunal se puso de acuerdo en la multa de ${c.toName}. +${n}.`)); }) || ch; });
+    CITES.filter(c => c.status === "contested").forEach(c => { Object.entries(c.votes || {}).filter(([s]) => s !== me()).forEach(([s, v]) => { ch = T.once(`citev:${c.id}:${s}:${v}`, () => T.toast(citeSplit(c)
+        ? W2(`⚠️ ${jName(s)} voted differently on ${c.toName}'s citation. Talk it over in the Court tab.`, `⚠️ ${jName(s)} votó distinto en la multa de ${c.toName}.`)
+        : (c.votes || {})[me()] ? "" : W2(`🗳️ ${jName(s)} voted on ${c.toName}'s contested citation. Your turn (Court tab).`, `🗳️ ${jName(s)} votó en la multa de ${c.toName}. Te toca.`))) || ch; });
+      const n = (c.notes || []).slice(-1)[0]; if (n && n.by !== me()) ch = T.once(`citen2:${c.id}:${n.at}`, () => T.toast(`💬 ${n.name}: ${n.t.slice(0, 80)}`)) || ch; }); }
   CITES.filter(c => c.to === me() && c.status === "open").forEach(c => { ch = T.once("citen:" + c.id, () => T.toast(W2(`🚓 You got a citation: ${L(LAWS[c.law].l)} (💵${c.fine}). Pay or contest it at the Justice Center.`, `🚓 Te multaron: ${L(LAWS[c.law].l)} (💵${c.fine}).`))) || ch; });
   CITES.filter(c => c.by === me() && c.status === "paid").forEach(c => { ch = T.once("citepaid:" + c.id, () => { T.coins(1); T.toast(W2(`🚓 ${c.toName} paid their fine. +1 for the Marshal's office.`, `🚓 ${c.toName} pagó su multa. +1.`)); }) || ch; });
   if (ch) T.persist(); }
@@ -190,7 +209,12 @@ let JV = "law";
 window.jsView = v => { JV = v; window._tfresh = Date.now(); T.paintSub(); };
 const cite = (c, mine) => `<div class="ebill"><span>${LAWS[c.law] ? LAWS[c.law].e : "📜"} <b>${E(mine ? L(LAWS[c.law].l) : c.toName)}</b> <small class="muted">${mine ? "" : E(L(LAWS[c.law].l)) + " · "}${E(c.why)} · ${W2("by","por")} ${E(c.byName)}</small></span><b>💵${c.fine}</b>
   ${mine && c.status === "open" ? `<button class="btn primary" onclick="jsPay('${c.id}')">${W2("Pay","Pagar")}</button>${c.ruled ? "" : `<button class="btn" onclick="jsContest('${c.id}')">${W2("Contest","Impugnar")}</button>`}` : `<small>${c.status === "open" ? W2("unpaid","sin pagar") : c.status === "paid" ? "✅" : c.status === "contested" ? "⚖️" : W2("dismissed","anulada")}</small>`}
-  ${c.status === "contested" && isJudge() && c.to !== me() ? `<button class="btn" onclick="jsRule('${c.id}',true)">${W2("Uphold","Confirmar")}</button><button class="btn" onclick="jsRule('${c.id}',false)">${W2("Dismiss","Anular")}</button>` : ""}</div>`;
+  ${c.status === "contested" && isJudge() && c.to !== me() ? (() => { const mv = (c.votes || {})[me()], js = judges();
+    return `<button class="btn ${mv === "upheld" ? "primary" : ""}" ${mv === "upheld" ? "disabled" : ""} onclick="jsRule('${c.id}',true)">${W2("Uphold","Confirmar")}</button><button class="btn ${mv === "dismissed" ? "primary" : ""}" ${mv === "dismissed" ? "disabled" : ""} onclick="jsRule('${c.id}',false)">${W2("Dismiss","Anular")}</button>
+    ${js.length > 1 ? `<div class="jsbench">${js.map(s => `<span>👩‍⚖️ ${E(jName(s))}: <b>${(c.votes || {})[s] === "upheld" ? W2("Uphold","Confirmar") : (c.votes || {})[s] === "dismissed" ? W2("Dismiss","Anular") : "—"}</b></span>`).join("")}
+      ${citeSplit(c) ? `<p class="kwarn">⚠️ ${W2("Split decision. Both judges must agree: explain your reasoning and settle on one ruling.","Votos divididos. Ambos jueces deben coincidir: expliquen su razonamiento.")}</p>` : ""}
+      <div class="knotes">${(c.notes || []).slice(-8).map(n => `<p><b>${E(n.name)}:</b> ${E(n.t)}</p>`).join("") || `<p class="muted">${W2("Bench conference: explain your vote.","Conferencia: explica tu voto.")}</p>`}</div>
+      <div class="knote"><input id="jsn_${c.id}" maxlength="200" placeholder="${W2("Note to the other judge…","Nota al otro juez…")}"><button class="btn" onclick="jsCiteNote('${c.id}')">${W2("Send","Enviar")}</button></div><p class="kerr" id="jsne_${c.id}"></p></div>` : ""}`; })() : ""}</div>`;
 function suitCard(s){ const side = sideOf(s), juror = (s.jury || {})[me()] !== undefined, nj = Object.keys(s.jury || {}).length, st = {filed:W2("filed","presentado"), trial:W2("on trial","en juicio"), settled:W2("settled","acuerdo"), verdict:W2("verdict","veredicto"), dropped:W2("dropped","retirado")}[s.status];
   const parties = !side ? "" : "";
   let act = "";

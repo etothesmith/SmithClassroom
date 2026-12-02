@@ -20,6 +20,11 @@ service cloud.firestore {
     function isMayor(cid) { return signedIn() && cls(cid).get('mayor', null) != null && cls(cid).mayor.get('sid', '') != ''
       && isSid(cid, cls(cid).mayor.sid); }
     // city jobs the mayor hires and fires; every other job stays with the teacher
+    // the bench (town/careers.js, town/justice.js): a ruling stands only when every hired judge voted the same way
+    function benchOf(cid) { return cls(cid).get('staff', {}).get('judge', []); }
+    function benchAgrees(cid, votes, r) {
+      return (benchOf(cid).size() == 1 && votes.get(benchOf(cid)[0], '') == r)
+        || (benchOf(cid).size() == 2 && votes.get(benchOf(cid)[0], '') == r && votes.get(benchOf(cid)[1], '') == r); }
     function publicJobs() { return ['firefighter','marshal','sanitation','ranger','builder','mail']; }
 
     match /codes/{code} {
@@ -240,8 +245,16 @@ service cloud.firestore {
         allow update: if owns(cid) || (live(cid) && (
           (isSid(cid, resource.data.to) && request.resource.data.status in ['paid','contested'] && onlyChanges(['status','upd']))
           || (isSid(cid, resource.data.by) && request.resource.data.status == 'dismissed' && onlyChanges(['status','upd']))
-          || (resource.data.status == 'contested' && cls(cid).get('staff', {}).get('judge', []).size() > 0
-              && isSid(cid, cls(cid).staff.judge[0]) && onlyChanges(['status','ruled','ruledBy','upd']))));
+          // a judge casts (or changes) only their own vote, or adds a bench note; the ruling needs matching votes
+          || (resource.data.status == 'contested' && isSid(cid, request.resource.data.get('voter', ''))
+              && request.resource.data.voter in cls(cid).get('staff', {}).get('judge', [])
+              && onlyChanges(['votes','notes','voter','status','ruled','ruledBy','upd'])
+              && request.resource.data.get('votes', {}).diff(resource.data.get('votes', {})).affectedKeys().hasOnly([request.resource.data.voter])
+              && request.resource.data.get('notes', []).size() <= 30
+              && (request.resource.data.status == 'contested'
+                  || (request.resource.data.ruled in ['upheld','dismissed'] && benchAgrees(cid, request.resource.data.votes, request.resource.data.ruled)
+                      && ((request.resource.data.ruled == 'upheld' && request.resource.data.status == 'open')
+                          || (request.resource.data.ruled == 'dismissed' && request.resource.data.status == 'dismissed')))))));
         allow delete: if owns(cid);
       }
       match /jail/{sid} {
@@ -337,7 +350,15 @@ service cloud.firestore {
           && request.resource.data.kind in ['sick','checkup','pet','interview','loan','fire','report','claim','tutor','package','order','photo','litter','park']);
         allow update: if owns(cid) || (live(cid) && (
             (isSid(cid, request.resource.data.get('worker', '')) && request.resource.data.worker in cls(cid).staff[resource.data.job]
-              && onlyChanges(['n','status','worker','workerName','doneAt','result']))
+              && resource.data.kind != 'claim' && onlyChanges(['n','status','worker','workerName','doneAt','result']))
+            // small claims: each judge casts only their own vote or adds a bench note; it closes only when the votes match
+            || (resource.data.kind == 'claim' && resource.data.status == 'open' && isSid(cid, request.resource.data.get('worker', ''))
+              && request.resource.data.worker in cls(cid).get('staff', {}).get('judge', [])
+              && onlyChanges(['votes','panel','notes','n','status','worker','workerName','doneAt','result'])
+              && request.resource.data.get('votes', {}).diff(resource.data.get('votes', {})).affectedKeys().hasOnly([request.resource.data.worker])
+              && request.resource.data.get('notes', []).size() <= 30
+              && (request.resource.data.status == 'open'
+                  || (request.resource.data.status == 'done' && benchAgrees(cid, request.resource.data.votes, request.resource.data.result))))
             || (resource.data.kind in ['litter','park'] && isSid(cid, request.resource.data.by) && request.resource.data.by in cls(cid).staff[resource.data.job])
             // a town NPC covers an empty job: the requester's app closes the case after 3 minutes
             || (isSid(cid, resource.data.for) && request.resource.data.worker == 'npc' && request.resource.data.status == 'done'
