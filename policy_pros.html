@@ -90,6 +90,17 @@ svg.g .hi path{stroke-width:5}
 @keyframes tick{to{transform:translateX(-100%)}}
 .streak{font-size:15px;font-weight:800;color:#e0702b}
 /* overlay */
+.rt{text-align:left;background:#fdeee3;border:2px solid #b9420e;border-radius:18px;padding:16px 18px;margin:12px 0}
+.rthead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;border-bottom:1px solid #f1c7ad;padding-bottom:8px;margin-bottom:10px}
+.rtwarn{border:2px solid #b9420e;background:#fff;border-radius:12px;padding:10px 14px;font-weight:800;margin:10px 0}
+.rtbox{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0}.rtbox p{margin:4px 0}
+.rtex{background:#fff7e0;border-left:5px solid var(--gold);border-radius:10px;padding:8px 12px}
+.rttb{background:#fff;border:2px solid #b9420e;border-radius:12px;padding:12px 14px;margin:10px 0}.rttb .tbopts{display:grid;gap:8px;margin-top:8px}
+.rttb .good{color:var(--green);font-weight:800}.rttb .bad{color:#b9420e;font-weight:800}
+.rtgo{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;margin-top:10px}
+@keyframes shk{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}.shake{animation:shk .3s}
+.rvgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.rvgrid .card{margin:0}.rvgrid .skillrow{grid-template-columns:1fr 70px 44px}
+.btn.mini{padding:6px 10px;font-size:14px;margin:2px 0}.btn.mini+.btn.mini{margin-left:4px}
 .ov{position:fixed;inset:0;background:#0b1233b8;display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
 .ov .card{max-width:560px;width:100%;animation:pop .25s ease}
 @keyframes pop{from{transform:scale(.92);opacity:0}}
@@ -117,6 +128,7 @@ let BR = null; try { BR = (window.parent !== window && window.parent.U5BRIDGE) |
 const $ = s => document.querySelector(s), app = $("#app");
 const E = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const words = s => String(s).split(/\s+/).length;
 const readSecs = q => Math.max(3, Math.min(7, Math.round((words(q.q) + (q.o || []).join(" ").split(/\s+/).length) / 9)));
@@ -214,7 +226,7 @@ function askQ(el, q, done, opt){
   let answered = false, qt = null;
   const enable = () => { btns.forEach(b => b.disabled = false); if (inp) { inp.disabled = false; sub.disabled = false; inp.focus(); } const lb = el.querySelector(".lockbox"); if (lb) lb.innerHTML = opt.timer ? `<div class="lock" id="qclock"></div>` : "";
     if (opt.timer) { let left = opt.timer; const tick = () => { const c = el.querySelector("#qclock"); if (c) c.textContent = `⏱️ ${left}s`; if (left-- <= 0) finish(false, true); }; tick(); qt = every(tick, 1000); } };
-  const finish = (ok, timeUp) => {
+  const finish = (ok, timeUp, picked) => {
     if (answered) return; answered = true; if (qt) clearInterval(qt);
     btns.forEach(b => b.disabled = true); if (inp) { inp.disabled = true; sub.disabled = true; }
     if (q.t === "mc") btns.forEach(b => { const i = +b.dataset.i; if (i === q.a) b.classList.add("right"); });
@@ -222,11 +234,11 @@ function askQ(el, q, done, opt){
     const lb = el.querySelector(".lockbox"); if (lb) lb.innerHTML = "";
     beep(ok);
     el.querySelector(".fbx").innerHTML = `<div class="fb ${ok ? "ok" : "no"}">${ok ? "✅ Correct! " : timeUp ? "⏰ Time's up. " : "❌ Not quite. "}${q.t === "num" && !ok ? `The answer is <b>${E(q.a)}</b>${q.unit && q.unit !== "$" ? " " + E(q.unit) : ""}. ` : ""}${E(q.why)}</div>`;
-    done(ok);
+    done(ok, timeUp ? null : picked);
   };
-  btns.forEach(b => b.onclick = () => { if (q.t === "mc") { const i = +b.dataset.i; if (i !== q.a) b.classList.add("wrong"); finish(i === q.a); }
-    else { if (b.dataset.k !== q.a) b.classList.add("wrong"); finish(b.dataset.k === q.a); } });
-  if (inp) { const go = () => { const v = parseFloat(String(inp.value).replace(/[$,%\s]/g, "")); if (isNaN(v)) { inp.focus(); return; } finish(Math.abs(v - q.a) <= (q.tol || 0.01)); };
+  btns.forEach(b => b.onclick = () => { if (q.t === "mc") { const i = +b.dataset.i; if (i !== q.a) b.classList.add("wrong"); finish(i === q.a, false, q.o[i]); }
+    else { if (b.dataset.k !== q.a) b.classList.add("wrong"); finish(b.dataset.k === q.a, false, b.textContent.trim()); } });
+  if (inp) { const go = () => { const v = parseFloat(String(inp.value).replace(/[$,%\s]/g, "")); if (isNaN(v)) { inp.focus(); return; } finish(Math.abs(v - q.a) <= (q.tol || 0.01), false, String(inp.value).trim()); };
     sub.onclick = go; inp.onkeydown = e => { if (e.key === "Enter") go(); }; }
   if (lockS) { const lb = el.querySelector(".lockbox"); countdown(lb, lockS, "Read carefully…", enable); } else enable();
 }
@@ -261,7 +273,8 @@ function goHome(){
   app.innerHTML = `<div class="card">${boss(done ? "star" : "order", `<p><b>Welcome${S.name ? ", " + E(S.name.split(" ")[0]) : ""}!</b> I'm ${E(BOSS.name)}, ${E(BOSS.title)}.</p>
       <p>This is your <b>AP Macroeconomics Unit 5</b> career: work your way up from Treasury Analyst to Chief Economist. ${done ? `You've finished <b>${done} of 7</b> sections.` : "Start with Section 1."}</p>`)}
     <div class="how"><div><b>📩</b>Accept the job offer</div><div><b>📚</b>Train: read, then check yourself</div><div><b>⏱️</b>Work a shift: ${NEED} correct</div><div><b>🏅</b>Review → promotion + code</div></div>
-    <p class="muted" style="font-size:14px;margin:10px 0 0">Do <b>one section at a time</b>; each takes about 15–20 minutes and your progress saves automatically. Miss the same idea twice and I'll re-teach it before you go on.</p></div>
+    <p class="muted" style="font-size:14px;margin:10px 0 0">Do <b>one section at a time</b>; each takes about 15–20 minutes and your progress saves automatically. Miss a question and I'll re-teach the idea, then give you a new one.</p>
+    <p style="margin:12px 0 0"><button class="btn primary" onclick="PP.review()" ${doneCh().length ? "" : "disabled"}>🧠 Review Center</button> <span class="muted" style="font-size:14px">${doneCh().length ? "Study cards, practice quizzes and your weak spots." : "Opens after Section 1."}</span></p></div>
     <div class="ladder">${CH.map(rung).join("")}${rung(FINAL, 6)}</div>`;
 }
 
@@ -309,10 +322,18 @@ function paintTrain(){
 const NEWS = ["📰 BREAKING: Smithtopia Council demands answers on the economy", "📉 Markets jittery ahead of the Fed meeting", "🏗️ Mayor promises new bridge — who pays?",
   "☕ Coffee prices up again at the Plaza café", "🎓 Colonial grads enter the job market", "💬 Tyler claims he's \"basically the Fed chair\"", "🏦 Bank of Smithtopia reports record deposits", "🚢 Port traffic doubles this quarter"];
 function newShift(){ const k = {}; Object.keys(C.skills).forEach(s => k[s] = [0, 0]); return {r:0, w:0, k, seen:[], miss:[], rt:{}, n:0, streak:0, best:0, ty:0}; }
+const needOf = (sh, s) => (sh.need && sh.need[s]) || PER_SKILL;
+const hasNum = s => C.qs.some(q => q.s === s && q.t === "num");
 function pickQ(sh){
+  /* right after a re-teach: a NEW question on the same skill (a typed calculation after two misses in a row, when the skill has one) */
+  if (sh.prefer) { const s = sh.prefer; delete sh.prefer;
+    const all = C.qs.map((q, i) => i).filter(i => C.qs[i].s === s && !sh.miss.some(m => m[0] === i));
+    let pool = all.filter(i => !sh.seen.includes(i)); if (!pool.length) pool = all;
+    if ((sh.mr && sh.mr[s] | 0) >= 2) { const nums = pool.filter(i => C.qs[i].t === "num"); if (nums.length) pool = nums; }
+    if (pool.length) return pool[rnd(pool.length)]; }
   /* a missed question that has waited its turn comes back first */
   const due = sh.miss.find(m => m[1] <= sh.n); if (due) { sh.miss = sh.miss.filter(m => m !== due); return due[0]; }
-  const need = Object.keys(C.skills).filter(s => sh.k[s][0] < PER_SKILL);
+  const need = Object.keys(C.skills).filter(s => sh.k[s][0] < needOf(sh, s));
   const pool = C.qs.map((q, i) => i).filter(i => !sh.seen.includes(i) && !sh.miss.some(m => m[0] === i));
   let cand = pool.filter(i => need.includes(C.qs[i].s));
   if (!cand.length) cand = pool;
@@ -321,13 +342,14 @@ function pickQ(sh){
   cand.sort((a, b) => sh.k[C.qs[a].s][0] - sh.k[C.qs[b].s][0] + (Math.random() - .5) * .9);
   return cand[0];
 }
-function shiftDone(sh){ return sh.r >= NEED && Object.keys(C.skills).every(s => sh.k[s][0] >= PER_SKILL); }
+function shiftDone(sh){ return sh.r >= NEED && Object.keys(C.skills).every(s => sh.k[s][0] >= needOf(sh, s)); }
 function paintShift(){
   window.scrollTo(0, 0); const st = chs(C.id); st.sh = st.sh || newShift(); const sh = st.sh; save();
+  if (sh.rtp) return paintShiftReteach();   /* a re-teach that was interrupted (reload, closed tab) comes back first */
   if (shiftDone(sh)) { st.st = "review"; save(); return paintReview(); }
   const qi = sh.cur != null ? sh.cur : (sh.cur = pickQ(sh)); save();
   const q = C.qs[qi];
-  const chips = Object.entries(C.skills).map(([k, l]) => `<span class="chip ${sh.k[k][0] >= PER_SKILL ? "ok" : ""}">${sh.k[k][0] >= PER_SKILL ? "✓" : "○"} ${E(l)} ${Math.min(sh.k[k][0], PER_SKILL)}/${PER_SKILL}</span>`).join("");
+  const chips = Object.entries(C.skills).map(([k, l]) => { const nd = needOf(sh, k); return `<span class="chip ${sh.k[k][0] >= nd ? "ok" : ""}">${sh.k[k][0] >= nd ? "✓" : "○"} ${E(l)} ${Math.min(sh.k[k][0], nd)}/${nd}</span>`; }).join("");
   app.innerHTML = `<div class="card">${head(2)}<h2>⏱️ Shift at ${E(C.desk)}</h2>
     <div class="hud"><div><div class="bar"><i style="width:${Math.min(100, sh.r / NEED * 100)}%"></i></div></div><b>✅ ${sh.r}/${NEED}</b>
       <div><div class="bar ty"><i style="width:${Math.min(100, sh.ty / NEED * 100)}%"></i></div></div><span class="muted" style="font-size:14px">😏 Tyler ${sh.ty}/${NEED}</span></div>
@@ -335,29 +357,66 @@ function paintShift(){
     ${sh.streak >= 2 ? `<div class="streak" style="margin-top:6px">🔥 ${sh.streak} in a row!</div>` : ""}
     <div class="ticker"><span>${NEWS.map(E).join("   ·   ")}</span></div></div>
     <div class="card" id="qc"></div><div id="qn" class="center"></div>`;
-  askQ($("#qc"), q, ok => {
-    sh.n++; sh.cur = null; const s = q.s;
-    if (ok) { sh.r++; sh.k[s][0]++; sh.streak++; sh.best = Math.max(sh.best, sh.streak); sh.seen.push(qi); }
-    else { sh.w++; sh.k[s][1]++; sh.streak = 0; sh.miss.push([qi, sh.n + 3]); }
+  askQ($("#qc"), q, (ok, picked) => {
+    sh.n++; sh.cur = null; const s = q.s; sh.mr = sh.mr || {}; sh.need = sh.need || {};
+    if (ok) { sh.r++; sh.k[s][0]++; sh.streak++; sh.best = Math.max(sh.best, sh.streak); sh.seen.push(qi); sh.mr[s] = 0; }
+    else { sh.w++; sh.k[s][1]++; sh.streak = 0; sh.miss.push([qi, sh.n + 3]); sh.mr[s] = (sh.mr[s] | 0) + 1;
+      if (!sh.need[s]) sh.need[s] = PER_SKILL + 1;   /* a missed skill needs one more right answer to be mastered */
+      sh.rtp = {s, qi, picked: picked == null ? null : String(picked)}; }
     /* Tyler keeps pace but never quite wins */
     if (Math.random() < .62 && sh.ty < NEED - 1) sh.ty++;
     save();
     const bars = app.querySelectorAll(".hud .bar i"), lab = app.querySelectorAll(".hud > b, .hud > span");
     if (bars[0]) bars[0].style.width = Math.min(100, sh.r / NEED * 100) + "%"; if (bars[1]) bars[1].style.width = Math.min(100, sh.ty / NEED * 100) + "%";
     if (lab[0]) lab[0].textContent = `✅ ${sh.r}/${NEED}`; if (lab[1]) lab[1].textContent = `😏 Tyler ${sh.ty}/${NEED}`;
-    const misses = sh.k[s][1], needTeach = !ok && misses >= 2 && (sh.rt[s] | 0) < misses - 1;
-    $("#qn").innerHTML = `<button class="btn ${needTeach ? "primary" : "go"}" id="nx">${needTeach ? "📖 Quick re-teach" : shiftDone(sh) ? "Finish the shift 🏁" : "Next case ➡️"}</button>`;
-    $("#nx").onclick = () => { if (needTeach) reteach(s, sh, paintShift); else paintShift(); };
-    if (!ok) { $("#nx").disabled = true; later(() => { const b = $("#nx"); if (b) b.disabled = false; }, 2500); }
+    if (!ok) { $("#qn").innerHTML = ""; return reteachPanel($("#qn"), shiftRT(sh), () => { delete sh.rtp; sh.prefer = s; save(); paintShift(); }); }
+    $("#qn").innerHTML = `<button class="btn go" id="nx">${shiftDone(sh) ? "Finish the shift 🏁" : "Next case ➡️"}</button>`;
+    $("#nx").onclick = paintShift;
   }, {tag:`Case ${sh.n + 1} · ${E(C.skills[q.s])}`, timer:Q_SECS});
 }
-function reteach(s, sh, back){
-  const k = sh.rt[s] | 0, wait = RETEACH_WAIT[Math.min(k, RETEACH_WAIT.length - 1)]; sh.rt[s] = k + 1; save();
-  const ov = document.createElement("div"); ov.className = "ov";
-  ov.innerHTML = `<div class="card">${boss("inspect", `<p><b>Hold on — let's re-teach "${E(C.skills[s])}".</b></p><p>${E(C.teach[s])}</p>`)}<div id="rtw"></div><p class="center"><button class="btn go" id="rtok" disabled>Got it — back to work</button></p></div>`;
-  document.body.appendChild(ov);
-  countdown(ov.querySelector("#rtw"), wait, "Read it twice. Back to work in", () => { const b = ov.querySelector("#rtok"); if (b) b.disabled = false; });
-  ov.querySelector("#rtok").onclick = () => { ov.remove(); back(); };
+/* settings for the re-teach after a shift miss: the wait grows with misses in a row on that skill */
+function shiftRT(sh){ const p = sh.rtp, s = p.s, run = (sh.mr && sh.mr[s]) | 0;
+  return {s, q:C.qs[p.qi], picked:p.picked, wait:RETEACH_WAIT[Math.min(Math.max(run, 1), 3) - 1],
+    warn: run >= 3 ? `That's ${run} misses in a row on this skill. Guessing makes the wait longer each time, so read the explanation before you try again.`
+        : run === 2 ? (hasNum(s) ? "Two misses in a row: your next question on this skill is a calculation you type in." : "Two misses in a row on this skill. Slow down and read every word.") : "",
+    cta:"Try a new question", extra: needOf(sh, s) > PER_SKILL ? `To master this skill you now need ${needOf(sh, s)} right answers on it.` : ""}; }
+function paintShiftReteach(){
+  const st = chs(C.id), sh = st.sh, p = sh.rtp;
+  app.innerHTML = `<div class="card">${head(2)}<h2>⏱️ Shift at ${E(C.desk)}</h2><p class="muted">Finish this re-teach to get back to your shift.</p></div><div id="qn"></div>`;
+  reteachPanel($("#qn"), shiftRT(sh), () => { delete sh.rtp; sh.prefer = p.s; save(); paintShift(); });
+}
+
+/* ------------------------------------------------------------ re-teach (the Money Moves model)
+   what you picked → the right answer and why → the idea, taught a second way with an example →
+   "teach it back": pick the TRUE sentence (the myth costs +10 s of reading) → a forced read → a NEW question */
+function reteachPanel(el, o){ const done = arguments[2];
+  const c = o.c || C, T = (c.rt && c.rt[o.s]) || {}, q = o.q;
+  let wait = Math.max(1, o.wait | 0), ok = false, order = shuffle(["key", "myth"]);
+  const right = !q ? "" : q.t === "mc" ? q.o[q.a] : q.t === "num" ? `${q.unit === "$" ? "$" : ""}${q.a}${q.unit && q.unit !== "$" ? " " + q.unit : ""}` : ({R:"Shifts right/outward", L:"Shifts left/inward", N:"No shift"})[q.a];
+  el.innerHTML = `<section class="rt" role="alert">
+    <div class="rthead"><span class="eyebrow" style="color:#b9420e">📖 Re-teach · ${E(c.skills[o.s])}</span><span class="muted" style="font-size:14px">Read it, teach it back, then try a NEW one.</span></div>
+    ${boss("inspect", `<p>${E(pick(["Okay. Let's pause. This one trips up a lot of new analysts.", "Pull up a chair. Quick refresher, then you're back on.", "Not quite. I'm going to explain it a different way."]))}</p>`)}
+    ${o.warn ? `<div class="rtwarn">${E(o.warn)}</div>` : ""}
+    ${q ? `<div class="rtbox">${o.picked ? `<p>❌ <b>You picked "${E(o.picked)}."</b></p>` : `<p>⏰ <b>Time ran out.</b></p>`}<p>✅ <b>The right answer: ${E(right)}.</b> ${E(q.why)}</p></div>` : ""}
+    <h3 style="margin:14px 0 6px">${E(T.title || c.skills[o.s])}</h3>
+    <p>${E(c.teach[o.s])}</p>${T.ex ? `<p class="rtex">💡 ${E(T.ex)}</p>` : ""}
+    ${T.key ? `<div class="rttb"><div class="eyebrow" style="color:#b9420e">Teach it back: which sentence is TRUE?</div><div class="tbopts"></div><div class="tbfb"></div></div>` : ""}
+    ${o.extra ? `<p class="muted">${E(o.extra)}</p>` : ""}
+    <div class="rtgo"><span class="muted rtwhy">${T.key ? "Pick the true sentence to unlock the next one." : ""}</span><div class="rtw"></div><button class="btn primary" id="rtok" disabled>${E(o.cta || "Try a new question")} ➡️</button></div></section>`;
+  const btn = el.querySelector("#rtok"), why = el.querySelector(".rtwhy"), tw = el.querySelector(".rtw");
+  let timer = null;
+  const unlock = () => { btn.disabled = !(wait <= 0 && (ok || !T.key)); };
+  const draw = () => { tw.innerHTML = wait > 0 ? `<span class="lock">⏳ Keep reading… ${wait}s</span>` : ""; unlock(); };
+  const run = () => { if (timer) clearInterval(timer); draw(); timer = every(() => { wait--; draw(); if (wait <= 0) clearInterval(timer); }, 1000 * FAST); };
+  const paintTB = () => { const box = el.querySelector(".tbopts"); if (!box) return;
+    box.innerHTML = order.map(k => `<button class="opt tb" data-k="${k}" ${ok ? "disabled" : ""}>${E(k === "key" ? T.key : T.myth)}</button>`).join("");
+    box.querySelectorAll(".tb").forEach(b => b.onclick = () => { const k = b.dataset.k, fb = el.querySelector(".tbfb");
+      if (k === "key") { ok = true; b.classList.add("right"); box.querySelectorAll(".tb").forEach(x => x.disabled = true); fb.innerHTML = `<p class="good">✅ Exactly. That's the key idea.</p>`; if (why) why.textContent = ""; beep(true); unlock(); }
+      else { b.classList.add("wrong", "shake"); beep(false); fb.innerHTML = `<p class="bad">That's the trap! +10 seconds of reading. Re-read the explanation, then pick the true sentence. (The order may have changed.)</p>`;
+        o.myths = (o.myths | 0) + 1; wait += 10; run(); later(() => { order = shuffle(order); paintTB(); }, 900); } }); };
+  paintTB(); run();
+  btn.onclick = () => { if (timer) clearInterval(timer); done && done(); };
+  el.scrollIntoView({behavior:"smooth", block:"start"});
 }
 
 /* ------------------------------------------------------------ review: exit ticket on the weakest skills */
@@ -371,6 +430,10 @@ function paintReview(){
     return `<div class="skillrow"><span>${E(l)}</span><div class="bar"><i style="width:${p}%;${p < 70 ? "background:linear-gradient(90deg,#f7c76b,#f08c2e)" : ""}"></i></div><b>${p}%</b></div>`; }).join("");
   if (rv.i >= rv.sk.length) return finishDesk(acc);
   const s = rv.sk[rv.i];
+  const rvRT = () => { st.rvt = (st.rvt | 0); return {s, q:C.qs[rv.rtp.qi], picked:rv.rtp.picked, wait:RETEACH_WAIT[Math.min(Math.max(st.rvt, 1), 3) - 1], cta:"Try a new exit-ticket question",
+    warn: st.rvt >= 3 ? "Several misses in a row. Read the explanation slowly before you try again." : ""}; };
+  if (rv.rtp) { app.innerHTML = `<div class="card">${head(3)}<h2>🗂️ Performance review</h2><p class="muted">Finish this re-teach, then you'll get a new exit-ticket question.</p></div><div id="qn"></div>`;
+    return reteachPanel($("#qn"), rvRT(), () => { delete rv.rtp; save(); paintReview(); }); }
   const pool = C.qs.map((q, i) => i).filter(i => C.qs[i].s === s && !rv.used.includes(i));
   const missed = (sh.miss || []).map(m => m[0]);
   const qi = rv.cur != null ? rv.cur : (rv.cur = (shuffle(pool).sort((a, b) => (missed.includes(b) ? 1 : 0) - (missed.includes(a) ? 1 : 0))[0] ?? C.qs.findIndex(q => q.s === s))); save();
@@ -378,21 +441,14 @@ function paintReview(){
     ${boss(acc >= 75 ? "star" : "inspect", `<p>You finished the shift with <b>${acc}% accuracy</b>${sh.best >= 4 ? ` and a best streak of <b>${sh.best}</b>` : ""}. ${acc >= 90 ? "Outstanding work." : acc >= 75 ? "Solid work." : "You stuck with it, and that counts."}</p><p>Before I sign your promotion, answer one exit-ticket question on each of your three weakest skills. Get each one right.</p>`)}
     <div style="margin-top:10px">${rows}</div></div>
     <div class="card" id="qc"></div><div id="qn" class="center"></div>`;
-  askQ($("#qc"), C.qs[qi], ok => {
+  askQ($("#qc"), C.qs[qi], (ok, picked) => {
     rv.used.push(qi); rv.cur = null;
-    if (ok) rv.i++;
+    if (ok) { rv.i++; st.rvt = 0; } else { st.rvt = (st.rvt | 0) + 1; rv.rtp = {qi, picked: picked == null ? null : String(picked)}; }
     save();
-    $("#qn").innerHTML = `<button class="btn ${ok ? "go" : "primary"}" id="nx">${ok ? (rv.i >= rv.sk.length ? "Get my promotion 🏅" : "Next exit-ticket question ➡️") : "📖 Re-teach, then a new question"}</button>`;
-    $("#nx").onclick = () => { if (ok) paintReview(); else reteachSimple(s, paintReview); };
+    if (!ok) { $("#qn").innerHTML = ""; return reteachPanel($("#qn"), rvRT(), () => { delete rv.rtp; save(); paintReview(); }); }
+    $("#qn").innerHTML = `<button class="btn go" id="nx">${rv.i >= rv.sk.length ? "Get my promotion 🏅" : "Next exit-ticket question ➡️"}</button>`;
+    $("#nx").onclick = () => paintReview();
   }, {tag:`Exit ticket ${rv.i + 1} of ${rv.sk.length} · ${E(C.skills[s])}`});
-}
-function reteachSimple(s, back){
-  const st = chs(C.id); st.rvt = (st.rvt | 0) + 1; const wait = RETEACH_WAIT[Math.min(st.rvt - 1, RETEACH_WAIT.length - 1)]; save();
-  const ov = document.createElement("div"); ov.className = "ov";
-  ov.innerHTML = `<div class="card">${boss("inspect", `<p><b>Let's lock in "${E(C.skills[s])}".</b></p><p>${E(C.teach[s])}</p>`)}<div id="rtw"></div><p class="center"><button class="btn go" id="rtok" disabled>I'm ready</button></p></div>`;
-  document.body.appendChild(ov);
-  countdown(ov.querySelector("#rtw"), wait, "New question in", () => { const b = ov.querySelector("#rtok"); if (b) b.disabled = false; });
-  ov.querySelector("#rtok").onclick = () => { ov.remove(); back(); };
 }
 function finishDesk(acc){
   const st = chs(C.id), b = st.best, stars = acc >= 90 ? 3 : acc >= 75 ? 2 : 1;
@@ -507,9 +563,14 @@ function paintStudy(sc){
   window.scrollTo(0, 0); const F = S.fin, list = (F.study || []).map(k => { const [cid, s] = k.split(":"); const c = CH.find(x => x.id === cid); return c ? {c, s} : null; }).filter(Boolean);
   app.innerHTML = `<div class="card"><div class="eyebrow">🎓 ${E(FINAL.desk)}</div><h2>${sc != null ? `You scored ${sc}/${FINAL.total}` : "Study session"}</h2>
     ${boss("inspect", `<p>You need <b>${FINAL.need}</b> to become Chief Economist. Not there yet — so let's teach the ideas you missed. Read each one, then retake the exam with new questions.</p>`)}</div>
-    ${list.map(({c, s}) => `<div class="card"><div class="eyebrow">${c.e} Section ${c.n}</div><h3>${E(c.skills[s])}</h3><p>${E(c.teach[s])}</p></div>`).join("")}
-    <div class="card center"><div id="sw"></div><button class="btn go" id="re" disabled>📝 Retake the exam</button> <button class="btn" onclick="PP.home()">Back to the ladder</button></div>`;
-  countdown($("#sw"), Math.min(40, 8 + list.length * 5), "Study time. Retake opens in", () => { const b = $("#re"); if (b) b.disabled = false; });
+    ${list.map(({c, s}, n) => { const T = (c.rt && c.rt[s]) || {}; return `<div class="card stud" data-n="${n}"><div class="eyebrow">${c.e} Section ${c.n} · ${E(c.skills[s])}</div><h3>${E(T.title || c.skills[s])}</h3><p>${E(c.teach[s])}</p>${T.ex ? `<p class="rtex">💡 ${E(T.ex)}</p>` : ""}
+      ${T.key ? `<div class="rttb"><div class="eyebrow" style="color:#b9420e">Teach it back: which sentence is TRUE?</div><div class="tbopts">${shuffle(["key", "myth"]).map(k => `<button class="opt tb" data-k="${k}">${E(k === "key" ? T.key : T.myth)}</button>`).join("")}</div><div class="tbfb"></div></div>` : ""}</div>`; }).join("")}
+    <div class="card center"><p class="muted" id="sleft"></p><div id="sw"></div><button class="btn go" id="re" disabled>📝 Retake the exam</button> <button class="btn" onclick="PP.home()">Back to the ladder</button></div>`;
+  let timeUp = false; const need = new Set([...app.querySelectorAll(".stud")].filter(d => d.querySelector(".tb")).map(d => d.dataset.n));
+  const gate = () => { const b = $("#re"), l = $("#sleft"); if (l) l.textContent = need.size ? `Teach back ${need.size} more idea${need.size > 1 ? "s" : ""} to unlock your retake.` : "";
+    if (b) b.disabled = !(timeUp && !need.size); };
+  wireStudy(need, gate);
+  gate(); countdown($("#sw"), Math.min(40, 8 + list.length * 5), "Study time. Retake opens in", () => { timeUp = true; gate(); });
   $("#re").onclick = () => { F.st = "exam"; F.cur = {i:0, r:0, order:buildExam(), miss:[]}; F.tries = (F.tries | 0) + 1; save(); paintExam(); };
 }
 function paintFinalCert(fresh){
@@ -569,7 +630,115 @@ function redo(id){
   S.ch[id] = {st:"train", pg:0, tr:[], best:{acc:old.acc, stars:old.stars, code:old.code, at:old.at}};
   save(); openCh(id);
 }
-window.PP = {home:goHome, open:openCh, notes, redo, cert:paintSectionCert, get state(){ return S; }, graph, _reset(){ S = blank(); save(); goHome(); }};
+/* ------------------------------------------------------------ Review Center (the Money Moves "Exam Center")
+   Study cards, a 10-question mixed review quiz from the sections you've finished, and a "weak spots" quiz
+   built from the skills you've missed most. Misses are re-taught and taught back before a new set. */
+const RV_N = 10, RV_PASS = 7, RV_PAY = {coins:2, xp:75, town:10};
+const doneCh = () => CH.filter(c => isDone(c.id) || (S.ch[c.id] && S.ch[c.id].best));
+/* right/wrong per skill: shifts + every review quiz */
+function skillStats(){ const out = {};
+  CH.forEach(c => { const sh = S.ch[c.id] && S.ch[c.id].sh; Object.keys(c.skills).forEach(k => {
+    const a = sh && sh.k && sh.k[k] ? sh.k[k] : [0, 0], b = (S.rvs || {})[c.id + ":" + k] || [0, 0]; out[c.id + ":" + k] = [a[0] + b[0], a[1] + b[1]]; }); });
+  return out; }
+function weakSkills(){ const st = skillStats(), ids = doneCh().map(c => c.id);
+  return Object.entries(st).filter(([k, [r, w]]) => ids.includes(k.split(":")[0]) && w > 0)
+    .map(([k, [r, w]]) => ({k, c:CH.find(c => c.id === k.split(":")[0]), s:k.split(":")[1], acc:Math.round(r / (r + w) * 100), w}))
+    .sort((a, b) => a.acc - b.acc || b.w - a.w); }
+function buildReview(mode){
+  const secs = doneCh(); let pairs = [];   /* [chapterId, skill] slots, one per question */
+  if (mode === "weak") { const wk = weakSkills().slice(0, 5); if (!wk.length) return buildReview("mix");
+    for (let n = 0; n < RV_N; n++) { const w = wk[n % wk.length]; pairs.push([w.c.id, w.s]); } }
+  else { const one = mode && mode !== "mix" ? secs.filter(c => c.id === mode) : secs;
+    const sk = shuffle(one.flatMap(c => Object.keys(c.skills).map(s => [c.id, s])));
+    for (let n = 0; n < RV_N; n++) pairs.push(sk[n % sk.length]); }
+  const out = []; pairs.forEach(([cid, s]) => { const c = CH.find(x => x.id === cid);
+    let pool = c.qs.map((q, i) => i).filter(i => c.qs[i].s === s && !out.includes(cid + "." + i));
+    if (!pool.length) pool = c.qs.map((q, i) => i).filter(i => !out.includes(cid + "." + i));
+    if (pool.length) out.push(cid + "." + pool[rnd(pool.length)]); });
+  return shuffle(out); }
+function review(){
+  stopTimers(); window.scrollTo(0, 0); C = null;
+  const R = S.rq; if (R && R.st === "quiz") return paintRQ();
+  if (R && R.st === "study") return paintRStudy();
+  const secs = doneCh(), wk = weakSkills(), H = S.rvh || {n:0, best:0, last:null};
+  if (!secs.length) { app.innerHTML = `<div class="card"><div class="eyebrow">🧠 Review Center</div><h2>Locked for now</h2>
+    ${boss("order", `<p>Finish <b>Section 1</b> first. Then come back here to review: study cards, practice quizzes, and your weak spots.</p>`)}
+    <p><button class="btn primary" onclick="PP.home()">Back to the ladder</button></p></div>`; return; }
+  const lvl = secs.length, paid = !!S.paid["rv" + lvl];
+  app.innerHTML = `<div class="card"><div class="eyebrow">🧠 Study and prove it</div><h2>Review Center</h2>
+    ${boss("order", `<p>Reviewing is how it sticks. Take a 10-question quiz from the sections you've finished, drill your weak spots, or flip through the study cards.</p>
+      <p>Score <b>${RV_PASS}/${RV_N}</b> or better to pass. ${paid ? "You've earned the bonus for this level. You can keep practicing as much as you like." : `Your first pass with ${lvl} section${lvl > 1 ? "s" : ""} done pays <b>+${RV_PAY.xp} XP and ${RV_PAY.coins} coins</b>.`}</p>`)}
+    ${H.n ? `<p class="muted">Quizzes taken: <b>${H.n}</b> · best <b>${H.best}/${RV_N}</b> · last <b>${H.last}/${RV_N}</b></p>` : ""}</div>
+    <div class="rvgrid">
+      <div class="card"><h3>📝 Mixed review quiz</h3><p>${RV_N} questions from ${secs.length > 1 ? `all ${secs.length} sections you've finished` : "Section 1"}. No timer.</p>
+        <p><button class="btn go" onclick="PP.rq('mix')">Start the mixed quiz</button></p>
+        ${secs.length > 1 ? `<p class="muted" style="font-size:14px">Or quiz just one section: ${secs.map(c => `<button class="btn mini" onclick="PP.rq('${c.id}')">${c.e} ${c.n}</button>`).join(" ")}</p>` : ""}</div>
+      <div class="card"><h3>🎯 Weak spots</h3>${wk.length ? `<p>The skills you've missed most:</p>${wk.slice(0, 5).map(w => `<div class="skillrow"><span>${w.c.e} ${E(w.c.skills[w.s])}</span><div class="bar"><i style="width:${w.acc}%;${w.acc < 70 ? "background:linear-gradient(90deg,#f7c76b,#f08c2e)" : ""}"></i></div><b>${w.acc}%</b></div>`).join("")}
+        <p><button class="btn primary" onclick="PP.rq('weak')">Practice my weak spots</button></p>` : `<p class="muted">No misses on record yet. Take a review quiz and anything you miss will show up here.</p>`}</div>
+      <div class="card"><h3>🗂️ Study cards</h3><p>Every idea from a section, explained with an example, with a quick check.</p>
+        <p>${secs.map(c => `<button class="btn mini" onclick="PP.cards('${c.id}')">${c.e} Section ${c.n}</button>`).join(" ")}</p>
+        <p class="muted" style="font-size:14px">Full lesson notes: ${secs.map(c => `<a href="#" onclick="PP.notes('${c.id}');return false">Section ${c.n}</a>`).join(" · ")}</p></div>
+    </div><p class="center"><button class="btn" onclick="PP.home()">Back to the ladder</button></p>`;
+}
+function startRQ(mode){ S.rq = {st:"quiz", mode, order:buildReview(mode), i:0, ans:[]}; save(); paintRQ(); }
+function paintRQ(){
+  window.scrollTo(0, 0); const R = S.rq; if (!R) return review();
+  if (R.i >= R.order.length) return gradeRQ();
+  const {c, q} = qById(R.order[R.i]), right = R.ans.filter(a => a.ok).length;
+  const label = R.mode === "weak" ? "Weak-spot quiz" : R.mode === "mix" ? "Mixed review quiz" : `Section ${CH.find(x => x.id === R.mode).n} quiz`;
+  app.innerHTML = `<div class="card"><div class="eyebrow">🧠 Review Center · ${label}</div><h2>Question ${R.i + 1} of ${R.order.length}</h2>
+    <div class="hud"><div class="bar"><i style="width:${R.i / R.order.length * 100}%"></i></div><b>✅ ${right}</b></div></div>
+    <div class="card" id="qc"></div><div id="qn" class="center"></div>`;
+  askQ($("#qc"), q, (ok, picked) => { const k = c.id + ":" + q.s; S.rvs = S.rvs || {}; const t = S.rvs[k] = S.rvs[k] || [0, 0]; t[ok ? 0 : 1]++;
+    R.ans.push({id:R.order[R.i], ok, picked: picked == null ? null : String(picked)}); R.i++; save();
+    $("#qn").innerHTML = `<button class="btn go" id="nx">${R.i >= R.order.length ? "See my score 📊" : "Next question ➡️"}</button>`;
+    $("#nx").onclick = paintRQ; if (!ok) { $("#nx").disabled = true; later(() => { const b = $("#nx"); if (b) b.disabled = false; }, 3000); }
+  }, {tag:`${c.e} Section ${c.n}: ${E(c.skills[q.s])}`});
+}
+function gradeRQ(){
+  const R = S.rq, sc = R.ans.filter(a => a.ok).length, H = S.rvh = S.rvh || {n:0, best:0, last:null};
+  H.n++; H.last = sc; H.best = Math.max(H.best | 0, sc); H.at = Date.now();
+  R.score = sc; R.fresh = sc >= RV_PASS ? reward("rv" + doneCh().length, RV_PAY, `Review quiz (${doneCh().length} section${doneCh().length > 1 ? "s" : ""})`) : false;
+  if (sc >= RV_PASS) confetti();
+  R.st = "study"; save(); paintRStudy();
+}
+function paintRStudy(){
+  window.scrollTo(0, 0); const R = S.rq, sc = R.score, miss = R.ans.filter(a => !a.ok);
+  const right = q => q.t === "mc" ? q.o[q.a] : q.t === "num" ? `${q.unit === "$" ? "$" : ""}${q.a}${q.unit && q.unit !== "$" ? " " + q.unit : ""}` : ({R:"Shifts right/outward", L:"Shifts left/inward", N:"No shift"})[q.a];
+  const skills = []; miss.forEach(a => { const {c, q} = qById(a.id); if (!skills.some(x => x.c === c && x.s === q.s)) skills.push({c, s:q.s}); });
+  app.innerHTML = `<div class="card center"><div class="eyebrow">🧠 Review Center</div><h2>${sc}/${R.ans.length} ${sc >= RV_PASS ? "· Passed! ✅" : "· Not yet"}</h2>
+    ${boss(sc >= RV_PASS ? "star" : "inspect", `<p>${sc === R.ans.length ? "Perfect. Nothing to fix." : sc >= RV_PASS ? "Nice work. Let's still fix the ones you missed so they don't come back to bite you." : `You need ${RV_PASS} to pass. Go through what you missed below, then take a new set.`}</p>
+      ${R.fresh ? `<p>🎁 <b>+${RV_PAY.xp} XP and ${RV_PAY.coins} coins</b> in Smith's Classroom, plus <b>💵${RV_PAY.town} Smithbucks</b>.</p>` : ""}`)}</div>
+    ${miss.length ? `<div class="card"><h3>❌ What you missed</h3>${miss.map(a => { const {c, q} = qById(a.id); return `<div class="rtbox"><div class="eyebrow">${c.e} ${E(c.skills[q.s])}</div><p><b>${E(q.q)}</b></p>
+      <p>${a.picked ? `You picked "${E(a.picked)}."` : "Time ran out."} ✅ <b>${E(right(q))}.</b> ${E(q.why)}</p></div>`; }).join("")}</div>` : ""}
+    ${skills.map(({c, s}, n) => { const T = (c.rt && c.rt[s]) || {}; return `<div class="card stud" data-n="${n}"><div class="eyebrow">📖 Re-teach · ${c.e} ${E(c.skills[s])}</div><h3>${E(T.title || c.skills[s])}</h3><p>${E(c.teach[s])}</p>${T.ex ? `<p class="rtex">💡 ${E(T.ex)}</p>` : ""}
+      ${T.key ? `<div class="rttb"><div class="eyebrow" style="color:#b9420e">Teach it back: which sentence is TRUE?</div><div class="tbopts">${shuffle(["key", "myth"]).map(k => `<button class="opt tb" data-k="${k}">${E(k === "key" ? T.key : T.myth)}</button>`).join("")}</div><div class="tbfb"></div></div>` : ""}</div>`; }).join("")}
+    <div class="card center"><p class="muted" id="sleft"></p><div id="sw"></div>
+      <button class="btn go" id="re" ${skills.length ? "disabled" : ""}>🔁 Study &amp; retake (new ${RV_N}-question set)</button> <button class="btn" id="rc">Back to the Review Center</button></div>`;
+  let timeUp = !skills.length; const need = new Set([...app.querySelectorAll(".stud")].filter(d => d.querySelector(".tb")).map(d => d.dataset.n));
+  const gate = () => { const b = $("#re"), l = $("#sleft"); if (l) l.textContent = need.size ? `Teach back ${need.size} more idea${need.size > 1 ? "s" : ""} to unlock a new set.` : ""; if (b) b.disabled = !(timeUp && !need.size); };
+  wireStudy(need, gate); gate();
+  if (skills.length) countdown($("#sw"), Math.min(30, 6 + skills.length * 4), "Study time. A new set opens in", () => { timeUp = true; gate(); });
+  $("#re").onclick = () => startRQ(R.mode);
+  $("#rc").onclick = () => { S.rq = null; save(); review(); };
+}
+/* teach-back buttons on study cards: the right sentence checks the card off */
+function wireStudy(need, gate){
+  app.querySelectorAll(".stud").forEach(d => d.querySelectorAll(".tb").forEach(b => b.onclick = () => { const fb = d.querySelector(".tbfb");
+    if (b.dataset.k === "key") { b.classList.add("right"); d.querySelectorAll(".tb").forEach(x => x.disabled = true); fb.innerHTML = `<p class="good">✅ Exactly.</p>`; need && need.delete(d.dataset.n); beep(true); }
+    else { b.classList.add("wrong", "shake"); b.disabled = true; fb.innerHTML = `<p class="bad">That's the trap. Re-read the card and pick the other sentence.</p>`; beep(false); }
+    gate && gate(); })); }
+function cards(id){
+  stopTimers(); window.scrollTo(0, 0); const c = CH.find(x => x.id === id); if (!c) return review();
+  app.innerHTML = `<div class="card"><div class="eyebrow">🗂️ Study cards · ${c.e} Section ${c.n}</div><h2>${E(c.job)}: ${E(c.topic)}</h2><p class="muted">Read each card, then pick the true sentence.</p><p class="muted" id="sleft"></p></div>
+    ${Object.keys(c.skills).map((s, n) => { const T = (c.rt && c.rt[s]) || {}; return `<div class="card stud" data-n="${n}"><div class="eyebrow">${E(c.skills[s])}</div><h3>${E(T.title || c.skills[s])}</h3><p>${E(c.teach[s])}</p>${T.ex ? `<p class="rtex">💡 ${E(T.ex)}</p>` : ""}
+      ${T.key ? `<div class="rttb"><div class="eyebrow" style="color:#b9420e">Which sentence is TRUE?</div><div class="tbopts">${shuffle(["key", "myth"]).map(k => `<button class="opt tb" data-k="${k}">${E(k === "key" ? T.key : T.myth)}</button>`).join("")}</div><div class="tbfb"></div></div>` : ""}</div>`; }).join("")}
+    <div class="card center"><button class="btn go" onclick="PP.rq('${c.id}')">📝 Quiz me on Section ${c.n}</button> <button class="btn" onclick="PP.review()">Back to the Review Center</button></div>`;
+  const need = new Set(Object.keys(c.skills).map((s, n) => String(n)));
+  const gate = () => { const l = $("#sleft"); if (l) l.textContent = need.size ? `${need.size} card${need.size > 1 ? "s" : ""} left to check.` : "✅ All cards checked. Now quiz yourself!"; };
+  wireStudy(need, gate); gate();
+}
+window.PP = {home:goHome, open:openCh, notes, redo, cert:paintSectionCert, review, rq:startRQ, cards, get state(){ return S; }, graph, _reset(){ S = blank(); save(); goHome(); }};
 try { sendCerts(); save(); } catch(e){}   /* sections finished earlier get their certificates too */
 if (!S.name) {
   app.innerHTML = `<div class="card">${boss("order", `<p><b>Welcome to the Smithtopia Policy Office.</b> What name should go on your promotions?</p>`)}<div class="num"><input id="nm" type="text" maxlength="40" placeholder="First and last name"><button class="btn primary" id="nmok">Start</button></div></div>`;
@@ -577,7 +746,7 @@ if (!S.name) {
   $("#nmok").onclick = go; $("#nm").onkeydown = e => { if (e.key === "Enter") go(); };
 } else {
   const want = qs.get("open"); save();
-  if (want && (CH.some(c => c.id === want) || want === "final")) openCh(want); else goHome();
+  if (want === "review") review(); else if (want && (CH.some(c => c.id === want) || want === "final")) openCh(want); else goHome();
 }
 })();
 </script>

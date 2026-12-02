@@ -1,0 +1,1810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Florida Economics Honors: 1-Year Budget Research &amp; Canvas Dossier Generator</title>
+  <!-- Tailwind and Chart.js are hosted locally (the school network blocks outside CDNs). -->
+  <link rel="stylesheet" href="vendor/dossier.css">
+  <script src="vendor/chart.umd.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .step-active {
+      border-color: #2563eb;
+      background-color: #eff6ff;
+      color: #1e40af;
+    }
+    .step-done {
+      border-color: #10b981;
+      background-color: #ecfdf5;
+      color: #065f46;
+    }
+    /* Clean Print Formatting for Canvas Submission */
+    @media print {
+      body {
+        background-color: white !important;
+        color: black !important;
+        font-size: 11pt;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .page-break {
+        page-break-before: always;
+      }
+      .card-box {
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+      }
+      a {
+        text-decoration: underline;
+        color: black !important;
+      }
+    }
+    @media screen {
+      .print-only {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP APP NAV & HEADER -->
+  <header class="bg-slate-900 text-white sticky top-0 z-50 shadow-md no-print border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-amber-500 flex items-center justify-center font-black text-xl text-white shadow-inner">
+          FL
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-brand-500/20 text-brand-300 border border-brand-400/30">
+              Florida Standards SS.912.FL &amp; SS.912.E
+            </span>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30">
+              Honors Rigor
+            </span>
+          </div>
+          <h1 class="text-lg font-bold tracking-tight text-slate-100">
+            Economics Honors: 1-Year Budget Research Dossier &amp; Calculator
+          </h1>
+        </div>
+      </div>
+
+      <!-- Action Utilities -->
+      <div class="flex items-center gap-2.5">
+        <button id="btnPrepopulate" class="text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-lg border border-slate-700 transition flex items-center gap-1.5" title="Load an example Orlando Registered Nurse budget for demonstration">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          Load Example Budget
+        </button>
+        <button id="btnExportJson" class="text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-lg border border-slate-700 transition flex items-center gap-1.5" title="Save your work file to continue later">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          Save Progress
+        </button>
+        <label for="fileImportJson" class="text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-lg border border-slate-700 transition cursor-pointer flex items-center gap-1.5" title="Load previously saved progress">
+          <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          Load File
+          <input type="file" id="fileImportJson" accept=".json" class="hidden">
+        </label>
+        <button id="btnQuickPrint" class="text-xs font-semibold bg-brand-600 hover:bg-brand-500 text-white px-3.5 py-2 rounded-lg shadow transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          Export Canvas PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- STUDENT METADATA BAR -->
+    <div class="bg-slate-950/80 border-t border-slate-800/80 px-4 sm:px-6 lg:px-8 py-2">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs text-slate-300">
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-1.5">
+            <span class="text-slate-400">Student:</span>
+            <input type="text" id="metaStudentName" placeholder="First &amp; Last Name" class="bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-white focus:outline-none focus:border-brand-500 text-xs w-36">
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-slate-400">Instructor:</span>
+            <input type="text" id="metaTeacherName" placeholder="Teacher Name" class="bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-white focus:outline-none focus:border-brand-500 text-xs w-28">
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-slate-400">Period:</span>
+            <input type="text" id="metaPeriod" placeholder="Period" class="bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-white focus:outline-none focus:border-brand-500 text-xs w-16">
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-slate-400">County/District:</span>
+            <input type="text" id="metaDistrict" placeholder="e.g. Orange, Hillsborough, Miami-Dade" class="bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-white focus:outline-none focus:border-brand-500 text-xs w-44">
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="saveStatus" class="inline-flex items-center gap-1 text-emerald-400 text-xs">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Auto-saved locally
+          </span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- LIVE SUMMARY BANNER / TICKER (PERSISTENT METRICS) -->
+  <aside class="bg-white border-b border-slate-200 py-3 px-4 sm:px-6 lg:px-8 shadow-sm no-print">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+      <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3 flex-1">
+        <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+          <div class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Gross Annual Salary</div>
+          <div id="kpiGrossAnnual" class="text-sm font-bold text-slate-900">$55,000</div>
+        </div>
+        <div class="p-2 rounded-lg bg-blue-50 border border-blue-200">
+          <div class="text-[10px] font-semibold text-blue-600 uppercase tracking-wider">Net Monthly Pay</div>
+          <div id="kpiNetMonthly" class="text-sm font-bold text-blue-800">$3,720</div>
+        </div>
+        <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+          <div class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Monthly Expenses</div>
+          <div id="kpiTotalExpenses" class="text-sm font-bold text-slate-900">$3,250</div>
+        </div>
+        <div class="p-2 rounded-lg" id="kpiSurplusBox">
+          <div class="text-[10px] font-semibold uppercase tracking-wider" id="kpiSurplusLabel">Monthly Net Cash Flow</div>
+          <div id="kpiMonthlySurplus" class="text-sm font-bold">+$470</div>
+        </div>
+        <div class="p-2 rounded-lg bg-amber-50 border border-amber-200">
+          <div class="text-[10px] font-semibold text-amber-700 uppercase tracking-wider">50/30/20 Ratio</div>
+          <div id="kpi503020" class="text-xs font-bold text-amber-900">54% / 28% / 18%</div>
+        </div>
+        <div class="p-2 rounded-lg bg-purple-50 border border-purple-200">
+          <div class="text-[10px] font-semibold text-purple-700 uppercase tracking-wider">DTI Ratio</div>
+          <div id="kpiDti" class="text-sm font-bold text-purple-900">18.5% (Healthy)</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN APP CONTAINER -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- STEP PROGRESS TABS -->
+    <nav class="mb-6 no-print overflow-x-auto pb-2" aria-label="Research Stages">
+      <div class="flex items-center space-x-2 min-w-max border-b border-slate-200 pb-3">
+        <button data-step="1" class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold border flex items-center gap-2 step-active">
+          <span class="w-5 h-5 rounded-full bg-brand-600 text-white flex items-center justify-center text-[10px]">1</span>
+          1. Career &amp; Taxes
+        </button>
+        <button data-step="2" class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-slate-300 text-slate-700 flex items-center justify-center text-[10px]">2</span>
+          2. Housing &amp; Utilities
+        </button>
+        <button data-step="3" class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-slate-300 text-slate-700 flex items-center justify-center text-[10px]">3</span>
+          3. Auto &amp; FL Insurance
+        </button>
+        <button data-step="4" class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-slate-300 text-slate-700 flex items-center justify-center text-[10px]">4</span>
+          4. Food &amp; Living Costs
+        </button>
+        <button data-step="5" class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-slate-300 text-slate-700 flex items-center justify-center text-[10px]">5</span>
+          5. Savings &amp; Stress Test
+        </button>
+        <button data-step="6" class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 flex items-center gap-2 bg-gradient-to-r from-emerald-50 to-teal-50">
+          <span class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px]">6</span>
+          6. Final Dossier &amp; Canvas Export
+        </button>
+      </div>
+    </nav>
+
+    <!-- CONTENT SECTIONS -->
+
+    <!-- ==================== STAGE 1: CAREER, SALARY & TAXES ==================== -->
+    <section id="stage-1" class="stage-container space-y-6">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 card-box">
+        <div class="flex flex-wrap items-start justify-between gap-4 mb-4 pb-4 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-blue-100 text-blue-800">Standard SS.912.FL.2.1 &amp; SS.912.FL.2.6</span>
+              <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800">Earning Income &amp; Taxes</span>
+            </div>
+            <h2 class="text-xl font-bold text-slate-900 mt-1">Stage 1: Career Selection, Gross Income &amp; Florida Tax Calculations</h2>
+            <p class="text-sm text-slate-600 mt-1">
+              Research real wage data for your target career in Florida. High school Economics Honors students must calculate gross wages, estimate mandatory federal deductions (Federal Income Tax, FICA Social Security and Medicare), and analyze the economic effect of Florida's 0% state income tax policy.
+            </p>
+          </div>
+          <!-- Research Links Hub -->
+          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs space-y-1.5 max-w-sm">
+            <div class="font-bold text-slate-700 flex items-center gap-1">
+              <svg class="w-3.5 h-3.5 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+              Mandatory Research Portals:
+            </div>
+            <ul class="space-y-1 text-brand-600">
+              <li>• <a href="https://www.bls.gov/ooh/" target="_blank" rel="noopener noreferrer" class="hover:underline font-medium">BLS Occupational Outlook Handbook (ooh)</a></li>
+              <li>• <a href="https://floridajobs.org/" target="_blank" rel="noopener noreferrer" class="hover:underline font-medium">FloridaCommerce Labor Market Statistics</a></li>
+              <li>• <a href="https://www.onetonline.org/" target="_blank" rel="noopener noreferrer" class="hover:underline font-medium">O*NET OnLine Career Database</a></li>
+              <li>• <a href="https://smartasset.com/taxes/florida-paycheck-calculator" target="_blank" rel="noopener noreferrer" class="hover:underline font-medium">SmartAsset Florida Paycheck Calculator</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Calculator Form: Career & Income -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Target Profession / Job Title</label>
+            <input type="text" id="inputCareerTitle" placeholder="e.g. Registered Nurse, Mechanical Engineer" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Florida Location / Metro Area</label>
+            <select id="inputFloridaCity" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              <option value="Orlando-Kissimmee-Sanford">Orlando-Kissimmee-Sanford</option>
+              <option value="Tampa-St. Petersburg-Clearwater">Tampa-St. Petersburg-Clearwater</option>
+              <option value="Miami-Fort Lauderdale-Pompano">Miami-Fort Lauderdale-Pompano</option>
+              <option value="Jacksonville">Jacksonville</option>
+              <option value="Tallahassee">Tallahassee</option>
+              <option value="Pensacola-Ferry Pass">Pensacola-Ferry Pass</option>
+              <option value="Gainesville">Gainesville</option>
+              <option value="Cape Coral-Fort Myers">Cape Coral-Fort Myers</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Entry-Level Annual Gross Salary ($)</label>
+            <input type="number" id="inputGrossSalary" value="55000" min="15000" step="500" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          </div>
+        </div>
+
+        <!-- Live Breakdown: Gross to Net Pay Calculation -->
+        <div class="bg-gradient-to-br from-slate-50 to-blue-50/40 rounded-xl p-4 border border-slate-200 mb-6">
+          <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider mb-3 flex items-center justify-between">
+            <span>Automated Withholding &amp; Tax Calculations (Single Filer / Standard Deduction)</span>
+            <span class="text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded text-[10px] font-semibold">Florida Personal Income Tax: 0.00%</span>
+          </h3>
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 text-center">
+            <div class="bg-white p-2.5 rounded-lg border border-slate-200">
+              <div class="text-[10px] text-slate-500 font-medium">Monthly Gross</div>
+              <div id="dispGrossMonthly" class="text-sm font-bold text-slate-900">$4,583.33</div>
+            </div>
+            <div class="bg-white p-2.5 rounded-lg border border-slate-200">
+              <div class="text-[10px] text-slate-500 font-medium">Federal Income Tax</div>
+              <div id="dispFedTax" class="text-sm font-bold text-rose-600">-$412.50</div>
+              <div class="text-[9px] text-slate-400">~9.0% effective</div>
+            </div>
+            <div class="bg-white p-2.5 rounded-lg border border-slate-200">
+              <div class="text-[10px] text-slate-500 font-medium">FICA Social Security</div>
+              <div id="dispSocialSecurity" class="text-sm font-bold text-rose-600">-$284.17</div>
+              <div class="text-[9px] text-slate-400">6.20% flat</div>
+            </div>
+            <div class="bg-white p-2.5 rounded-lg border border-slate-200">
+              <div class="text-[10px] text-slate-500 font-medium">FICA Medicare</div>
+              <div id="dispMedicare" class="text-sm font-bold text-rose-600">-$66.46</div>
+              <div class="text-[9px] text-slate-400">1.45% flat</div>
+            </div>
+            <div class="bg-white p-2.5 rounded-lg border border-slate-200">
+              <div class="text-[10px] text-slate-500 font-medium">Pre-Tax Retirement (5%)</div>
+              <div id="dispRetirementPre" class="text-sm font-bold text-indigo-600">-$229.17</div>
+              <div class="text-[9px] text-slate-400">401(k) / IRA</div>
+            </div>
+            <div class="bg-blue-600 text-white p-2.5 rounded-lg shadow-sm">
+              <div class="text-[10px] text-blue-100 font-medium">Monthly Net Take-Home</div>
+              <div id="dispNetMonthly" class="text-sm font-extrabold text-white">$3,591.03</div>
+              <div class="text-[9px] text-blue-200">Base Budget Income</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Research Reflection Prompts (Honors Standard) -->
+        <div class="space-y-4">
+          <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+            Research Prompts &amp; Standards-Aligned Paragraph Responses
+          </h3>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-semibold text-slate-700">
+                1. Career Qualifications &amp; Educational ROI Analysis <span class="text-slate-400 font-normal">(SS.912.FL.2.1, SS.912.FL.2.2)</span>
+              </label>
+              <span id="wc-q1" class="text-[11px] font-medium text-slate-400">0 words (min. 75 recommended)</span>
+            </div>
+            <p class="text-xs text-slate-500 mb-2">
+              Based on your BLS/FloridaCommerce research: What degree, credential, or apprenticeship is required for this career? What was the estimated cost of that education, and how does your projected salary justify the upfront investment?
+            </p>
+            <textarea id="respQ1" rows="4" placeholder="Type your honors research response here..." class="w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none"></textarea>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-semibold text-slate-700">
+                2. Florida Tax Structure &amp; Economic Impact Analysis <span class="text-slate-400 font-normal">(SS.912.FL.2.6, SS.912.FL.2.13)</span>
+              </label>
+              <span id="wc-q2" class="text-[11px] font-medium text-slate-400">0 words (min. 75 recommended)</span>
+            </div>
+            <p class="text-xs text-slate-500 mb-2">
+              Explain why Florida does not have an individual state income tax under Article VII, Section 5 of the Florida Constitution. How does the state fund public goods (sales tax, tourist tax, doc stamps), and what is the opportunity cost for your personal budget compared to living in a state with personal income tax?
+            </p>
+            <textarea id="respQ2" rows="4" placeholder="Analyze the economic trade-offs of Florida's tax structure on your take-home pay..." class="w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none"></textarea>
+          </div>
+        </div>
+
+        <div class="mt-6 flex justify-end">
+          <button data-next="2" class="btn-next px-5 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs shadow transition flex items-center gap-1.5">
+            Proceed to Stage 2: Housing &amp; Utilities
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STAGE 2: HOUSING & UTILITIES ==================== -->
+    <section id="stage-2" class="stage-container space-y-6 hidden">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 card-box">
+        <div class="flex flex-wrap items-start justify-between gap-4 mb-4 pb-4 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-blue-100 text-blue-800">Standard SS.912.FL.3.1 &amp; SS.912.FL.3.3</span>
+              <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-800">Buying Goods: Housing</span>
+            </div>
+            <h2 class="text-xl font-bold text-slate-900 mt-1">Stage 2: Housing, Renter's Insurance &amp; Utilities Research</h2>
+            <p class="text-sm text-slate-600 mt-1">
+              Housing represents the single largest expenditure in most personal budgets. Financial economists recommend the <strong>28/36 Rule</strong>: your total housing cost should ideally not exceed 28% to 30% of your gross monthly income.
+            </p>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs space-y-1.5 max-w-sm">
+            <div class="font-bold text-slate-700 flex items-center gap-1">
+              <svg class="w-3.5 h-3.5 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+              Real Housing Research Links:
+            </div>
+            <ul class="space-y-1 text-brand-600">
+              <li>• <a href="https://www.zillow.com/fl/rentals/" target="_blank" rel="noopener noreferrer" class="hover:underline font-medium">Zillow Florida Real Rental Listings</a></li>
+              <li>• <a href="https://www.apartments.com/fl/" target="_blank" rel="noopener noreferrer" class="hover:underline font-medium">Apartments.com Florida Market</a></li>
+              <li>• <a href="https://www.huduser.gov/portal/datasets/fmr.html" target="_blank" rel="noopener noreferrer" class="hover:underline font-medium">HUD Fair Market Rents by County</a></li>
+              <li>• <a href="https://www.eia.gov/electricity/sales_revenue/" target="_blank" rel="noopener noreferrer" class="hover:underline font-medium">U.S. EIA Florida Electric Bill Averages (~$165/mo)</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Housing Guideline Meter -->
+        <div class="mb-6 p-4 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="flex items-center justify-between text-xs font-semibold mb-1">
+            <span class="text-slate-700">Housing Affordability Guideline (28% of Gross Income Target: <span id="dispTargetHousing" class="text-brand-600">$1,283/mo</span>)</span>
+            <span id="dispHousingPercent" class="text-slate-900 font-bold">Current: 28.4%</span>
+          </div>
+          <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+            <div id="barHousingRatio" class="bg-brand-600 h-2.5 rounded-full transition-all duration-300" style="width: 28%"></div>
+          </div>
+          <p id="txtHousingAffordability" class="text-[11px] text-slate-500 mt-1">Within standard recommended economic boundaries.</p>
+        </div>
+
+        <!-- Calculator Form: Housing & Utilities -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Monthly Rent / Mortgage ($)</label>
+            <input type="number" id="inputRent" value="1300" min="0" step="25" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <span class="text-[10px] text-slate-400">Research 1BR/Studio in your FL city</span>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Renter's Insurance ($)</label>
+            <input type="number" id="inputRentersIns" value="22" min="0" step="1" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <span class="text-[10px] text-slate-400">FL avg: $18-$30/mo</span>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Electricity &amp; AC (Florida Heat) ($)</label>
+            <input type="number" id="inputElectric" value="150" min="0" step="5" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <span class="text-[10px] text-slate-400">FL power costs spike in summer</span>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Water, Sewer &amp; Trash ($)</label>
+            <input type="number" id="inputWaterTrash" value="55" min="0" step="5" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <span class="text-[10px] text-slate-400">Often separate municipal bill</span>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">High-Speed Internet ($)</label>
+            <input type="number" id="inputInternet" value="65" min="0" step="5" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <span class="text-[10px] text-slate-400">Cable/Fiber broadband</span>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Roommate Status</label>
+            <select id="inputRoommates" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              <option value="1">Solo (100% of housing costs)</option>
+              <option value="0.5">1 Roommate (Split 50%)</option>
+              <option value="0.333">2 Roommates (Split 33%)</option>
+            </select>
+            <span class="text-[10px] text-slate-400">Economics of shared fixed costs</span>
+          </div>
+          <div class="sm:col-span-2 bg-blue-50/50 p-3 rounded-lg border border-blue-200/60 flex items-center justify-between">
+            <div>
+              <div class="text-[11px] font-semibold text-blue-900">Total Monthly Housing Cost:</div>
+              <div class="text-[10px] text-blue-700">Rent + Utilities + Renter's Insurance</div>
+            </div>
+            <div id="dispTotalHousing" class="text-base font-bold text-blue-900">$1,592.00</div>
+          </div>
+        </div>
+
+        <!-- Research Reflection Prompts -->
+        <div class="space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-semibold text-slate-700">
+                3. Housing Market Trade-offs &amp; Opportunity Cost Analysis <span class="text-slate-400 font-normal">(SS.912.FL.3.1, SS.912.E.1.2)</span>
+              </label>
+              <span id="wc-q3" class="text-[11px] font-medium text-slate-400">0 words (min. 75 recommended)</span>
+            </div>
+            <p class="text-xs text-slate-500 mb-2">
+              Detail the specific rental listing you investigated (neighborhood/city, rent price, amenities). What are the economic trade-offs of this location (e.g. proximity to employment vs. higher rental cost, living with a roommate vs. privacy)? How does this decision affect your opportunity cost for savings?
+            </p>
+            <textarea id="respQ3" rows="4" placeholder="Detail your rental findings, location trade-offs, and economic rationale..." class="w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none"></textarea>
+          </div>
+        </div>
+
+        <div class="mt-6 flex justify-between">
+          <button data-prev="1" class="btn-prev px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-medium text-xs hover:bg-slate-50 transition">
+            Back: Stage 1
+          </button>
+          <button data-next="3" class="btn-next px-5 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs shadow transition flex items-center gap-1.5">
+            Proceed to Stage 3: Auto &amp; Insurance
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STAGE 3: TRANSPORTATION & FLORIDA INSURANCE ==================== -->
+    <section id="stage-3" class="stage-container space-y-6 hidden">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 card-box">
+        <div class="flex flex-wrap items-start justify-between gap-4 mb-4 pb-4 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-blue-100 text-blue-800">Standard SS.912.FL.3.3 &amp; SS.912.FL.6.1</span>
+              <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-rose-100 text-rose-800">Transport &amp; Risk Management</span>
+            </div>
+            <h2 class="text-xl font-bold text-slate-900 mt-1">Stage 3: Transportation, Florida Auto Insurance &amp; Total Cost of Ownership</h2>
+            <p class="text-sm text-slate-600 mt-1">
+              Owning a vehicle involves more than just a monthly loan payment. Under Florida law (F.S. 324.022), drivers must carry a minimum of <strong>$10,000 Personal Injury Protection (PIP)</strong> and <strong>$10,000 Property Damage Liability (PDL)</strong>. Florida consistently has among the highest auto insurance rates in the nation.
+            </p>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs space-y-1.5 max-w-sm">
+            <div class="font-bold text-slate-700 flex items-center gap-1">
+              <svg class="w-3.5 h-3.5 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+              Auto &amp; Insurance Portals:
+            </div>
+            <ul class="space-y-1 text-brand-600">
+              <li>• <a href="https://www.kbb.com/" target="_blank" rel="noopener noreferrer" class="hover:underline font-medium">Kelley Blue Book (Vehicle Valuations)</a></li>
+              <li>• <a href="https://www.edmunds.com/tco.html" target="_blank" rel="noopener noreferrer" class="hover:underline font-medium">Edmunds True Cost to Own (TCO) Calculator</a></li>
+              <li>• <a href="https://www.flhsmv.gov/insurance/" target="_blank" rel="noopener noreferrer" class="hover:underline font-medium">Florida FLHSMV Mandatory Insurance Laws</a></li>
+              <li>• <a href="https://gasprices.aaa.com/?state=FL" target="_blank" rel="noopener noreferrer" class="hover:underline font-medium">AAA Florida Gas Price Averages</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 20/4/10 Financing Rule Note -->
+        <div class="bg-amber-50 border-l-4 border-amber-500 p-3 rounded-r-lg mb-6 text-xs text-amber-900">
+          <strong>Economic Honors Financing Benchmark (The 20/4/10 Rule):</strong> Put down at least 20%, finance for no more than 4 years (48 months), and keep total transportation costs (loan + insurance + fuel + maintenance) under 10-15% of your gross monthly income.
+        </div>
+
+        <!-- Calculator Form: Transportation -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Vehicle Selection / Model</label>
+            <input type="text" id="inputVehicleModel" placeholder="e.g. 2021 Toyota Corolla, Civic" value="2021 Toyota Corolla LE" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Monthly Auto Loan / Lease Payment ($)</label>
+            <input type="number" id="inputCarPayment" value="320" min="0" step="10" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <span class="text-[10px] text-slate-400">Enter $0 if paid off or public transit</span>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Florida Auto Insurance ($)</label>
+            <input type="number" id="inputAutoInsurance" value="195" min="0" step="5" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <span class="text-[10px] text-slate-400">FL avg for young adults: $170-$250/mo</span>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Gas / EV Charging ($)</label>
+            <input type="number" id="inputGasFuel" value="130" min="0" step="5" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <span class="text-[10px] text-slate-400">Commute mileage x FL gas prices</span>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Maintenance, Tires &amp; Registration ($)</label>
+            <input type="number" id="inputMaintenance" value="65" min="0" step="5" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <span class="text-[10px] text-slate-400">Oil changes, FL registration decal</span>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Florida Tolls / SunPass ($)</label>
+            <input type="number" id="inputTolls" value="35" min="0" step="5" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <span class="text-[10px] text-slate-400">Florida Turnpike, SR 408, SR 528, etc.</span>
+          </div>
+          <div class="sm:col-span-2 bg-blue-50/50 p-3 rounded-lg border border-blue-200/60 flex items-center justify-between">
+            <div>
+              <div class="text-[11px] font-semibold text-blue-900">Total Monthly Transportation:</div>
+              <div class="text-[10px] text-blue-700">Payment + Insurance + Fuel + Maintenance + Tolls</div>
+            </div>
+            <div id="dispTotalTransport" class="text-base font-bold text-blue-900">$745.00</div>
+          </div>
+        </div>
+
+        <!-- Reflection Prompts -->
+        <div class="space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-semibold text-slate-700">
+                4. Total Cost of Ownership (TCO) &amp; Florida Risk/Insurance Analysis <span class="text-slate-400 font-normal">(SS.912.FL.3.3, SS.912.FL.6.1)</span>
+              </label>
+              <span id="wc-q4" class="text-[11px] font-medium text-slate-400">0 words (min. 75 recommended)</span>
+            </div>
+            <p class="text-xs text-slate-500 mb-2">
+              Why is evaluating the Total Cost of Ownership (TCO) superior to merely looking at the sticker price of a car? Discuss Florida’s mandatory PIP and Property Damage liability insurance laws, why Florida’s auto insurance premiums are among the highest in the U.S. (uninsured motorists, weather litigation), and how you mitigated these costs in your budget.
+            </p>
+            <textarea id="respQ4" rows="4" placeholder="Explain your vehicle choice, financing details, and insurance risk management strategy..." class="w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none"></textarea>
+          </div>
+        </div>
+
+        <div class="mt-6 flex justify-between">
+          <button data-prev="2" class="btn-prev px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-medium text-xs hover:bg-slate-50 transition">
+            Back: Stage 2
+          </button>
+          <button data-next="4" class="btn-next px-5 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs shadow transition flex items-center gap-1.5">
+            Proceed to Stage 4: Food &amp; Living Costs
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STAGE 4: FOOD, HEALTHCARE & DAILY LIVING ==================== -->
+    <section id="stage-4" class="stage-container space-y-6 hidden">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 card-box">
+        <div class="flex flex-wrap items-start justify-between gap-4 mb-4 pb-4 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-blue-100 text-blue-800">Standard SS.912.FL.3.1 &amp; SS.912.FL.3.5</span>
+              <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-indigo-100 text-indigo-800">Needs vs. Wants &amp; Healthcare</span>
+            </div>
+            <h2 class="text-xl font-bold text-slate-900 mt-1">Stage 4: Food Plans, Healthcare Copays &amp; Discretionary Expenditures</h2>
+            <p class="text-sm text-slate-600 mt-1">
+              Economic decision-making requires distinguishing between <strong>essential needs</strong> (basic nutrition, healthcare) and <strong>discretionary wants</strong> (dining out, streaming, fashion). The USDA publishes official monthly food cost reports categorized into Thrifty, Low-Cost, Moderate, and Liberal plans.
+            </p>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs space-y-1.5 max-w-sm">
+            <div class="font-bold text-slate-700 flex items-center gap-1">
+              <svg class="w-3.5 h-3.5 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+              Authoritative Benchmarks:
+            </div>
+            <ul class="space-y-1 text-brand-600">
+              <li>• <a href="https://www.fns.usda.gov/cnpp/usda-food-plans-cost-food-monthly-reports" target="_blank" rel="noopener noreferrer" class="hover:underline font-medium">USDA Official Monthly Cost of Food Reports</a></li>
+              <li>• <a href="https://www.healthcare.gov/" target="_blank" rel="noopener noreferrer" class="hover:underline font-medium">Healthcare.gov / Health Insurance Exchange</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Calculator Form: Food, Health & Wants -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Groceries &amp; Cooking (Need) ($)</label>
+            <input type="number" id="inputGroceries" value="340" min="0" step="10" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <span class="text-[10px] text-slate-400">USDA Low/Moderate: $300-$380</span>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Dining Out &amp; Takeout (Want) ($)</label>
+            <input type="number" id="inputDiningOut" value="140" min="0" step="5" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <span class="text-[10px] text-slate-400">Restaurants, coffee, DoorDash</span>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Health Insurance Premium / Copays ($)</label>
+            <input type="number" id="inputHealthcare" value="120" min="0" step="5" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <span class="text-[10px] text-slate-400">Employer plan premium + prescriptions</span>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Cell Phone Plan ($)</label>
+            <input type="number" id="inputCellPhone" value="65" min="0" step="5" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <span class="text-[10px] text-slate-400">Unlimited data plan</span>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Personal Care &amp; Grooming ($)</label>
+            <input type="number" id="inputPersonalCare" value="50" min="0" step="5" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <span class="text-[10px] text-slate-400">Haircuts, toiletries, hygiene</span>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Entertainment &amp; Subscriptions ($)</label>
+            <input type="number" id="inputEntertainment" value="75" min="0" step="5" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <span class="text-[10px] text-slate-400">Netflix, Spotify, movies, concerts</span>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Clothing &amp; Shopping ($)</label>
+            <input type="number" id="inputClothing" value="60" min="0" step="5" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <span class="text-[10px] text-slate-400">Work attire, casual clothes</span>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Gym / Fitness / Hobbies ($)</label>
+            <input type="number" id="inputHobbies" value="40" min="0" step="5" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <span class="text-[10px] text-slate-400">Fitness center, sports, hobbies</span>
+          </div>
+        </div>
+
+        <!-- Reflection Prompts -->
+        <div class="space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-semibold text-slate-700">
+                5. Needs vs. Wants Marginal Analysis &amp; Inflation Mitigation <span class="text-slate-400 font-normal">(SS.912.FL.3.1, SS.912.FL.3.5)</span>
+              </label>
+              <span id="wc-q5" class="text-[11px] font-medium text-slate-400">0 words (min. 75 recommended)</span>
+            </div>
+            <p class="text-xs text-slate-500 mb-2">
+              Analyze how you utilized marginal analysis to balance food needs (groceries) against food wants (dining out). If grocery prices were to experience an 8% inflationary spike over the next year, which specific discretionary categories in your budget would you reduce first, and why?
+            </p>
+            <textarea id="respQ5" rows="4" placeholder="Detail your trade-offs between essential needs and discretionary wants..." class="w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none"></textarea>
+          </div>
+        </div>
+
+        <div class="mt-6 flex justify-between">
+          <button data-prev="3" class="btn-prev px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-medium text-xs hover:bg-slate-50 transition">
+            Back: Stage 3
+          </button>
+          <button data-next="5" class="btn-next px-5 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs shadow transition flex items-center gap-1.5">
+            Proceed to Stage 5: Savings &amp; Stress Test
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STAGE 5: SAVINGS, DEBT & STRESS TEST ==================== -->
+    <section id="stage-5" class="stage-container space-y-6 hidden">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 card-box">
+        <div class="flex flex-wrap items-start justify-between gap-4 mb-4 pb-4 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-blue-100 text-blue-800">Standard SS.912.FL.4.1 &amp; SS.912.FL.5.1</span>
+              <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-purple-100 text-purple-800">Saving, Debt &amp; Resilience</span>
+            </div>
+            <h2 class="text-xl font-bold text-slate-900 mt-1">Stage 5: Emergency Fund, Debt Service &amp; Florida Economic Shock Simulation</h2>
+            <p class="text-sm text-slate-600 mt-1">
+              Financial security requires building an emergency fund covering <strong>3 to 6 months of fixed living expenses</strong>. In Florida, unanticipated shocks such as hurricane insurance deductibles, sudden car repairs, or medical copays test whether a budget can withstand real-world economic volatility without high-interest debt.
+            </p>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs space-y-1.5 max-w-sm">
+            <div class="font-bold text-slate-700 flex items-center gap-1">
+              <svg class="w-3.5 h-3.5 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+              Investing &amp; Debt Calculators:
+            </div>
+            <ul class="space-y-1 text-brand-600">
+              <li>• <a href="https://www.investor.gov/financial-tools-calculators/calculators/compound-interest-calculator" target="_blank" rel="noopener noreferrer" class="hover:underline font-medium">U.S. SEC Compound Interest Calculator</a></li>
+              <li>• <a href="https://studentaid.gov/loan-simulator/" target="_blank" rel="noopener noreferrer" class="hover:underline font-medium">Federal Student Aid Loan Simulator</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Calculator Form: Savings & Debt -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Monthly Emergency Savings ($)</label>
+            <input type="number" id="inputEmergencySave" value="250" min="0" step="10" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <span class="text-[10px] text-slate-400">Target: Build 3-6 mos liquid savings</span>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Roth IRA / Extra Investing ($)</label>
+            <input type="number" id="inputRothIra" value="150" min="0" step="10" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <span class="text-[10px] text-slate-400">Long-term wealth compounding</span>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Student Loan Payment ($)</label>
+            <input type="number" id="inputStudentLoan" value="180" min="0" step="10" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <span class="text-[10px] text-slate-400">Based on your educational degree</span>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Credit Card / Personal Debt ($)</label>
+            <input type="number" id="inputCreditCardDebt" value="0" min="0" step="10" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <span class="text-[10px] text-slate-400">Aim for $0 revolving balance</span>
+          </div>
+        </div>
+
+        <!-- EMERGENCY RUNWAY & TARGET CARDS -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <div class="text-xs text-slate-500 font-semibold uppercase tracking-wider">3-Month Essential Needs Target</div>
+            <div id="dispTarget3Mo" class="text-lg font-bold text-slate-800 mt-1">$7,420</div>
+            <div class="text-[11px] text-slate-500 mt-1">Covers rent, food, auto, utilities</div>
+          </div>
+          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <div class="text-xs text-slate-500 font-semibold uppercase tracking-wider">6-Month Security Buffer Target</div>
+            <div id="dispTarget6Mo" class="text-lg font-bold text-slate-800 mt-1">$14,840</div>
+            <div class="text-[11px] text-slate-500 mt-1">Recommended for Florida economic volatility</div>
+          </div>
+          <div class="bg-indigo-50 p-4 rounded-xl border border-indigo-200">
+            <div class="text-xs text-indigo-700 font-semibold uppercase tracking-wider">1-Year Liquid Savings Accumulated</div>
+            <div id="dispYearSavingsTotal" class="text-lg font-bold text-indigo-950 mt-1">$3,000 / year</div>
+            <div class="text-[11px] text-indigo-700 mt-1">Excluding 401(k) / Roth IRA</div>
+          </div>
+        </div>
+
+        <!-- INTERACTIVE ECONOMIC SHOCK SIMULATOR -->
+        <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-xl p-5 mb-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-200 text-amber-900 uppercase">Interactive Honors Simulation</span>
+              <h3 class="text-sm font-bold text-slate-900 mt-0.5">Florida Economic Stress Test: Unanticipated Shocks</h3>
+            </div>
+            <div class="text-xs text-slate-600 font-medium">Select a shock scenario to evaluate budget resilience:</div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button type="button" class="btn-shock p-3 rounded-lg border border-amber-300 bg-white hover:bg-amber-100/60 text-left transition" data-shock="hurricane" data-cost="1000">
+              <div class="font-bold text-xs text-amber-900">🌪️ Hurricane Deductible</div>
+              <div class="text-[11px] text-slate-600 mt-0.5">$1,000 Out-of-Pocket Renter Loss</div>
+            </button>
+            <button type="button" class="btn-shock p-3 rounded-lg border border-amber-300 bg-white hover:bg-amber-100/60 text-left transition" data-shock="repair" data-cost="750">
+              <div class="font-bold text-xs text-amber-900">🚗 AC/Transmission Breakdown</div>
+              <div class="text-[11px] text-slate-600 mt-0.5">$750 Emergency Auto Repair</div>
+            </button>
+            <button type="button" class="btn-shock p-3 rounded-lg border border-amber-300 bg-white hover:bg-amber-100/60 text-left transition" data-shock="medical" data-cost="500">
+              <div class="font-bold text-xs text-amber-900">🏥 Urgent Care &amp; Prescriptions</div>
+              <div class="text-[11px] text-slate-600 mt-0.5">$500 Health Insurance Deductible</div>
+            </button>
+          </div>
+          <div id="shockResultBox" class="mt-3 p-3 bg-white rounded-lg border border-amber-200 text-xs text-slate-700 hidden">
+            <span id="shockResultText" class="font-semibold text-slate-900"></span>
+          </div>
+        </div>
+
+        <!-- Reflection Prompts -->
+        <div class="space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-semibold text-slate-700">
+                6. Compound Interest, Delayed Gratification &amp; Shock Resilience <span class="text-slate-400 font-normal">(SS.912.FL.4.1, SS.912.FL.4.2)</span>
+              </label>
+              <span id="wc-q6" class="text-[11px] font-medium text-slate-400">0 words (min. 75 recommended)</span>
+            </div>
+            <p class="text-xs text-slate-500 mb-2">
+              Explain the concept of the time value of money and how investing $150–$250/month in early adulthood (e.g. at age 22 vs. age 32) exploits compound interest over a 40-year horizon. How does your emergency fund protect your investment portfolio from being liquidated during an economic downturn or Florida hurricane shock?
+            </p>
+            <textarea id="respQ6" rows="4" placeholder="Discuss compound interest mathematics, opportunity costs, and emergency shock defense..." class="w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none"></textarea>
+          </div>
+        </div>
+
+        <div class="mt-6 flex justify-between">
+          <button data-prev="4" class="btn-prev px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-medium text-xs hover:bg-slate-50 transition">
+            Back: Stage 4
+          </button>
+          <button data-next="6" class="btn-next px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs shadow transition flex items-center gap-1.5">
+            Proceed to Stage 6: Final Paper Dossier &amp; Canvas Export
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STAGE 6: FINAL DOSSIER & CANVAS EXPORT ==================== -->
+    <section id="stage-6" class="stage-container space-y-6 hidden">
+      <!-- Top Action Banner -->
+      <div class="bg-gradient-to-r from-brand-900 to-slate-900 text-white rounded-xl p-6 shadow-md no-print flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="px-2.5 py-0.5 rounded text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 uppercase">
+            Completed Research Dossier
+          </span>
+          <h2 class="text-xl font-bold mt-1">Ready for Canvas PDF Submission</h2>
+          <p class="text-xs text-slate-300 mt-1 max-w-2xl">
+            Review your synthesized 1-year annual budget, standards-aligned research reflections, and economic analysis. Click <strong>"Print / Save as PDF for Canvas"</strong> to export your official submission document.
+          </p>
+        </div>
+        <div class="flex items-center gap-3">
+          <button id="btnPrintDossier" class="px-6 py-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm shadow-lg transition flex items-center gap-2">
+            <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+            Print / Save as PDF for Canvas
+          </button>
+        </div>
+      </div>
+
+      <!-- Synthesis Essay (Executive Summary) -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 card-box no-print">
+        <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-2 flex items-center justify-between">
+          <span>Final Honors Synthesis Paper / Executive Summary (SS.912.E.1.2)</span>
+          <span id="wc-q7" class="text-[11px] font-medium text-slate-400">0 words (min. 150 recommended)</span>
+        </h3>
+        <p class="text-xs text-slate-500 mb-3">
+          Write a comprehensive concluding synthesis for your teacher and Canvas submission: Synthesize how your 1-year budget embodies scarcity, opportunity cost, and marginal decision-making. Address whether you met the 50/30/20 guideline, identify your greatest financial vulnerability in Florida, and outline your financial strategy for year two.
+        </p>
+        <textarea id="respSynthesis" rows="6" placeholder="Write your honors executive synthesis essay here..." class="w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none"></textarea>
+      </div>
+
+      <!-- ==================== PRINTABLE CANVAS RESEARCH PAPER DOSSIER ==================== -->
+      <!-- This block renders on screen and prints with full high-fidelity formatting -->
+      <div id="printDossier" class="bg-white rounded-xl shadow-sm border border-slate-200 p-8 card-box space-y-6">
+
+        <!-- DOCUMENT HEADER / TITLE BLOCK -->
+        <div class="border-b-2 border-slate-900 pb-5">
+          <div class="flex justify-between items-start">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-widest text-brand-700">Florida Department of Education • B.E.S.T. Social Studies Standards</div>
+              <h1 class="text-2xl font-black text-slate-950 mt-1">Economics with Financial Literacy Honors</h1>
+              <div class="text-sm font-bold text-slate-700">1-Year Personal Financial Budget &amp; Research Paper Dossier</div>
+            </div>
+            <div class="text-right text-xs text-slate-600 space-y-0.5">
+              <div><strong>Course:</strong> Economics Honors (#2102345 / #2102371)</div>
+              <div><strong>Graduation Requirement:</strong> SB 1054 Financial Literacy</div>
+              <div id="dispPrintDate"><strong>Date:</strong> November 10, 2026</div>
+            </div>
+          </div>
+
+          <!-- Student Info Grid -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 pt-4 border-t border-slate-200 text-xs">
+            <div>
+              <span class="text-slate-500 block">Student Name:</span>
+              <strong id="printStudentName" class="text-slate-900 text-sm">Student Name</strong>
+            </div>
+            <div>
+              <span class="text-slate-500 block">Instructor:</span>
+              <strong id="printTeacherName" class="text-slate-900 text-sm">Instructor</strong>
+            </div>
+            <div>
+              <span class="text-slate-500 block">Period / Term:</span>
+              <strong id="printPeriod" class="text-slate-900 text-sm">Period 1</strong>
+            </div>
+            <div>
+              <span class="text-slate-500 block">School District / Metro:</span>
+              <strong id="printDistrict" class="text-slate-900 text-sm">Orange County / Orlando Metro</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 1: EXECUTIVE FINANCIAL SUMMARY TABLE -->
+        <div>
+          <h2 class="text-base font-bold text-slate-900 uppercase tracking-wider mb-2 border-b border-slate-200 pb-1">
+            Section 1: Annualized &amp; Monthly Budget Summary
+          </h2>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4 text-xs">
+            <div class="p-3 rounded-lg border border-slate-200 bg-slate-50">
+              <span class="text-slate-500 block">Target Profession</span>
+              <strong id="printCareer" class="text-slate-900 text-sm">Registered Nurse</strong>
+            </div>
+            <div class="p-3 rounded-lg border border-slate-200 bg-slate-50">
+              <span class="text-slate-500 block">Gross Annual Salary</span>
+              <strong id="printGrossAnnual" class="text-slate-900 text-sm">$55,000.00</strong>
+            </div>
+            <div class="p-3 rounded-lg border border-slate-200 bg-blue-50">
+              <span class="text-blue-700 block">Net Monthly Income</span>
+              <strong id="printNetMonthly" class="text-blue-900 text-sm">$3,591.03</strong>
+            </div>
+            <div class="p-3 rounded-lg border border-slate-200 bg-emerald-50">
+              <span class="text-emerald-700 block">Annual Net Savings</span>
+              <strong id="printYearSavings" class="text-emerald-900 text-sm">$4,800.00</strong>
+            </div>
+          </div>
+
+          <!-- Visual Charts in Print & Screen -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-4 no-print">
+            <div class="border border-slate-200 rounded-lg p-3 bg-white">
+              <div class="text-xs font-bold text-slate-700 mb-2 text-center">Monthly Budget Allocation by Category</div>
+              <div class="relative h-60">
+                <canvas id="chartExpenses"></canvas>
+              </div>
+            </div>
+            <div class="border border-slate-200 rounded-lg p-3 bg-white">
+              <div class="text-xs font-bold text-slate-700 mb-2 text-center">50/30/20 Rule Benchmark Comparison</div>
+              <div class="relative h-60">
+                <canvas id="chart503020"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 2: ITEMIZED 1-YEAR ANNUALIZED BUDGET TABLE -->
+        <div>
+          <h2 class="text-base font-bold text-slate-900 uppercase tracking-wider mb-2 border-b border-slate-200 pb-1">
+            Section 2: Comprehensive 1-Year Itemized Budget (Monthly vs. Annual)
+          </h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border border-slate-200 rounded-lg">
+              <thead class="bg-slate-100 text-slate-700 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
+                <tr>
+                  <th class="py-2 px-3">Budget Category</th>
+                  <th class="py-2 px-3">Classification</th>
+                  <th class="py-2 px-3 text-right">Monthly Amount</th>
+                  <th class="py-2 px-3 text-right">1-Year Annualized</th>
+                  <th class="py-2 px-3 text-right">% of Net Pay</th>
+                </tr>
+              </thead>
+              <tbody id="tableBudgetBody" class="divide-y divide-slate-200">
+                <!-- Dynamically populated rows -->
+              </tbody>
+              <tfoot class="bg-slate-50 font-bold border-t-2 border-slate-300 text-slate-900">
+                <tr>
+                  <td class="py-2 px-3" colspan="2">TOTAL LIVING EXPENSES &amp; SAVINGS</td>
+                  <td id="tableTotalMonthly" class="py-2 px-3 text-right">$3,591.03</td>
+                  <td id="tableTotalAnnual" class="py-2 px-3 text-right">$43,092.36</td>
+                  <td class="py-2 px-3 text-right">100.0%</td>
+                </tr>
+                <tr class="bg-emerald-50 text-emerald-900">
+                  <td class="py-2 px-3" colspan="2">MONTHLY CASH FLOW BALANCE (SURPLUS)</td>
+                  <td id="tableSurplusMonthly" class="py-2 px-3 text-right">+$0.00</td>
+                  <td id="tableSurplusAnnual" class="py-2 px-3 text-right">+$0.00</td>
+                  <td class="py-2 px-3 text-right">—</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- SECTION 3: HONORS RESEARCH RESPONSES & STANDARDS REFLECTION -->
+        <div class="page-break pt-4">
+          <h2 class="text-base font-bold text-slate-900 uppercase tracking-wider mb-4 border-b border-slate-200 pb-1">
+            Section 3: Florida Standards Academic Research Responses
+          </h2>
+
+          <div class="space-y-5 text-xs text-slate-800">
+            <!-- Prompt 1 -->
+            <div class="card-box p-4 border border-slate-200 rounded-lg bg-slate-50/50">
+              <div class="flex items-center justify-between font-bold text-slate-900 mb-1">
+                <span>1. Career Qualifications &amp; Educational Return on Investment (ROI)</span>
+                <span class="text-[10px] text-blue-700 bg-blue-100 px-2 py-0.5 rounded">SS.912.FL.2.1, SS.912.FL.2.2</span>
+              </div>
+              <p id="printQ1" class="whitespace-pre-line text-slate-700 italic">No response provided.</p>
+            </div>
+
+            <!-- Prompt 2 -->
+            <div class="card-box p-4 border border-slate-200 rounded-lg bg-slate-50/50">
+              <div class="flex items-center justify-between font-bold text-slate-900 mb-1">
+                <span>2. Florida Tax Structure &amp; Take-Home Pay Economic Analysis</span>
+                <span class="text-[10px] text-blue-700 bg-blue-100 px-2 py-0.5 rounded">SS.912.FL.2.6, SS.912.FL.2.13</span>
+              </div>
+              <p id="printQ2" class="whitespace-pre-line text-slate-700 italic">No response provided.</p>
+            </div>
+
+            <!-- Prompt 3 -->
+            <div class="card-box p-4 border border-slate-200 rounded-lg bg-slate-50/50">
+              <div class="flex items-center justify-between font-bold text-slate-900 mb-1">
+                <span>3. Housing Market Trade-offs &amp; Opportunity Cost Analysis</span>
+                <span class="text-[10px] text-blue-700 bg-blue-100 px-2 py-0.5 rounded">SS.912.FL.3.1, SS.912.E.1.2</span>
+              </div>
+              <p id="printQ3" class="whitespace-pre-line text-slate-700 italic">No response provided.</p>
+            </div>
+
+            <!-- Prompt 4 -->
+            <div class="card-box p-4 border border-slate-200 rounded-lg bg-slate-50/50">
+              <div class="flex items-center justify-between font-bold text-slate-900 mb-1">
+                <span>4. Vehicle Total Cost of Ownership (TCO) &amp; Florida Insurance Risk</span>
+                <span class="text-[10px] text-blue-700 bg-blue-100 px-2 py-0.5 rounded">SS.912.FL.3.3, SS.912.FL.6.1</span>
+              </div>
+              <p id="printQ4" class="whitespace-pre-line text-slate-700 italic">No response provided.</p>
+            </div>
+
+            <!-- Prompt 5 -->
+            <div class="card-box p-4 border border-slate-200 rounded-lg bg-slate-50/50">
+              <div class="flex items-center justify-between font-bold text-slate-900 mb-1">
+                <span>5. Needs vs. Wants Marginal Analysis &amp; Inflation Mitigation</span>
+                <span class="text-[10px] text-blue-700 bg-blue-100 px-2 py-0.5 rounded">SS.912.FL.3.1, SS.912.FL.3.5</span>
+              </div>
+              <p id="printQ5" class="whitespace-pre-line text-slate-700 italic">No response provided.</p>
+            </div>
+
+            <!-- Prompt 6 -->
+            <div class="card-box p-4 border border-slate-200 rounded-lg bg-slate-50/50">
+              <div class="flex items-center justify-between font-bold text-slate-900 mb-1">
+                <span>6. Compound Interest, Delayed Gratification &amp; Shock Resilience</span>
+                <span class="text-[10px] text-blue-700 bg-blue-100 px-2 py-0.5 rounded">SS.912.FL.4.1, SS.912.FL.4.2</span>
+              </div>
+              <p id="printQ6" class="whitespace-pre-line text-slate-700 italic">No response provided.</p>
+            </div>
+
+            <!-- Synthesis -->
+            <div class="card-box p-4 border border-slate-200 rounded-lg bg-blue-50/40">
+              <div class="flex items-center justify-between font-bold text-slate-900 mb-1">
+                <span>7. Executive Financial Synthesis &amp; Academic Conclusion</span>
+                <span class="text-[10px] text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded">SS.912.E.1.2</span>
+              </div>
+              <p id="printSynthesis" class="whitespace-pre-line text-slate-800">No response provided.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 4: WORKS CITED & RESEARCH EVIDENCE -->
+        <div class="pt-4 border-t border-slate-200">
+          <h2 class="text-base font-bold text-slate-900 uppercase tracking-wider mb-2">
+            Section 4: Authoritative Research Sources &amp; Primary Data
+          </h2>
+          <ul class="text-xs text-slate-600 space-y-1 list-disc list-inside">
+            <li><strong>Wage &amp; Employment Data:</strong> U.S. Bureau of Labor Statistics (BLS) Occupational Outlook Handbook (ooh) &amp; FloridaCommerce LMS (<a href="https://www.bls.gov/ooh/" class="text-brand-600">bls.gov/ooh</a>)</li>
+            <li><strong>Housing Data:</strong> Zillow Rentals Florida &amp; U.S. Department of Housing and Urban Development (HUD) Fair Market Rents (<a href="https://www.huduser.gov/portal/datasets/fmr.html" class="text-brand-600">huduser.gov</a>)</li>
+            <li><strong>Utility Benchmarks:</strong> U.S. Energy Information Administration (EIA) Residential Average Monthly Bills (<a href="https://www.eia.gov/electricity/sales_revenue/" class="text-brand-600">eia.gov</a>)</li>
+            <li><strong>Transportation &amp; Insurance:</strong> Florida Department of Highway Safety and Motor Vehicles (FLHSMV), Edmunds TCO, and Kelley Blue Book (<a href="https://www.flhsmv.gov/" class="text-brand-600">flhsmv.gov</a>)</li>
+            <li><strong>Nutritional Food Plan:</strong> U.S. Department of Agriculture (USDA) Center for Nutrition Policy and Promotion (<a href="https://www.fns.usda.gov/cnpp" class="text-brand-600">fns.usda.gov</a>)</li>
+            <li><strong>Investment Modeling:</strong> U.S. Securities and Exchange Commission (SEC) Investor.gov Tools (<a href="https://www.investor.gov/" class="text-brand-600">investor.gov</a>)</li>
+          </ul>
+        </div>
+
+        <!-- SECTION 5: INSTRUCTOR CANVAS GRADING RUBRIC CHECKLIST -->
+        <div class="pt-4 border-t-2 border-slate-300">
+          <h2 class="text-base font-bold text-slate-900 uppercase tracking-wider mb-2">
+            Section 5: Economics Honors Teacher Grading Rubric
+          </h2>
+          <div class="overflow-x-auto text-xs">
+            <table class="w-full text-left border border-slate-200 rounded">
+              <thead class="bg-slate-100 font-bold text-[10px] text-slate-700 uppercase">
+                <tr>
+                  <th class="py-2 px-3 border-r border-slate-200">Standard / Criterion</th>
+                  <th class="py-2 px-3 border-r border-slate-200">Exemplary (4)</th>
+                  <th class="py-2 px-3 border-r border-slate-200">Proficient (3)</th>
+                  <th class="py-2 px-3 border-r border-slate-200">Developing (2)</th>
+                  <th class="py-2 px-3 text-right">Points</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 text-[11px]">
+                <tr>
+                  <td class="py-2 px-3 font-semibold border-r border-slate-200">1. Earning Income &amp; Florida Taxes (SS.912.FL.2)</td>
+                  <td class="py-2 px-3 border-r border-slate-200">Accurate gross-to-net calculations, FICA &amp; federal brackets, deep FL tax analysis.</td>
+                  <td class="py-2 px-3 border-r border-slate-200">Calculations correct with minor rounding; basic FL tax mention.</td>
+                  <td class="py-2 px-3 border-r border-slate-200">Incomplete tax calculations or missing federal deductions.</td>
+                  <td class="py-2 px-3 text-right font-bold">/ 25</td>
+                </tr>
+                <tr>
+                  <td class="py-2 px-3 font-semibold border-r border-slate-200">2. Housing &amp; Transportation Research (SS.912.FL.3)</td>
+                  <td class="py-2 px-3 border-r border-slate-200">Real verified listings, TCO evaluation, 28% housing adherence, FL PIP/PD auto insurance.</td>
+                  <td class="py-2 px-3 border-r border-slate-200">Realistic figures with minor research detail missing.</td>
+                  <td class="py-2 px-3 border-r border-slate-200">Arbitrary estimates without research citations.</td>
+                  <td class="py-2 px-3 text-right font-bold">/ 25</td>
+                </tr>
+                <tr>
+                  <td class="py-2 px-3 font-semibold border-r border-slate-200">3. 50/30/20 &amp; Marginal Analysis (SS.912.FL.3.5)</td>
+                  <td class="py-2 px-3 border-r border-slate-200">Thorough distinction of Needs vs Wants, inflation contingency, balanced 1-year budget.</td>
+                  <td class="py-2 px-3 border-r border-slate-200">Budget balanced but weak marginal analysis of trade-offs.</td>
+                  <td class="py-2 px-3 border-r border-slate-200">Deficit budget or unaddressed spending imbalance.</td>
+                  <td class="py-2 px-3 text-right font-bold">/ 25</td>
+                </tr>
+                <tr>
+                  <td class="py-2 px-3 font-semibold border-r border-slate-200">4. Emergency Preparedness &amp; Synthesis (SS.912.FL.4, SS.912.E)</td>
+                  <td class="py-2 px-3 border-r border-slate-200">3-6 mo emergency fund established, compound interest analysis, comprehensive synthesis.</td>
+                  <td class="py-2 px-3 border-r border-slate-200">Savings modeled; brief synthesis.</td>
+                  <td class="py-2 px-3 border-r border-slate-200">No emergency buffer or incomplete synthesis.</td>
+                  <td class="py-2 px-3 text-right font-bold">/ 25</td>
+                </tr>
+              </tbody>
+              <tfoot class="bg-slate-50 font-bold border-t border-slate-300">
+                <tr>
+                  <td class="py-2 px-3 text-right border-r border-slate-200" colspan="4">TOTAL EVALUATION SCORE:</td>
+                  <td class="py-2 px-3 text-right text-sm text-brand-700">/ 100</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-slate-900 border-t border-slate-800 text-slate-400 py-6 text-xs text-center no-print mt-12">
+    <div class="max-w-7xl mx-auto px-4 space-y-2">
+      <p class="font-medium text-slate-300">
+        Florida Economics Honors Budget Research Application • Aligned with Florida B.E.S.T. Standards (SS.912.FL.1 - SS.912.FL.6 &amp; SS.912.E)
+      </p>
+      <p class="text-slate-500">
+        Designed for interactive student budget research, economic trade-off analysis, and Canvas PDF submission.
+      </p>
+    </div>
+  </footer>
+
+  <!-- SCRIPT LOGIC: CALCULATIONS, CHARTS, STORAGE & PRINTING -->
+  <script>
+    // State management object
+    const budgetState = {
+      meta: {
+        studentName: '',
+        teacherName: '',
+        period: '',
+        district: 'Orange County / Orlando'
+      },
+      career: {
+        title: 'Registered Nurse',
+        city: 'Orlando-Kissimmee-Sanford',
+        grossSalary: 55000
+      },
+      housing: {
+        rent: 1300,
+        rentersIns: 22,
+        electric: 150,
+        waterTrash: 55,
+        internet: 65,
+        roommates: 1
+      },
+      transport: {
+        vehicleModel: '2021 Toyota Corolla LE',
+        carPayment: 320,
+        autoInsurance: 195,
+        gasFuel: 130,
+        maintenance: 65,
+        tolls: 35
+      },
+      living: {
+        groceries: 340,
+        diningOut: 140,
+        healthcare: 120,
+        cellPhone: 65,
+        personalCare: 50,
+        entertainment: 75,
+        clothing: 60,
+        hobbies: 40
+      },
+      savings: {
+        emergencySave: 250,
+        rothIra: 150,
+        studentLoan: 180,
+        creditCardDebt: 0
+      },
+      reflections: {
+        q1: '',
+        q2: '',
+        q3: '',
+        q4: '',
+        q5: '',
+        q6: '',
+        synthesis: ''
+      }
+    };
+
+    let chartExpensesInstance = null;
+    let chart503020Instance = null;
+
+    // Helper: Format Currency
+    function fmtCur(num) {
+      return '$' + Number(num || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    // Federal Income Tax Estimation (2024 IRS Brackets, Single Filer, Standard Deduction $14,600)
+    function calcFederalIncomeTax(grossAnnual) {
+      const taxable = Math.max(0, grossAnnual - 14600);
+      let tax = 0;
+      if (taxable <= 11600) {
+        tax = taxable * 0.10;
+      } else if (taxable <= 47150) {
+        tax = 1160 + (taxable - 11600) * 0.12;
+      } else if (taxable <= 100525) {
+        tax = 5426 + (taxable - 47150) * 0.22;
+      } else {
+        tax = 17168.50 + (taxable - 100525) * 0.24;
+      }
+      return tax;
+    }
+
+    // Main Recalculate Function
+    function recalculateBudget() {
+      // 1. Gross & Taxes
+      const grossAnnual = Number(document.getElementById('inputGrossSalary').value) || 0;
+      const grossMonthly = grossAnnual / 12;
+
+      const annualFedTax = calcFederalIncomeTax(grossAnnual);
+      const monthlyFedTax = annualFedTax / 12;
+
+      // FICA: Social Security 6.2%, Medicare 1.45%
+      const monthlySS = grossMonthly * 0.062;
+      const monthlyMed = grossMonthly * 0.0145;
+
+      // 401(k) / Pre-tax retirement: 5% of gross
+      const monthlyRetirementPre = grossMonthly * 0.05;
+
+      // Florida State Income Tax = 0%
+      const monthlyStateTax = 0;
+
+      // Monthly Net Take-Home Pay
+      const netMonthly = grossMonthly - (monthlyFedTax + monthlySS + monthlyMed + monthlyRetirementPre + monthlyStateTax);
+
+      // 2. Housing Expenses (factoring roommate share)
+      const roommateShare = Number(document.getElementById('inputRoommates').value) || 1;
+      const baseRent = Number(document.getElementById('inputRent').value) || 0;
+      const rentersIns = Number(document.getElementById('inputRentersIns').value) || 0;
+      const electric = Number(document.getElementById('inputElectric').value) || 0;
+      const waterTrash = Number(document.getElementById('inputWaterTrash').value) || 0;
+      const internet = Number(document.getElementById('inputInternet').value) || 0;
+
+      const monthlyHousing = (baseRent + electric + waterTrash + internet) * roommateShare + rentersIns;
+
+      // 3. Transportation Expenses
+      const carPayment = Number(document.getElementById('inputCarPayment').value) || 0;
+      const autoInsurance = Number(document.getElementById('inputAutoInsurance').value) || 0;
+      const gasFuel = Number(document.getElementById('inputGasFuel').value) || 0;
+      const maintenance = Number(document.getElementById('inputMaintenance').value) || 0;
+      const tolls = Number(document.getElementById('inputTolls').value) || 0;
+      const monthlyTransport = carPayment + autoInsurance + gasFuel + maintenance + tolls;
+
+      // 4. Food, Healthcare & Daily Living
+      const groceries = Number(document.getElementById('inputGroceries').value) || 0;
+      const diningOut = Number(document.getElementById('inputDiningOut').value) || 0;
+      const healthcare = Number(document.getElementById('inputHealthcare').value) || 0;
+      const cellPhone = Number(document.getElementById('inputCellPhone').value) || 0;
+      const personalCare = Number(document.getElementById('inputPersonalCare').value) || 0;
+      const entertainment = Number(document.getElementById('inputEntertainment').value) || 0;
+      const clothing = Number(document.getElementById('inputClothing').value) || 0;
+      const hobbies = Number(document.getElementById('inputHobbies').value) || 0;
+
+      // 5. Savings & Debt
+      const emergencySave = Number(document.getElementById('inputEmergencySave').value) || 0;
+      const rothIra = Number(document.getElementById('inputRothIra').value) || 0;
+      const studentLoan = Number(document.getElementById('inputStudentLoan').value) || 0;
+      const creditCardDebt = Number(document.getElementById('inputCreditCardDebt').value) || 0;
+
+      // 6. Group by Needs, Wants, and Savings
+      // Needs: Housing, Groceries, Transportation, Cell Phone, Healthcare, Student Loan Min
+      const totalNeeds = monthlyHousing + monthlyTransport + groceries + cellPhone + healthcare + studentLoan;
+
+      // Wants: Dining out, Entertainment, Clothing, Personal Care, Hobbies
+      const totalWants = diningOut + entertainment + clothing + personalCare + hobbies;
+
+      // Savings: Emergency savings + Roth IRA + extra debt payoff
+      const totalSavings = emergencySave + rothIra + creditCardDebt;
+
+      const totalMonthlyExpenses = totalNeeds + totalWants + totalSavings;
+      const monthlySurplus = netMonthly - totalMonthlyExpenses;
+
+      // Percentages of Net Pay
+      const pctNeeds = netMonthly > 0 ? ((totalNeeds / netMonthly) * 100).toFixed(1) : 0;
+      const pctWants = netMonthly > 0 ? ((totalWants / netMonthly) * 100).toFixed(1) : 0;
+      const pctSavings = netMonthly > 0 ? ((totalSavings / netMonthly) * 100).toFixed(1) : 0;
+
+      // Debt-to-Income (DTI) = Monthly debt payments / Gross Monthly
+      const totalMonthlyDebtPayments = carPayment + studentLoan + creditCardDebt;
+      const dtiRatio = grossMonthly > 0 ? ((totalMonthlyDebtPayments / grossMonthly) * 100).toFixed(1) : 0;
+
+      // 7. Update Live UI Displays in Stage 1 & Banners
+      document.getElementById('dispGrossMonthly').textContent = fmtCur(grossMonthly);
+      document.getElementById('dispFedTax').textContent = '-' + fmtCur(monthlyFedTax);
+      document.getElementById('dispSocialSecurity').textContent = '-' + fmtCur(monthlySS);
+      document.getElementById('dispMedicare').textContent = '-' + fmtCur(monthlyMed);
+      document.getElementById('dispRetirementPre').textContent = '-' + fmtCur(monthlyRetirementPre);
+      document.getElementById('dispNetMonthly').textContent = fmtCur(netMonthly);
+
+      document.getElementById('kpiGrossAnnual').textContent = fmtCur(grossAnnual);
+      document.getElementById('kpiNetMonthly').textContent = fmtCur(netMonthly);
+      document.getElementById('kpiTotalExpenses').textContent = fmtCur(totalMonthlyExpenses);
+
+      const kpiSurplus = document.getElementById('kpiMonthlySurplus');
+      const kpiSurplusBox = document.getElementById('kpiSurplusBox');
+      if (monthlySurplus >= 0) {
+        kpiSurplus.textContent = '+' + fmtCur(monthlySurplus);
+        kpiSurplus.className = 'text-sm font-bold text-emerald-800';
+        kpiSurplusBox.className = 'p-2 rounded-lg bg-emerald-50 border border-emerald-200';
+      } else {
+        kpiSurplus.textContent = '-' + fmtCur(Math.abs(monthlySurplus));
+        kpiSurplus.className = 'text-sm font-bold text-rose-800';
+        kpiSurplusBox.className = 'p-2 rounded-lg bg-rose-50 border border-rose-200';
+      }
+
+      document.getElementById('kpi503020').textContent = `${pctNeeds}% / ${pctWants}% / ${pctSavings}%`;
+
+      const kpiDti = document.getElementById('kpiDti');
+      if (dtiRatio <= 20) {
+        kpiDti.textContent = `${dtiRatio}% (Healthy)`;
+        kpiDti.className = 'text-sm font-bold text-emerald-800';
+      } else if (dtiRatio <= 36) {
+        kpiDti.textContent = `${dtiRatio}% (Moderate)`;
+        kpiDti.className = 'text-sm font-bold text-amber-800';
+      } else {
+        kpiDti.textContent = `${dtiRatio}% (High Risk)`;
+        kpiDti.className = 'text-sm font-bold text-rose-800';
+      }
+
+      // Stage 2 Housing displays
+      document.getElementById('dispTotalHousing').textContent = fmtCur(monthlyHousing);
+      const targetHousing = grossMonthly * 0.28;
+      document.getElementById('dispTargetHousing').textContent = fmtCur(targetHousing) + '/mo';
+      const actualHousingPct = grossMonthly > 0 ? ((monthlyHousing / grossMonthly) * 100).toFixed(1) : 0;
+      document.getElementById('dispHousingPercent').textContent = `Current: ${actualHousingPct}% of Gross`;
+      const barHousing = document.getElementById('barHousingRatio');
+      barHousing.style.width = Math.min(100, (actualHousingPct / 40) * 100) + '%';
+      if (actualHousingPct <= 30) {
+        barHousing.className = 'bg-emerald-600 h-2.5 rounded-full transition-all duration-300';
+        document.getElementById('txtHousingAffordability').textContent = 'Within standard 28-30% recommended economic boundary.';
+      } else {
+        barHousing.className = 'bg-rose-600 h-2.5 rounded-full transition-all duration-300';
+        document.getElementById('txtHousingAffordability').textContent = 'Warning: Exceeds 30% rule. Consider roommates or lower-cost area.';
+      }
+
+      // Stage 3 Transport display
+      document.getElementById('dispTotalTransport').textContent = fmtCur(monthlyTransport);
+
+      // Stage 5 Emergency targets
+      const threeMo = totalNeeds * 3;
+      const sixMo = totalNeeds * 6;
+      document.getElementById('dispTarget3Mo').textContent = fmtCur(threeMo);
+      document.getElementById('dispTarget6Mo').textContent = fmtCur(sixMo);
+      document.getElementById('dispYearSavingsTotal').textContent = fmtCur(emergencySave * 12) + ' / year';
+
+      // 8. Update Stage 6 / Print Dossier Fields
+      document.getElementById('printStudentName').textContent = document.getElementById('metaStudentName').value || 'Student Name';
+      document.getElementById('printTeacherName').textContent = document.getElementById('metaTeacherName').value || 'Instructor';
+      document.getElementById('printPeriod').textContent = document.getElementById('metaPeriod').value || 'Period 1';
+      document.getElementById('printDistrict').textContent = (document.getElementById('metaDistrict').value || 'Florida Public Schools') + ' / ' + document.getElementById('inputFloridaCity').value;
+
+      document.getElementById('printCareer').textContent = document.getElementById('inputCareerTitle').value || 'Target Profession';
+      document.getElementById('printGrossAnnual').textContent = fmtCur(grossAnnual);
+      document.getElementById('printNetMonthly').textContent = fmtCur(netMonthly);
+      document.getElementById('printYearSavings').textContent = fmtCur((totalSavings + monthlySurplus) * 12);
+
+      // Populate Itemized Table
+      populateItemizedTable(grossMonthly, monthlyHousing, monthlyTransport, groceries, diningOut, healthcare, cellPhone, personalCare, entertainment, clothing, hobbies, emergencySave, rothIra, studentLoan, creditCardDebt, netMonthly, totalMonthlyExpenses, monthlySurplus);
+
+      // Update Chart.js instances if on Stage 6 or initialized
+      updateCharts(monthlyHousing, monthlyTransport, groceries + diningOut, healthcare, totalWants, totalSavings, pctNeeds, pctWants, pctSavings);
+
+      // Sync reflections to print view
+      document.getElementById('printQ1').textContent = document.getElementById('respQ1').value || 'No response provided.';
+      document.getElementById('printQ2').textContent = document.getElementById('respQ2').value || 'No response provided.';
+      document.getElementById('printQ3').textContent = document.getElementById('respQ3').value || 'No response provided.';
+      document.getElementById('printQ4').textContent = document.getElementById('respQ4').value || 'No response provided.';
+      document.getElementById('printQ5').textContent = document.getElementById('respQ5').value || 'No response provided.';
+      document.getElementById('printQ6').textContent = document.getElementById('respQ6').value || 'No response provided.';
+      document.getElementById('printSynthesis').textContent = document.getElementById('respSynthesis').value || 'No response provided.';
+
+      // Save to localStorage
+      autoSaveToStorage();
+    }
+
+    // Populate the 1-Year Itemized Table
+    function populateItemizedTable(grossMonthly, housing, transport, groceries, dining, health, phone, personal, entertainment, clothes, hobbies, emergency, roth, studentLoan, cardDebt, netMonthly, totalExp, surplus) {
+      const tbody = document.getElementById('tableBudgetBody');
+      const items = [
+        { name: 'Housing (Rent & Insurance)', class: 'Need (Fixed)', m: housing },
+        { name: 'Transportation (Auto, Insurance, Gas)', class: 'Need (Fixed/Var)', m: transport },
+        { name: 'Food & Nutrition (Groceries)', class: 'Need (Variable)', m: groceries },
+        { name: 'Healthcare Premium & Out-of-Pocket', class: 'Need (Fixed)', m: health },
+        { name: 'Cellular Mobile Service', class: 'Need (Fixed)', m: phone },
+        { name: 'Student Loan Amortization', class: 'Need (Debt)', m: studentLoan },
+        { name: 'Dining Out & Food Delivery', class: 'Want (Discretionary)', m: dining },
+        { name: 'Entertainment & Digital Media', class: 'Want (Discretionary)', m: entertainment },
+        { name: 'Apparel & Personal Shopping', class: 'Want (Discretionary)', m: clothes },
+        { name: 'Grooming & Personal Care', class: 'Want / Need', m: personal },
+        { name: 'Hobbies, Fitness & Recreation', class: 'Want (Discretionary)', m: hobbies },
+        { name: 'Emergency Liquid Reserve', class: 'Savings (Reserve)', m: emergency },
+        { name: 'Roth IRA Long-Term Investing', class: 'Savings (Growth)', m: roth },
+        { name: 'Revolving Debt Payoff', class: 'Debt Elimination', m: cardDebt }
+      ];
+
+      let rowsHtml = '';
+      items.forEach(it => {
+        const annual = it.m * 12;
+        const pct = netMonthly > 0 ? ((it.m / netMonthly) * 100).toFixed(1) : 0;
+        rowsHtml += `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-1.5 px-3 font-medium text-slate-800">${it.name}</td>
+            <td class="py-1.5 px-3 text-slate-500">${it.class}</td>
+            <td class="py-1.5 px-3 text-right font-medium text-slate-900">${fmtCur(it.m)}</td>
+            <td class="py-1.5 px-3 text-right text-slate-700">${fmtCur(annual)}</td>
+            <td class="py-1.5 px-3 text-right text-slate-500">${pct}%</td>
+          </tr>
+        `;
+      });
+
+      tbody.innerHTML = rowsHtml;
+      document.getElementById('tableTotalMonthly').textContent = fmtCur(totalExp);
+      document.getElementById('tableTotalAnnual').textContent = fmtCur(totalExp * 12);
+
+      const surplusM = document.getElementById('tableSurplusMonthly');
+      const surplusA = document.getElementById('tableSurplusAnnual');
+      surplusM.textContent = (surplus >= 0 ? '+' : '-') + fmtCur(Math.abs(surplus));
+      surplusA.textContent = (surplus >= 0 ? '+' : '-') + fmtCur(Math.abs(surplus * 12));
+    }
+
+    // Initialize or Update Chart.js Charts
+    function updateCharts(housing, transport, food, health, wants, savings, pNeeds, pWants, pSavings) {
+      if (typeof Chart === 'undefined') return;
+      // Donut Chart: Expenses by Category
+      const ctxExp = document.getElementById('chartExpenses');
+      if (ctxExp) {
+        const dataExp = {
+          labels: ['Housing & Utils', 'Transportation', 'Food & Dining', 'Healthcare', 'Other Wants', 'Savings & Investing'],
+          datasets: [{
+            data: [housing, transport, food, health, wants, savings],
+            backgroundColor: ['#2563eb', '#0284c7', '#ea580c', '#10b981', '#f59e0b', '#8b5cf6'],
+            borderWidth: 1
+          }]
+        };
+
+        if (chartExpensesInstance) {
+          chartExpensesInstance.data = dataExp;
+          chartExpensesInstance.update();
+        } else {
+          chartExpensesInstance = new Chart(ctxExp, {
+            type: 'doughnut',
+            data: dataExp,
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } }
+              }
+            }
+          });
+        }
+      }
+
+      // Bar Chart: 50/30/20 Comparison
+      const ctx50 = document.getElementById('chart503020');
+      if (ctx50) {
+        const data50 = {
+          labels: ['Needs', 'Wants', 'Savings'],
+          datasets: [
+            {
+              label: 'Your Budget %',
+              data: [pNeeds, pWants, pSavings],
+              backgroundColor: '#2563eb'
+            },
+            {
+              label: '50/30/20 Standard %',
+              data: [50, 30, 20],
+              backgroundColor: '#94a3b8'
+            }
+          ]
+        };
+
+        if (chart503020Instance) {
+          chart503020Instance.data = data50;
+          chart503020Instance.update();
+        } else {
+          chart503020Instance = new Chart(ctx50, {
+            type: 'bar',
+            data: data50,
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } }
+              },
+              plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } }
+              }
+            }
+          });
+        }
+      }
+    }
+
+    // Word Count Tracker
+    function updateWordCount(inputId, labelId, minWords) {
+      const val = document.getElementById(inputId).value.trim();
+      const count = val ? val.split(/\s+/).length : 0;
+      const el = document.getElementById(labelId);
+      if (count >= minWords) {
+        el.textContent = `${count} words (Satisfies ${minWords}+ honors standard)`;
+        el.className = 'text-[11px] font-semibold text-emerald-600';
+      } else {
+        el.textContent = `${count} words (min. ${minWords} recommended)`;
+        el.className = 'text-[11px] font-medium text-slate-400';
+      }
+    }
+
+    // Tab Navigation Logic
+    function switchTab(stepNum) {
+      document.querySelectorAll('.stage-container').forEach(el => el.classList.add('hidden'));
+      const activeStage = document.getElementById(`stage-${stepNum}`);
+      if (activeStage) {
+        activeStage.classList.remove('hidden');
+      }
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const bStep = btn.getAttribute('data-step');
+        if (bStep === String(stepNum)) {
+          btn.className = 'tab-btn px-4 py-2 rounded-lg text-xs font-semibold border flex items-center gap-2 step-active';
+        } else {
+          btn.className = 'tab-btn px-4 py-2 rounded-lg text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 flex items-center gap-2';
+        }
+      });
+
+      // Recalculate and refresh charts when visiting Stage 6
+      recalculateBudget();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Local Storage Auto-Save
+    function autoSaveToStorage() {
+      try {
+        const data = {
+          metaStudentName: document.getElementById('metaStudentName').value,
+          metaTeacherName: document.getElementById('metaTeacherName').value,
+          metaPeriod: document.getElementById('metaPeriod').value,
+          metaDistrict: document.getElementById('metaDistrict').value,
+          careerTitle: document.getElementById('inputCareerTitle').value,
+          floridaCity: document.getElementById('inputFloridaCity').value,
+          grossSalary: document.getElementById('inputGrossSalary').value,
+          rent: document.getElementById('inputRent').value,
+          rentersIns: document.getElementById('inputRentersIns').value,
+          electric: document.getElementById('inputElectric').value,
+          waterTrash: document.getElementById('inputWaterTrash').value,
+          internet: document.getElementById('inputInternet').value,
+          roommates: document.getElementById('inputRoommates').value,
+          vehicleModel: document.getElementById('inputVehicleModel').value,
+          carPayment: document.getElementById('inputCarPayment').value,
+          autoInsurance: document.getElementById('inputAutoInsurance').value,
+          gasFuel: document.getElementById('inputGasFuel').value,
+          maintenance: document.getElementById('inputMaintenance').value,
+          tolls: document.getElementById('inputTolls').value,
+          groceries: document.getElementById('inputGroceries').value,
+          diningOut: document.getElementById('inputDiningOut').value,
+          healthcare: document.getElementById('inputHealthcare').value,
+          cellPhone: document.getElementById('inputCellPhone').value,
+          personalCare: document.getElementById('inputPersonalCare').value,
+          entertainment: document.getElementById('inputEntertainment').value,
+          clothing: document.getElementById('inputClothing').value,
+          hobbies: document.getElementById('inputHobbies').value,
+          emergencySave: document.getElementById('inputEmergencySave').value,
+          rothIra: document.getElementById('inputRothIra').value,
+          studentLoan: document.getElementById('inputStudentLoan').value,
+          creditCardDebt: document.getElementById('inputCreditCardDebt').value,
+          respQ1: document.getElementById('respQ1').value,
+          respQ2: document.getElementById('respQ2').value,
+          respQ3: document.getElementById('respQ3').value,
+          respQ4: document.getElementById('respQ4').value,
+          respQ5: document.getElementById('respQ5').value,
+          respQ6: document.getElementById('respQ6').value,
+          respSynthesis: document.getElementById('respSynthesis').value
+        };
+        localStorage.setItem('fl_econ_budget_data', JSON.stringify(data));
+      } catch (e) {
+        console.warn('Storage unavailable', e);
+      }
+    }
+
+    function loadFromStorage() {
+      try {
+        const raw = localStorage.getItem('fl_econ_budget_data');
+        if (!raw) return false;
+        const d = JSON.parse(raw);
+        for (const [key, val] of Object.entries(d)) {
+          // saved keys like "grossSalary" belong to boxes like "inputGrossSalary"
+          const el = document.getElementById(key) || document.getElementById('input' + key.charAt(0).toUpperCase() + key.slice(1)) || (key === 'floridaCity' ? document.getElementById('inputFloridaCity') : null);
+          if (el) el.value = val;
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // Load Realistic Example Data (Registered Nurse in Orlando)
+    function loadExampleData() {
+      document.getElementById('metaStudentName').value = 'Jordan Miller';
+      document.getElementById('metaTeacherName').value = 'Dr. Vance';
+      document.getElementById('metaPeriod').value = 'Period 3';
+      document.getElementById('metaDistrict').value = 'Orange County Public Schools';
+
+      document.getElementById('inputCareerTitle').value = 'Registered Nurse (BSN - Emergency Dept)';
+      document.getElementById('inputFloridaCity').value = 'Orlando-Kissimmee-Sanford';
+      document.getElementById('inputGrossSalary').value = '64000';
+
+      document.getElementById('inputRent').value = '1450';
+      document.getElementById('inputRentersIns').value = '24';
+      document.getElementById('inputElectric').value = '160';
+      document.getElementById('inputWaterTrash').value = '55';
+      document.getElementById('inputInternet').value = '70';
+      document.getElementById('inputRoommates').value = '1';
+
+      document.getElementById('inputVehicleModel').value = '2022 Honda Civic Sedan';
+      document.getElementById('inputCarPayment').value = '340';
+      document.getElementById('inputAutoInsurance').value = '210';
+      document.getElementById('inputGasFuel').value = '140';
+      document.getElementById('inputMaintenance').value = '60';
+      document.getElementById('inputTolls').value = '45';
+
+      document.getElementById('inputGroceries').value = '350';
+      document.getElementById('inputDiningOut').value = '150';
+      document.getElementById('inputHealthcare').value = '115';
+      document.getElementById('inputCellPhone').value = '65';
+      document.getElementById('inputPersonalCare').value = '55';
+      document.getElementById('inputEntertainment').value = '80';
+      document.getElementById('inputClothing').value = '65';
+      document.getElementById('inputHobbies').value = '45';
+
+      document.getElementById('inputEmergencySave').value = '300';
+      document.getElementById('inputRothIra').value = '200';
+      document.getElementById('inputStudentLoan').value = '220';
+      document.getElementById('inputCreditCardDebt').value = '0';
+
+      document.getElementById('respQ1').value = `According to the Bureau of Labor Statistics (BLS) and FloridaCommerce data for the Orlando-Kissimmee-Sanford MSA, entering registered nursing requires completing an accredited Associate Degree in Nursing (ADN) or Bachelor of Science in Nursing (BSN) and passing the NCLEX-RN licensing examination. The four-year BSN program at a Florida public university (such as UCF or USF) carries an approximate in-state tuition and fee cost of $26,000 to $32,000.\n\nAt a starting entry salary of $64,000 ($30.77/hr), the human capital investment yields a rapid return on investment (ROI). With net annual earnings exceeding $50,000 and strong projected 10-year job growth in Central Florida healthcare networks, the wage premium comfortably covers the standard 10-year student loan debt service ($220/month) while enabling long-term wealth accumulation.`;
+
+      document.getElementById('respQ2').value = `Florida Constitution Article VII, Section 5 prohibits the levy of an individual state personal income tax. Consequently, Florida workers retain 100% of their taxable state wage base, unlike peer workers in states such as Georgia (up to 5.49%) or New York (6.5%+), which saves this budget approximately $2,800 to $3,500 annually in state income tax withholdings.\n\nTo fund state and local public goods, Florida relies predominantly on a 6.0% state sales and use tax, county discretionary sales surtaxes (such as Orange County's 0.5% or 1.0%), corporate income taxes, and documentary stamps. The economic trade-off is a more regressive consumption-based tax system: essential grocery foods and prescription medicines are exempt, but discretionary consumer purchases and property values bear higher relative taxation. For my individual budget, the 0% state income tax drastically improves monthly cash flow flexibility.`;
+
+      document.getElementById('respQ3').value = `My housing research investigated a 1-bedroom, 720 sq. ft. apartment located in the Lake Baldwin / Winter Park submarket of Orlando at $1,450/month, verified via Zillow and HUD Fair Market Rent datasets. Choosing this location incurs a marginal rental premium of approximately $180/month over outer suburban options in Deltona or Poinciana; however, it reduces my round-trip daily commute from 52 miles to 14 miles.\n\nThrough marginal analysis, this geographic choice saves approximately $110/month in gasoline, Florida Turnpike/SR 408 tolls, and vehicle wear-and-tear. At 27.2% of my gross monthly income, total housing complies with the conservative 28% housing guideline without requiring a roommate, preserving personal study hours while maintaining budgetary solvency.`;
+
+      document.getElementById('respQ4').value = `Evaluating the Total Cost of Ownership (TCO) reveals that the purchase price of a vehicle represents less than 50% of its real 5-year operating burden. For the 2022 Honda Civic, the $340 monthly loan is amplified by $210 in auto insurance, $140 in fuel, $60 in preventive maintenance reserves, and $45 in Central Florida expressway tolls, producing a true monthly mobility expense of $795.\n\nFlorida's mandatory insurance threshold requires $10,000 Personal Injury Protection (PIP) under the state's 'no-fault' insurance statutes and $10,000 Property Damage Liability (PDL). However, because medical injury claims frequently exceed $10,000 and Florida experiences high rates of uninsured motorists and litigation, I budgeted for Bodily Injury Liability ($50k/$100k) to mitigate severe financial ruin, reflecting rational economic risk management.`;
+
+      document.getElementById('respQ5').value = `Applying marginal decision-making to food expenditures, I allocated $350/month to basic grocery cooking (Need) aligned with the USDA Moderate Food Plan, while capping dining out and takeout at $150/month (Want). If food inflation surges by 8% over the next annual cycle, economic substitution and marginal utility principles dictate reducing dining out expenditures by 50% ($75 cut) and substituting store-brand pantry staples rather than compromising health insurance or emergency savings contributions. Discretionary wants serve as the financial shock absorber for the budget.`;
+
+      document.getElementById('respQ6').value = `The time value of money demonstrates that early investments compound exponentially because interest earns interest across compounding periods. Contributing $200 monthly into a tax-advantaged Roth IRA starting at age 22, assuming an average historical 8% annual equity return, accumulates over $680,000 by age 62, whereas delaying contributions by merely 10 years (starting at age 32) cuts the terminal portfolio value by more than half to roughly $298,000.\n\nMy $300 monthly emergency reserve allocation builds a 3-month living cushion of $8,600 within two years. In Florida, this protects against hurricane property deductibles ($1,000) or emergency vehicle repairs without having to liquidate long-term Roth IRA investments at a market loss or incur 24%+ credit card interest debt.`;
+
+      document.getElementById('respSynthesis').value = `This 1-Year Economics Honors Budget Research Dossier demonstrates the rigorous real-world application of fundamental economic principles—scarcity, opportunity costs, marginal analysis, and risk management—within the specific economic landscape of Central Florida. Earning a gross annual salary of $64,000 as a Registered Nurse in Orlando yields an automated take-home net income of $4,128/month after progressive federal income taxes, FICA contributions (6.2% Social Security, 1.45% Medicare), pre-tax 401(k) deductions, and Florida's constitutional 0% state income tax.\n\nThe overall financial allocation adheres closely to the classical 50/30/20 budget framework: Essential Needs comprise 51.5% ($2,125/month), Discretionary Wants account for 28.1% ($1,160/month), and Liquid Savings plus Debt Retirement total 20.4% ($843/month). My debt-to-income (DTI) ratio stands at a healthy 10.5%, well beneath the hazardous 36% threshold.\n\nStress testing the budget against Florida-specific economic vulnerabilities—including hurricane deductibles and sudden automotive transmission failures—reveals that the $300/month emergency reserve absorbs unexpected shocks without incurring destructive high-interest revolving credit. Through deliberate delayed gratification, disciplined substitution, and compound interest utilization, this financial plan establishes both immediate solvency and enduring economic mobility.`;
+
+      recalculateBudget();
+      ['respQ1', 'respQ2', 'respQ3', 'respQ4', 'respQ5', 'respQ6', 'respSynthesis'].forEach((id, idx) => {
+        const qNum = idx < 6 ? idx + 1 : 7;
+        const minW = idx < 6 ? 75 : 150;
+        updateWordCount(id, `wc-q${qNum}`, minW);
+      });
+    }
+
+    // Attach Event Listeners on DOM Loaded
+    document.addEventListener('DOMContentLoaded', () => {
+      // Set current date on print document
+      const d = new Date();
+      const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      document.getElementById('dispPrintDate').innerHTML = `<strong>Date:</strong> ${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+
+      // Tab navigation
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const step = btn.getAttribute('data-step');
+          switchTab(step);
+        });
+      });
+
+      document.querySelectorAll('.btn-next').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const nextStep = btn.getAttribute('data-next');
+          switchTab(nextStep);
+        });
+      });
+
+      document.querySelectorAll('.btn-prev').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const prevStep = btn.getAttribute('data-prev');
+          switchTab(prevStep);
+        });
+      });
+
+      // All input changes trigger recalculation
+      const allInputs = document.querySelectorAll('input, select, textarea');
+      allInputs.forEach(inp => {
+        inp.addEventListener('input', () => {
+          recalculateBudget();
+        });
+      });
+
+      // Word count listeners
+      const questions = [
+        { id: 'respQ1', wc: 'wc-q1', min: 75 },
+        { id: 'respQ2', wc: 'wc-q2', min: 75 },
+        { id: 'respQ3', wc: 'wc-q3', min: 75 },
+        { id: 'respQ4', wc: 'wc-q4', min: 75 },
+        { id: 'respQ5', wc: 'wc-q5', min: 75 },
+        { id: 'respQ6', wc: 'wc-q6', min: 75 },
+        { id: 'respSynthesis', wc: 'wc-q7', min: 150 }
+      ];
+      questions.forEach(q => {
+        const el = document.getElementById(q.id);
+        if (el) {
+          el.addEventListener('input', () => updateWordCount(q.id, q.wc, q.min));
+        }
+      });
+
+      // Quick Prepopulate Button
+      document.getElementById('btnPrepopulate').addEventListener('click', () => {
+        loadExampleData();
+      });
+
+      // Economic Shock Buttons
+      document.querySelectorAll('.btn-shock').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cost = Number(btn.getAttribute('data-cost'));
+          const shock = btn.getAttribute('data-shock');
+          const emergencyMonthly = Number(document.getElementById('inputEmergencySave').value) || 0;
+          const monthsToRecover = emergencyMonthly > 0 ? (cost / emergencyMonthly).toFixed(1) : '∞';
+
+          const box = document.getElementById('shockResultBox');
+          const txt = document.getElementById('shockResultText');
+          box.classList.remove('hidden');
+
+          if (shock === 'hurricane') {
+            txt.innerHTML = `⚠️ <strong>Hurricane Shock Applied ($${cost}):</strong> Your planned emergency savings ($${emergencyMonthly}/mo) can fully absorb this deductible in <strong>${monthsToRecover} months</strong> without requiring high-interest borrowing. Opportunity cost: Delayed discretionary spending.`;
+          } else if (shock === 'repair') {
+            txt.innerHTML = `⚠️ <strong>Auto Repair Shock Applied ($${cost}):</strong> Recoverable in <strong>${monthsToRecover} months</strong> of emergency savings allocation. Without this fund, a credit card at 24% APR would add over $180 in finance charges.`;
+          } else {
+            txt.innerHTML = `⚠️ <strong>Healthcare Shock Applied ($${cost}):</strong> Recoverable in <strong>${monthsToRecover} months</strong> of monthly emergency savings. Demonstrates the critical role of liquid reserves alongside insurance coverage.`;
+          }
+        });
+      });
+
+      // Print Button (Triggers Browser Save to PDF)
+      const doPrint = () => {
+        // Switch to stage 6 first so print dossier is active
+        switchTab(6);
+        if (window.SC_DOSSIER) window.SC_DOSSIER.onExport();
+        setTimeout(() => {
+          window.print();
+        }, 200);
+      };
+      document.getElementById('btnQuickPrint').addEventListener('click', doPrint);
+      document.getElementById('btnPrintDossier').addEventListener('click', doPrint);
+
+      // JSON Export Progress
+      document.getElementById('btnExportJson').addEventListener('click', () => {
+        try {
+          const raw = localStorage.getItem('fl_econ_budget_data');
+          if (!raw) return;
+          const blob = new Blob([raw], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const student = (document.getElementById('metaStudentName').value || 'Student').replace(/\s+/g, '_');
+          a.href = url;
+          a.download = `Florida_Econ_Honors_Budget_${student}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+        } catch (e) {
+          console.error(e);
+        }
+      });
+
+      // JSON Import Progress
+      document.getElementById('fileImportJson').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          try {
+            const data = JSON.parse(event.target.result);
+            for (const [key, val] of Object.entries(data)) {
+              const el = document.getElementById(key) || document.getElementById('input' + key.charAt(0).toUpperCase() + key.slice(1));
+              if (el) el.value = val;
+            }
+            recalculateBudget();
+            questions.forEach(q => updateWordCount(q.id, q.wc, q.min));
+          } catch (err) {
+            console.error('Failed to parse JSON', err);
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // Try loading previous session or initialize with defaults
+      const loaded = loadFromStorage();
+      if (!loaded) {
+        recalculateBudget();
+      } else {
+        recalculateBudget();
+        questions.forEach(q => updateWordCount(q.id, q.wc, q.min));
+      }
+    });
+  </script>
+
+  <!-- SMITH'S CLASSROOM LINK: XP reward when a complete dossier is exported -->
+  <script>
+    (function () {
+      var KEY = 'budgetDossier.v1';
+      var NEED = [['respQ1', 75], ['respQ2', 75], ['respQ3', 75], ['respQ4', 75], ['respQ5', 75], ['respQ6', 75], ['respSynthesis', 150]];
+      function words(id) {
+        var el = document.getElementById(id);
+        var v = el ? el.value.trim() : '';
+        return v ? v.split(/\s+/).length : 0;
+      }
+      function state() { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } }
+      function complete() {
+        var name = (document.getElementById('metaStudentName').value || '').trim();
+        return !!name && NEED.every(function (n) { return words(n[0]) >= n[1]; });
+      }
+      function toast(msg) {
+        var t = document.createElement('div');
+        t.className = 'no-print';
+        t.textContent = msg;
+        t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#065f46;color:#fff;padding:12px 18px;border-radius:12px;font:600 14px system-ui;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,.25)';
+        document.body.appendChild(t);
+        setTimeout(function () { t.remove(); }, 5000);
+      }
+      window.SC_DOSSIER = {
+        complete: complete,
+        onExport: function () {
+          var s = state();
+          if (s.paid) return;
+          if (!complete()) {
+            toast('Tip: fill in your name and reach every word minimum to earn your XP in Smith\'s Classroom.');
+            return;
+          }
+          s.paid = true; s.at = Date.now();
+          try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
+          try {
+            var box = JSON.parse(localStorage.getItem('world.outbox') || '[]');
+            box.push({ type: 'award', id: 'budget_dossier', coins: 5, xp: 300, label: 'Budget Research Dossier' });
+            localStorage.setItem('world.outbox', JSON.stringify(box));
+          } catch (e) {}
+          try { if (window.parent !== window) window.parent.postMessage({ world: 'outbox' }, location.origin); } catch (e) {}
+          toast('🎉 Dossier complete! +300 XP and 5 coins in Smith\'s Classroom.');
+        }
+      };
+    })();
+  </script>
+</body>
+</html>
