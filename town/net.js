@@ -267,20 +267,35 @@ function API(store){
 }
 
 /* ------------------------------------------------------------------ boot */
-let resolveNet; window.TOWN_NET = new Promise(r => resolveNet = r);
+let resolveNet, netDone = false; window.TOWN_NET = new Promise(r => resolveNet = r);
+const finishNet = api => { if (netDone) return; netDone = true; resolveNet(api); };
+/* The cloud SDK is one big file. On a slow or filtered school connection its download can stall with no
+   error at all, which used to leave the Town on "Opening the Town…" forever. Now: retry the download
+   (skipping any cached copy) after 10 s and again after 25 s, and after 40 s tell the page so it can offer
+   a "Fix it" button. Students are never silently dropped into practice mode by a slow download. */
+const netStuck = why => { if (netDone || window.TOWN_NET_STUCK) return; window.TOWN_NET_STUCK = why || "slow"; console.warn("town: cloud SDK is stuck:", why); window.dispatchEvent(new Event("town-net-stuck")); };
 function start(){
   const cfg = window.TOWN_FIREBASE;
   const inPreview = /claude\.ai|claudeusercontent|anthropic/.test(location.hostname) || location.protocol === "blob:";
   if (cfg && !inPreview) {
-    const go = () => { try { resolveNet(API(CloudStore(cfg))); } catch(e){ console.warn("town: cloud failed, practice mode", e); resolveNet(API(LocalStore())); } };
+    const go = () => { try { finishNet(API(CloudStore(cfg))); } catch(e){ console.warn("town: cloud failed, practice mode", e); finishNet(API(LocalStore())); } };
     if (window.FBSDK) go();
     else {
-      window.addEventListener("fbsdk-ready", go, {once:true});
-      const s = document.createElement("script"); s.src = "vendor/firebase-bundle.js"; s.async = true;
-      s.onerror = () => { console.warn("town: SDK failed to load, practice mode"); resolveNet(API(LocalStore())); };
-      document.head.appendChild(s);
+      window.addEventListener("fbsdk-ready", go);
+      let tries = 0, failed = 0;
+      const load = () => { if (netDone || window.FBSDK) return; tries++;
+        const s = document.createElement("script"); s.src = "vendor/firebase-bundle.js" + (tries > 1 ? "?retry=" + Date.now() : ""); s.async = true;
+        s.onerror = () => { failed++; console.warn("town: SDK download failed (try " + tries + ")");
+          if (tries < 3) setTimeout(load, 1500); else if (failed >= 3) { console.warn("town: SDK failed to load, practice mode"); finishNet(API(LocalStore())); } };
+        /* loaded but never started (a broken or half-cached copy): try a fresh copy */
+        s.onload = () => setTimeout(() => { if (!netDone && !window.FBSDK) { if (tries < 3) load(); else netStuck("sdk"); } }, 2500);
+        document.head.appendChild(s); };
+      load();
+      setTimeout(() => { if (!netDone && !window.FBSDK && tries < 2) load(); }, 10000);
+      setTimeout(() => { if (!netDone && !window.FBSDK && tries < 3) load(); }, 25000);
+      setTimeout(() => { if (!netDone) netStuck("slow"); }, 40000);
     }
-  } else resolveNet(API(LocalStore()));
+  } else finishNet(API(LocalStore()));
 }
 start();
 })();
