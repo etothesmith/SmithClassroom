@@ -201,7 +201,7 @@ function sfx(kind){ const ac = audio(); if (!ac || muted) return; const t = ac.c
 let BANK = QUESTION_BANK.slice(), HUB_BANK = false;
 function loadHubBank(done){
   if (location.protocol === "file:") return done();
-  const files = ["../content.js", "../bank_plus.js", "../bank_plus2.js"]; let i = 0;
+  const files = ["../content.js", "../bank_plus.js", "../bank_plus2.js", "../bank_plus3.js"]; let i = 0;
   const next = () => { if (i >= files.length) return convert(); const s = document.createElement("script"); s.src = files[i++]; s.onload = next; s.onerror = () => (i === 1 ? done() : convert()); document.head.appendChild(s); };
   const convert = () => { try { if (typeof PACKS === "undefined") return done(); const out = [];
       PACKS.forEach(p => p.units.forEach(u => { const id = u.id || "", subj = id.startsWith("ap-m") ? "macro" : id.startsWith("eh-") ? "econ" : (id.startsWith("gov-") || id.startsWith("apg-")) ? "gov" : null; if (!subj) return;

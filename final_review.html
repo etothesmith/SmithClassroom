@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Final Exam Review · Smith's Classroom</title>
+<!-- Everything is local: the school network blocks outside CDNs. -->
+<style>
+:root{--char:#1c1a2e;--paper:#fffaf0;--gold:#f5c542;--gold2:#c9a227;--blue:#2f6fed;--green:#1f9d55;--red:#d64545;--muted:#6b6880;--soft:#f3eee2;--line:#e2dccb}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--char);background:linear-gradient(180deg,#fdf6e3,#f6efdf)}
+#app{max-width:980px;margin:0 auto;padding:14px 14px 60px}
+h1,h2,h3{margin:.2em 0;line-height:1.15}
+h1{font-size:30px}h2{font-size:24px}h3{font-size:19px}
+.card{background:#fff;border:2.5px solid var(--char);border-radius:18px;box-shadow:0 5px 0 var(--char);padding:16px 18px;margin:14px 0}
+.eyebrow{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+.btn{font:inherit;font-weight:800;border:2.5px solid var(--char);border-radius:14px;padding:10px 16px;background:#fff;color:var(--char);cursor:pointer;box-shadow:0 3px 0 var(--char);min-height:46px}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--char)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.gold{background:var(--gold)}.btn.blue{background:var(--blue);color:#fff}.btn.green{background:var(--green);color:#fff}
+.btn.big{font-size:20px;padding:14px 22px;min-height:60px}
+.btn.small{padding:6px 10px;min-height:0;font-size:14px;box-shadow:0 2px 0 var(--char)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.lang{display:flex;gap:4px}.lang button{font:inherit;font-weight:800;border:2px solid var(--char);background:#fff;border-radius:10px;padding:4px 10px;cursor:pointer}
+.lang button.on{background:var(--char);color:#fff}
+.unit{border:2px solid var(--line);border-radius:14px;padding:10px 12px;background:#fffdf7}
+.unit .nm{font-weight:800}
+.bar{height:12px;border-radius:8px;background:#ece6d6;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,#f7c76b,#f08c2e)}
+.bar i.ok{background:linear-gradient(90deg,#6ad68f,#1f9d55)}
+.pill{display:inline-block;font-size:13px;font-weight:800;border-radius:999px;padding:2px 10px;border:2px solid var(--char);background:#fff}
+.pill.ok{background:#d9f5e3}.pill.mid{background:#fff1c9}.pill.new{background:#eee}
+.hud{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.clock{font:800 28px ui-monospace,Menlo,Consolas,monospace;background:var(--char);color:var(--gold);border-radius:12px;padding:4px 14px}
+.q{font-size:20px;font-weight:700;margin:8px 0 12px}
+.opts{display:grid;gap:10px}
+.opt{font:inherit;text-align:left;border:2.5px solid var(--char);border-radius:14px;padding:12px 14px;background:#fff;cursor:pointer;box-shadow:0 3px 0 var(--char);min-height:52px}
+.opt:hover:not(:disabled){background:#fff7dd}
+.opt.right{background:#d9f5e3;border-color:var(--green)}.opt.wrong{background:#fde2e2;border-color:var(--red)}
+.opt.gone{visibility:hidden}
+.opt:disabled{cursor:default;color:var(--char);opacity:1}
+.hintbox{background:#fff7dd;border:2px dashed var(--gold2);border-radius:12px;padding:10px 12px;margin:10px 0}
+.fb{border-radius:12px;padding:10px 14px;margin:12px 0;border:2px solid}
+.fb.ok{background:#e9f9ef;border-color:var(--green)}.fb.no{background:#fdeeee;border-color:var(--red)}
+.remember{background:#eef4ff;border:2.5px solid var(--blue);border-radius:16px;padding:14px 16px;margin:10px 0}
+.remember li{margin:8px 0}
+.tip{background:var(--char);color:#fff;border-radius:12px;padding:10px 14px;margin:10px 0}
+.tip b{color:var(--gold)}
+.again{display:inline-block;background:#fde2e2;border:2px solid var(--red);border-radius:10px;padding:2px 8px;font-weight:800;font-size:14px}
+.pause{position:fixed;inset:0;background:rgba(28,26,46,.75);display:flex;align-items:center;justify-content:center;z-index:50}
+.pause .card{max-width:420px;text-align:center}
+.board{display:grid;gap:8px}
+.board .h{background:var(--char);color:#fff;border-radius:10px;padding:8px;font-weight:800;font-size:14px;text-align:center;display:flex;align-items:center;justify-content:center;min-height:56px}
+.tile{font:800 24px system-ui;background:var(--blue);color:var(--gold);border:2.5px solid var(--char);border-radius:12px;min-height:64px;cursor:pointer;box-shadow:0 3px 0 var(--char)}
+.tile:disabled{background:#cfd3e2;color:#9aa;cursor:default;box-shadow:none}
+.score{font:800 26px system-ui}
+.teach{border:2.5px solid var(--char);border-radius:18px;background:#fff;padding:18px 20px;box-shadow:0 5px 0 var(--char)}
+.teach .big{font-size:26px;font-weight:800;margin:4px 0}
+.teach .idea{font-size:19px;margin:8px 0 12px}
+.fun{background:#fff1c9;border:2.5px dashed var(--gold2);border-radius:14px;padding:12px 14px;font-size:18px}
+.dots{display:flex;gap:6px;justify-content:center;margin:10px 0}.dots i{width:10px;height:10px;border-radius:50%;background:#ddd;border:1.5px solid var(--char)}.dots i.on{background:var(--gold)}
+.sheet h3{margin-top:18px;border-bottom:2px solid var(--line);padding-bottom:4px}
+.sheet li{margin:6px 0}
+.center{text-align:center}
+table.sum{width:100%;border-collapse:collapse;font-size:15px}table.sum td,table.sum th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
+.cert{display:block;max-width:100%;margin:10px auto;border:2px solid var(--char);border-radius:10px}
+@media print{body{background:#fff}.noprint{display:none!important}.card{box-shadow:none;border-width:1px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="content.js"></script>
+<script src="bank_plus.js"></script>
+<script src="bank_plus2.js"></script>
+<script src="bank_plus3.js"></script>
+<script src="final_review_data.js"></script>
+<script src="final_review_teach.js"></script>
+<script>
+(function(){
+"use strict";
+/* ============================================================================
+   FINAL EXAM REVIEW
+   Monday: a 25-minute review (repeatable every day) that walks every unit,
+   with must-know reminders, 💡 hints, ✂️ 50/50, and missed questions that come
+   back until they're right. Tuesday: Smith's Challenge (the game show) uses the
+   same question bank, so the Game Show Warm-up here runs on its rules.
+   Progress is kept in localStorage "finalReview.v1" (synced with the Town save).
+   ========================================================================== */
+const D = window.FINAL_REVIEW, KEY = "finalReview.v1";
+/* content.js declares PACKS with const: a global binding, not a window property */
+const ALLP = () => (typeof PACKS !== "undefined" ? PACKS : []);
+const qs = new URLSearchParams(location.search);
+const FAST = (() => { try { return localStorage.getItem("fr.fast") === "1"; } catch(e){ return false; } })();
+const SESSION_SECS = FAST ? 12 : 25 * 60, IDLE_SECS = FAST ? 9999 : 90, MIN_Q = FAST ? 3 : 15, PASS = 70;
+const parentS = (() => { try { return window.parent !== window && window.parent.S ? window.parent.S : null; } catch(e){ return null; } })();
+let S = load();
+if (qs.get("lang")) S.lang = qs.get("lang") === "es" ? "es" : "en"; else if (!S.lang && parentS) S.lang = parentS.lang === "es" ? "es" : "en";
+if (!S.lang) S.lang = "en";
+if (qs.get("name")) S.name = qs.get("name"); else if (parentS && parentS.name) S.name = parentS.name;
+if (qs.get("pack") && D.courses[qs.get("pack")]) S.pack = qs.get("pack");
+const app = document.getElementById("app");
+const L = x => x == null ? "" : typeof x === "string" ? x : Array.isArray(x) ? (S.lang === "es" ? x[1] || x[0] : x[0]) : (x[S.lang] || x.en || "");
+const W = (en, es) => S.lang === "es" ? es : en;
+const E = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+function load(){ const base = () => ({units:{}, seen:{}, miss:{}, mk:{}, tk:{}, taught:{}, sessions:[], paid:{}, warm:{}}); try { return Object.assign(base(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch(e){ return base(); } }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+function outbox(ev){ try { const b = JSON.parse(localStorage.getItem("world.outbox") || "[]"); b.push(ev); localStorage.setItem("world.outbox", JSON.stringify(b)); } catch(e){}
+  try { if (window.parent !== window) window.parent.postMessage({world:"outbox"}, location.origin); } catch(e){} }
+
+/* ---------------------------------------------------------------- the bank (same as the game show) */
+const PACK = () => ALLP().find(p => p.id === S.pack);
+const UNITS = () => { const p = PACK(); return p ? p.units.filter(u => (u.items || []).some(isMC)) : []; };
+const isMC = i => i && i.type === "mcq" && i.c && (i.c.en || []).length >= 2 && typeof i.a === "number";
+const unitOf = id => UNITS().find(u => u.id === id);
+const itemsOf = u => (u.items || []).filter(isMC);
+const TK = uid => (window.FINAL_TEACH || {})[uid] || [];
+const R = uid => (D.units[uid] || {must:[], hints:{}, hint:["",""]});
+/* which hint goes with a question: its topic tag, or the best keyword match, or the unit's own hint */
+function hintFor(u, it){
+  const r = R(u.id); if (it.topic && r.hints[it.topic]) return r.hints[it.topic].t;
+  const text = (L(it.q) + " " + (it.q.en || "")).toLowerCase(); let best = null, bs = 0;
+  const pools = u.id === "gov-u6" ? ["gov-u1","gov-u2","gov-u3","gov-u4","gov-u5"].map(R) : [r];
+  pools.forEach(pr => Object.values(pr.hints || {}).forEach(h => { const sc = h.k.split(" ").filter(w => w.length > 2 && text.includes(w)).length; if (sc > bs) { bs = sc; best = h; } }));
+  return best ? best.t : r.hint;
+}
+/* the must-know reminder that best fits a missed question */
+function reminderFor(u, it){
+  const r = R(u.id), text = (it.q.en || "").toLowerCase() + " " + ((it.c.en || [])[it.a] || "").toLowerCase();
+  let best = r.must[0], bs = -1;
+  r.must.forEach(m => { const sc = m[0].toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 3 && text.includes(w)).length; if (sc > bs) { bs = sc; best = m; } });
+  return best;
+}
+
+/* ---------------------------------------------------------------- mastery */
+const hist = uid => (S.units[uid] = S.units[uid] || {h:[]}).h;
+function mastery(uid){ const h = hist(uid).slice(-10); return h.length ? Math.round(h.filter(Boolean).length / h.length * 100) : null; }
+function status(uid){ const h = hist(uid), m = mastery(uid);
+  if (!h.length) return ["new", W("Not started","Sin empezar")];
+  if (h.length >= 8 && m >= 80) return ["ok", W("Basics locked in ✅","Bases dominadas ✅")];
+  return ["mid", W("Building","En progreso")]; }
+const unitTitle = u => L(u.title).replace(/\s*\((SS|Florida)[^)]*\)\s*$/, "");
+
+/* ---------------------------------------------------------------- screens */
+function langBtns(){ return `<div class="lang noprint"><button class="${S.lang === "en" ? "on" : ""}" onclick="FR.lang('en')">EN</button><button class="${S.lang === "es" ? "on" : ""}" onclick="FR.lang('es')">ES</button></div>`; }
+function header(sub){ const c = D.courses[S.pack];
+  return `<div class="top"><div><div class="eyebrow">${E(sub || W("Final Exam Review","Repaso para el examen final"))}</div><h1>${c ? E(L(c.exam)) : W("Final Exam Review","Repaso para el examen final")}</h1>
+    ${c ? `<div class="muted" style="font-size:14px">${W("Built on","Basado en")} ${E(c.std)} · ${W("same questions as Smith's Challenge","las mismas preguntas que El reto de Smith")}</div>` : ""}</div>${langBtns()}</div>`; }
+
+function pickCourse(){
+  app.innerHTML = `<div class="card">${header()}<p>${W("Which class are you reviewing for?","¿Para qué clase repasas?")}</p>
+    <div class="grid">${Object.entries(D.courses).filter(([id]) => ALLP().some(p => p.id === id)).map(([id, c]) => { const p = ALLP().find(x => x.id === id);
+      return `<button class="btn big" style="text-align:left" onclick="FR.course('${id}')">${E(L(p.name))}<div class="muted" style="font-size:14px;font-weight:600">${E(c.std)}</div></button>`; }).join("")}</div></div>`;
+}
+
+function home(){
+  stopClock(); QT = null; window.scrollTo(0, 0);
+  if (!PACK()) return pickCourse();
+  const us = UNITS(), locked = us.filter(u => status(u.id)[0] === "ok").length, c = D.courses[S.pack];
+  const mins = Math.round(S.sessions.filter(s => s.pack === S.pack).reduce((a, s) => a + (s.secs || 0), 0) / 60);
+  const done = S.sessions.filter(s => s.pack === S.pack && s.full).length;
+  app.innerHTML = `<div class="card">${header()}
+    <div class="hud" style="margin-top:10px"><div><b>${W("Exam readiness","Preparación")}:</b> ${locked}/${us.length} ${W("units with the basics locked in","unidades con las bases dominadas")}</div>
+      <div class="muted">${done} ${W("full sessions","sesiones completas")} · ${mins} ${W("min reviewed","min repasados")}</div></div>
+    <div class="bar" style="height:16px"><i class="${locked === us.length ? "ok" : ""}" style="width:${us.length ? locked / us.length * 100 : 0}%"></i></div></div>
+  <div class="grid">
+    <div class="card"><div class="eyebrow">📅 ${W("Every day","Cada día")}</div><h2>${W("25-Minute Review","Repaso de 25 minutos")}</h2>
+      <p>${W("Walks through every unit: two must-know reminders, then questions. Hints and 50/50 when you're stuck. Anything you miss comes back until you get it.","Recorre cada unidad: dos recordatorios clave y luego preguntas. Pistas y 50/50 si te atoras. Lo que falles vuelve hasta que lo aciertes.")}</p>
+      <p class="muted" style="font-size:14px">${W(`Finish 25 minutes with ${PASS}%+ to earn a certificate and XP (once a day).`,`Termina 25 minutos con ${PASS}%+ para ganar un certificado y XP (una vez al día).`)}</p>
+      <button class="btn gold big" onclick="FR.start()">▶ ${W("Start my 25 minutes","Empezar mis 25 minutos")}</button></div>
+    <div class="card"><div class="eyebrow">🎤 ${W("Tuesday prep","Para el martes")}</div><h2>${W("Game Show Warm-up","Calentamiento del concurso")}</h2>
+      <p>${W("Practice Smith's Challenge rules: 3 seconds to read, then a fast answer. Same units and questions the show uses.","Practica las reglas de El reto de Smith: 3 segundos para leer y luego responde rápido. Las mismas unidades y preguntas del concurso.")}</p>
+      ${S.warm[S.pack] ? `<p class="muted">${W("Your best","Tu mejor")}: <b>${S.warm[S.pack]}</b></p>` : ""}
+      <button class="btn blue big" onclick="FR.warm()">🎤 ${W("Play the warm-up","Jugar el calentamiento")}</button></div>
+    <div class="card"><div class="eyebrow">⚡ ${W("Start here","Empieza aquí")}</div><h2>${W("Quick Teach","Clase rápida")}</h2>
+      <p>${W("A 2-minute lesson for each unit with fun examples that make it stick, then a 2-question check.","Una lección de 2 minutos por unidad con ejemplos divertidos para recordarla, y luego 2 preguntas.")}</p>
+      <p class="muted" style="font-size:14px">${us.filter(u => S.taught[u.id]).length}/${us.length} ${W("units taught","unidades vistas")}</p>
+      <button class="btn green big" onclick="FR.teach()">⚡ ${W("Quick Teach","Clase rápida")}</button></div>
+    <div class="card"><div class="eyebrow">📋 ${W("Study anytime","Estudia cuando quieras")}</div><h2>${W("Must-Know Sheet","Hoja de lo esencial")}</h2>
+      <p>${W("Every unit's key ideas, memory hooks and test traps on one page. Print it or read it before class.","Las ideas clave, trucos de memoria y trampas del examen de cada unidad en una página. Imprímela o léela antes de clase.")}</p>
+      <button class="btn big" onclick="FR.sheet()">📋 ${W("Open the sheet","Abrir la hoja")}</button></div>
+  </div>
+  <div class="card"><h2>${W("Your units","Tus unidades")}</h2><p class="muted" style="font-size:14px">${W("A unit is \"locked in\" at 80%+ on your last 10 questions (8 or more answered).","Una unidad queda \"dominada\" con 80%+ en tus últimas 10 preguntas (mínimo 8).")}</p>
+    <div class="grid">${us.map(u => { const [k, t] = status(u.id), m = mastery(u.id), w = c.weights && c.weights[u.id];
+      return `<div class="unit"><div class="nm">${E(unitTitle(u))}</div>${w ? `<div class="muted" style="font-size:13px">${W("AP exam weight","Peso en el examen AP")}: ${w}</div>` : ""}
+        <div class="bar"><i class="${k === "ok" ? "ok" : ""}" style="width:${m || 0}%"></i></div><span class="pill ${k}">${t}</span> ${m != null ? `<span class="muted" style="font-size:14px">${m}%</span>` : ""}</div>`; }).join("")}</div>
+    ${Object.keys(D.courses).length > 1 ? `<p class="noprint" style="margin-top:12px"><button class="btn small" onclick="FR.course('')">${W("Switch class","Cambiar de clase")}</button></p>` : ""}</div>`;
+}
+
+/* ---------------------------------------------------------------- the 25-minute session */
+let SS = null, clockT = null;
+function stopClock(){ if (clockT) clearInterval(clockT); clockT = null; }
+function startSession(){
+  const us = UNITS(); if (!us.length) return home();
+  /* first pass: every unit in order (the basics of each), weakest first after that */
+  SS = {pack:S.pack, secs:0, n:0, ok:0, pts:0, hints:0, visits:0, order:us.map(u => u.id), asked:[], retry:[], perUnit:{}, last:Date.now(), unit:null, left:0, used5050:false, done:false};
+  stopClock();
+  clockT = setInterval(() => { if (!SS || SS.done) return stopClock();
+    const idle = (Date.now() - SS.last) / 1000 > IDLE_SECS;
+    if (document.visibilityState === "visible" && !idle) SS.secs++;
+    else if (idle) showPause();
+    drawClock(); }, 1000);
+  nextVisit();
+}
+function remaining(){ return Math.max(0, SESSION_SECS - SS.secs); }
+function drawClock(){ const el = document.getElementById("clk"); if (!el || !SS) return; const r = remaining();
+  el.textContent = `${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")}`; }
+function showPause(){ if (document.getElementById("pz")) return;
+  const d = document.createElement("div"); d.className = "pause"; d.id = "pz";
+  d.innerHTML = `<div class="card"><h2>⏸ ${W("Paused","En pausa")}</h2><p>${W("The clock only counts while you're working. Ready to keep going?","El reloj solo cuenta mientras trabajas. ¿Listo para seguir?")}</p><button class="btn gold big" onclick="FR.resume()">${W("Keep going","Seguir")}</button></div>`;
+  document.body.appendChild(d); }
+function weakestUnit(){
+  const us = UNITS(); return us.map(u => ({u, m: mastery(u.id) == null ? -1 : mastery(u.id), seen: SS.perUnit[u.id] ? SS.perUnit[u.id].v : 0}))
+    .sort((a, b) => a.m - b.m || a.seen - b.seen)[0].u.id; }
+function nextVisit(){
+  if (remaining() <= 0) return endSession(true);
+  const uid = SS.visits < SS.order.length ? SS.order[SS.visits] : weakestUnit();
+  SS.visits++; SS.unit = uid; SS.left = 3; SS.used5050 = false;
+  const pu = SS.perUnit[uid] = SS.perUnit[uid] || {v:0, n:0, ok:0}; pu.v++;
+  rememberCard(uid);
+}
+function rememberCard(uid){
+  const u = unitOf(uid), r = R(uid), m = r.must, i = (S.mk[uid] | 0) % Math.max(1, m.length), two = m.length ? [m[i], m[(i + 1) % m.length]] : [];
+  S.mk[uid] = (i + 2) % Math.max(1, m.length); save();
+  const first = SS.perUnit[uid] && SS.perUnit[uid].v === 1, cards = TK(uid), tc = first && cards.length ? cards[(S.tk[uid] | 0) % cards.length] : null;
+  if (tc) { S.tk[uid] = ((S.tk[uid] | 0) + 1) % cards.length; save(); }
+  app.innerHTML = `${sessHud()}<div class="card"><div class="eyebrow">🧠 ${W("Remember","Recuerda")} · ${E(unitTitle(u))}</div>
+    ${tc ? `<div class="fun" style="margin:8px 0"><b>⚡ ${E(L(tc[0]))}:</b> ${E(L(tc[1]))}<div style="margin-top:6px">🎉 ${E(L(tc[2]))}</div></div>` : ""}
+    <div class="remember"><ul>${two.map(x => `<li>${E(L(x))}</li>`).join("")}</ul></div>
+    <p class="muted" style="font-size:14px">${W("Read both, then try 3 questions on this unit.","Lee las dos y luego responde 3 preguntas de esta unidad.")}</p>
+    <button class="btn gold big" id="go" disabled>${W("Got it →","Entendido →")}</button></div>`;
+  later(() => { const b = document.getElementById("go"); if (b) b.disabled = false; }, FAST ? 50 : 3500);
+  document.getElementById("go").onclick = () => { touch(); askNext(); };
+}
+function sessHud(){ const r = remaining();
+  return `<div class="card" style="padding:10px 14px"><div class="hud"><div class="clock" id="clk">${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")}</div>
+    <div id="sc"><b>✅ ${SS.ok}/${SS.n}</b> · ⭐ ${SS.pts}</div><button class="btn small noprint" onclick="FR.endEarly()">${W("End session","Terminar")}</button></div></div>`; }
+function touch(){ if (SS) SS.last = Date.now(); const p = document.getElementById("pz"); if (p) p.remove(); }
+const later = (f, ms) => setTimeout(f, ms);
+function pickItem(){
+  /* a missed question that has waited its turn comes back first */
+  const due = SS.retry.findIndex(r => r.at <= SS.n);
+  if (due >= 0) { const r = SS.retry.splice(due, 1)[0]; return {id:r.id, again:true}; }
+  if (SS.left <= 0) return null;
+  const u = unitOf(SS.unit), items = itemsOf(u);
+  const notNow = id => !SS.asked.includes(id);
+  let pool = items.filter(i => S.miss[i.id] && notNow(i.id));                  /* missed on another day */
+  if (!pool.length) { const min = Math.min(...items.filter(i => notNow(i.id)).map(i => S.seen[i.id] | 0)); pool = items.filter(i => notNow(i.id) && (S.seen[i.id] | 0) === min); }
+  if (!pool.length) pool = items;
+  return {id:pool[Math.floor(Math.random() * pool.length)].id, again:false};
+}
+function findItem(id){ for (const u of UNITS()) { const it = itemsOf(u).find(i => i.id === id); if (it) return {u, it}; } return null; }
+function askNext(){
+  if (remaining() <= 0) return endSession(true);
+  const p = pickItem(); if (!p) return nextVisit();
+  if (!p.again) SS.left--;
+  const f = findItem(p.id); if (!f) return askNext();
+  SS.asked.push(p.id); askQuestion(f.u, f.it, p.again);
+}
+function askQuestion(u, it, again){
+  const opts = shuffle((it.c.en || []).map((t, i) => ({i, t:(it.c[S.lang] || it.c.en)[i] || t})));
+  let usedHint = false, used50 = false, answered = false;
+  const showTip = SS.n > 0 && SS.n % 6 === 0;
+  app.innerHTML = `${sessHud()}<div class="card"><div class="eyebrow">${E(unitTitle(u))}</div>
+    ${again ? `<span class="again">🔁 ${W("Back again: you missed this one","Otra vez: esta la fallaste")}</span>` : ""}
+    <div class="q">${E(L(it.q))}</div>
+    <div class="opts">${opts.map(o => `<button class="opt" data-i="${o.i}">${E(o.t)}</button>`).join("")}</div>
+    <div class="row noprint" style="margin-top:12px"><button class="btn small" id="hb">💡 ${W("Hint","Pista")}</button><button class="btn small" id="fb5" ${SS.used5050 ? "disabled" : ""}>✂️ 50/50</button>
+      <span class="muted" style="font-size:13px">${W("Hints cost points, not your grade.","Las pistas cuestan puntos, no tu nota.")}</span></div>
+    <div id="hint"></div><div id="res"></div></div>
+    ${showTip ? `<div class="tip"><b>${W("Test tip","Consejo")}:</b> ${E(L(D.tips[(SS.n / 6) % D.tips.length | 0]))}</div>` : ""}`;
+  const btns = [...app.querySelectorAll(".opt")];
+  document.getElementById("hb").onclick = () => { touch(); if (usedHint) return; usedHint = true; SS.hints++;
+    document.getElementById("hint").innerHTML = `<div class="hintbox">💡 ${E(L(hintFor(u, it)))}</div>`; document.getElementById("hb").disabled = true; };
+  document.getElementById("fb5").onclick = () => { touch(); if (used50 || SS.used5050) return; used50 = true; SS.used5050 = true;
+    shuffle(btns.filter(b => +b.dataset.i !== it.a)).slice(0, Math.max(0, btns.length - 2)).forEach(b => { b.classList.add("gone"); b.disabled = true; });
+    document.getElementById("fb5").disabled = true; };
+  btns.forEach(b => b.onclick = () => { if (answered) return; answered = true; touch();
+    const ok = +b.dataset.i === it.a;
+    btns.forEach(x => { x.disabled = true; if (+x.dataset.i === it.a) x.classList.add("right"); });
+    if (!ok) b.classList.add("wrong");
+    record(u, it, ok, again);
+    const pts = ok ? (again ? 50 : usedHint && used50 ? 30 : used50 ? 50 : usedHint ? 60 : 100) : 0; SS.pts += pts;
+    const sc = document.getElementById("sc"); if (sc) sc.innerHTML = `<b>✅ ${SS.ok}/${SS.n}</b> · ⭐ ${SS.pts}`;
+    const right = (it.c[S.lang] || it.c.en)[it.a];
+    document.getElementById("res").innerHTML = ok
+      ? `<div class="fb ok">✅ <b>${W("Correct!","¡Correcto!")}</b> +${pts} ⭐ ${it.why ? `<div style="margin-top:4px">${E(L(it.why))}</div>` : ""}</div>`
+      : `<div class="fb no">❌ <b>${W("Not quite.","No exactamente.")}</b> ${W("The answer","La respuesta")}: <b>${E(right)}</b>${it.why ? `<div style="margin-top:4px">${E(L(it.why))}</div>` : ""}</div>
+         <div class="remember">🧠 <b>${W("Remember","Recuerda")}:</b> ${E(L(reminderFor(u, it)))}<div class="muted" style="font-size:14px;margin-top:4px">🔁 ${W("This question will come back later in your session.","Esta pregunta volverá más adelante en tu sesión.")}</div></div>`;
+    document.getElementById("res").insertAdjacentHTML("beforeend", `<button class="btn ${ok ? "green" : "gold"} big" id="nx">${remaining() <= 0 ? W("See my results","Ver mis resultados") : W("Next →","Siguiente →")}</button>`);
+    const nx = document.getElementById("nx"); if (!ok) { nx.disabled = true; later(() => { nx.disabled = false; }, FAST ? 50 : 2500); }
+    nx.onclick = () => { touch(); askNext(); };
+    nx.scrollIntoView({behavior:"smooth", block:"center"});
+  });
+}
+function record(u, it, ok, again){
+  SS.n++; if (ok) SS.ok++;
+  const pu = SS.perUnit[u.id] = SS.perUnit[u.id] || {v:0, n:0, ok:0}; pu.n++; if (ok) pu.ok++;
+  const h = hist(u.id); h.push(ok ? 1 : 0); if (h.length > 30) h.splice(0, h.length - 30);
+  S.seen[it.id] = (S.seen[it.id] | 0) + 1;
+  if (ok) delete S.miss[it.id]; else { S.miss[it.id] = 1; SS.retry.push({id:it.id, at:SS.n + 4}); }
+  save();
+}
+function endSession(full){
+  if (!SS || SS.done) return; SS.done = true; stopClock(); touch();
+  const acc = SS.n ? Math.round(SS.ok / SS.n * 100) : 0, d = today();
+  const rec = {at:Date.now(), day:d, pack:SS.pack, secs:SS.secs, n:SS.n, ok:SS.ok, acc, full:!!full, hints:SS.hints};
+  S.sessions.push(rec); if (S.sessions.length > 60) S.sessions.splice(0, S.sessions.length - 60);
+  const earned = full && SS.n >= MIN_Q && acc >= PASS;
+  let paid = false;
+  if (earned) {
+    outbox({type:"cert", id:"final_review_" + SS.pack, unit:W("Final Exam Review (25-minute session)","Repaso final (sesión de 25 minutos)"), course:SS.pack, score:acc});
+    const pk = SS.pack + ":" + d; if (!S.paid[pk]) { S.paid[pk] = 1; paid = true; outbox({type:"award", id:"final_review_" + SS.pack + "_" + d, coins:3, xp:150, label:"Final Exam Review"}); }
+  }
+  save();
+  const us = UNITS(), weak = us.map(u => ({u, m:mastery(u.id) == null ? -1 : mastery(u.id)})).sort((a, b) => a.m - b.m).slice(0, 2);
+  app.innerHTML = `<div class="card center">${header(W("Session complete","Sesión terminada"))}
+    <h2 style="margin-top:12px">${full ? "🏁 " + W("25 minutes done!","¡25 minutos completos!") : W("Session ended early","Sesión terminada antes")}</h2>
+    <p class="score">${acc}% · ${SS.ok}/${SS.n} · ⭐ ${SS.pts}</p>
+    ${earned ? `<p>🎓 <b>${W("Certificate earned","Certificado ganado")}</b> ${W("(it's in your Trophy Hall).","(está en tu salón de trofeos).")} ${paid ? W("+150 XP and 3 coins for today's review.","+150 XP y 3 monedas por el repaso de hoy.") : W("Today's XP was already earned; keep practicing!","Ya ganaste el XP de hoy; ¡sigue practicando!")}</p>`
+      : full ? `<p>${W(`You need ${PASS}% (and at least ${MIN_Q} questions) for the certificate. Use the hints and try again tomorrow, or start another session now.`,`Necesitas ${PASS}% (y al menos ${MIN_Q} preguntas) para el certificado. Usa las pistas e inténtalo de nuevo.`)}</p>`
+      : `<p>${W("Finish the full 25 minutes to earn the certificate and XP.","Completa los 25 minutos para ganar el certificado y XP.")}</p>`}</div>
+  <div class="card"><h3>${W("This session by unit","Esta sesión por unidad")}</h3><table class="sum"><tr><th>${W("Unit","Unidad")}</th><th>${W("Today","Hoy")}</th><th>${W("Overall","General")}</th></tr>
+    ${us.map(u => { const p = SS.perUnit[u.id], st = status(u.id); return `<tr><td>${E(unitTitle(u))}</td><td>${p && p.n ? `${p.ok}/${p.n}` : "—"}</td><td><span class="pill ${st[0]}">${st[1]}</span></td></tr>`; }).join("")}</table>
+    <div class="tip" style="margin-top:12px"><b>${W("Next time, focus on","La próxima vez, enfócate en")}:</b> ${weak.map(w => E(unitTitle(w.u))).join(" · ")}</div>
+    <div class="row noprint"><button class="btn gold" onclick="FR.start()">▶ ${W("Another 25 minutes","Otros 25 minutos")}</button><button class="btn blue" onclick="FR.warm()">🎤 ${W("Game Show Warm-up","Calentamiento")}</button><button class="btn" onclick="FR.home()">${W("Home","Inicio")}</button></div></div>`;
+  SS = null;
+}
+
+/* ---------------------------------------------------------------- Game Show Warm-up (Smith's Challenge rules) */
+let G = null;
+const VALUES = [100, 200, 300, 400];
+function warmStart(){
+  stopClock(); const us = UNITS().slice(0, 6); if (!us.length) return home();
+  const cols = us.map(u => { const it = shuffle(itemsOf(u)); const byD = d => it.filter(i => (i.diff | 0) === d);
+    return VALUES.map((v, r) => { const pref = byD(r + 1 > 3 ? 3 : r + 1); const pick = (pref.length ? pref : it).find(i => !G_used.has(i.id)) || it[r % it.length]; G_used.add(pick.id); return {id:pick.id, v, done:false}; }); });
+  G = {cols, units:us.map(u => u.id), score:0, n:0, ok:0, special:[Math.floor(Math.random() * us.length), 1 + Math.floor(Math.random() * 3)], dbl:false};
+  warmBoard();
+}
+const G_used = new Set();
+function warmRules(){ return `<details class="card" style="padding:10px 14px"><summary><b>${W("How Tuesday's game show works","Cómo funciona el concurso del martes")}</b></summary><ol>
+  <li>${W("Your table picks a runner for each clue.","Tu mesa elige a un corredor para cada pista.")}</li>
+  <li>${W("3 seconds to read: buzzers are dead.","3 segundos para leer: los botones están apagados.")}</li>
+  <li>${W("Buzzers open for 20 seconds. First table to buzz takes it.","Los botones se abren 20 segundos. La primera mesa en pulsar se la queda.")}</li>
+  <li>${W("3 seconds to answer. Buzz only if you know it!","3 segundos para responder. ¡Pulsa solo si la sabes!")}</li>
+  <li>${W("Miss it and another table has 10 seconds to steal.","Si fallas, otra mesa tiene 10 segundos para robar.")}</li>
+  <li>${W("Power-ups drop on right answers: Steal, Swap, Double Down, Freeze.","Los poderes salen con respuestas correctas: Robar, Intercambiar, Doble o nada, Congelar.")}</li></ol></details>`; }
+function warmBoard(){
+  window.scrollTo(0, 0);
+  if (G.final) return warmEnd();
+  const left = G.cols.flat().filter(t => !t.done).length;
+  if (!left || G.n >= 16) return warmFinal();
+  const us = G.units.map(unitOf);
+  app.innerHTML = `<div class="card">${header(W("Game Show Warm-up","Calentamiento del concurso"))}
+    <div class="hud" style="margin-top:8px"><div class="score">⭐ ${G.score}</div><div class="muted">${G.ok}/${G.n} ${W("correct","correctas")} · ${Math.min(left, 16 - G.n)} ${W("clues to go","pistas restantes")}</div>
+      <button class="btn small noprint" onclick="FR.home()">${W("Quit","Salir")}</button></div></div>
+  ${warmRules()}
+  <div class="card"><div class="board" style="grid-template-columns:repeat(${us.length},1fr)">
+    ${us.map(u => `<div class="h">${E(unitTitle(u).replace(/^(AP Gov |Macro )?Unit \d+ · /, ""))}</div>`).join("")}
+    ${VALUES.map((v, r) => G.cols.map((col, c) => `<button class="tile" ${col[r].done ? "disabled" : ""} onclick="FR.clue(${c},${r})">${col[r].done ? "" : v}</button>`).join("")).join("")}
+  </div><p class="muted center" style="font-size:14px">${W("One tile hides a ⭐ Smith's Special: wager before you see the clue!","Una casilla esconde un ⭐ Especial de Smith: ¡apuesta antes de ver la pista!")}</p></div>`;
+}
+function warmClue(c, r){
+  const t = G.cols[c][r]; if (t.done) return; const f = findItem(t.id); if (!f) { t.done = true; return warmBoard(); }
+  const special = G.special[0] === c && G.special[1] === r;
+  if (special) {
+    const max = Math.max(500, G.score);
+    app.innerHTML = `<div class="card center"><h2>⭐ ${W("Smith's Special!","¡Especial de Smith!")}</h2><p>${W(`Wager up to ${max} before you see the clue.`,`Apuesta hasta ${max} antes de ver la pista.`)}</p>
+      <p><input id="wg" type="number" min="0" max="${max}" value="${Math.min(max, 300)}" style="font:800 24px system-ui;width:140px;text-align:center;border:2.5px solid var(--char);border-radius:12px;padding:6px"></p>
+      <button class="btn gold big" id="wgo">${W("Lock it in","Confirmar")}</button></div>`;
+    document.getElementById("wgo").onclick = () => { const w = Math.max(0, Math.min(max, parseInt(document.getElementById("wg").value, 10) || 0)); playClue(t, f, w, true); };
+    return;
+  }
+  playClue(t, f, t.v, false);
+}
+function playClue(t, f, value, special){
+  const {u, it} = f, opts = shuffle((it.c.en || []).map((x, i) => ({i, t:(it.c[S.lang] || it.c.en)[i] || x})));
+  let phase = "read", timer = null, left = FAST ? 1 : 3, hint = false, over = false;
+  const val = () => hint ? Math.round(value / 2) : value;
+  app.innerHTML = `<div class="card"><div class="hud"><div class="eyebrow">${E(unitTitle(u))} · ${special ? "⭐ " + W("wager","apuesta") : ""} ${value}</div><div class="clock" id="gclk">${left}</div></div>
+    <div class="q" style="font-size:24px">${E(L(it.q))}</div><div id="phase" class="muted">${W("Read it… buzzers are dead.","Léela… los botones están apagados.")}</div>
+    <div class="opts" id="gopts" style="margin-top:12px;visibility:hidden">${opts.map(o => `<button class="opt" data-i="${o.i}">${E(o.t)}</button>`).join("")}</div>
+    <div class="row noprint" style="margin-top:10px"><button class="btn small" id="ghb" disabled>💡 ${W("Hint (half points)","Pista (mitad de puntos)")}</button></div><div id="ghint"></div><div id="gres"></div></div>`;
+  const clk = () => { const el = document.getElementById("gclk"); if (el) el.textContent = left; };
+  const finish = (ok, timeUp) => { if (over) return; over = true; clearInterval(timer);
+    const btns = [...app.querySelectorAll("#gopts .opt")]; btns.forEach(x => { x.disabled = true; if (+x.dataset.i === it.a) x.classList.add("right"); });
+    G.n++; t.done = true; const gain = ok ? val() : special ? -value : 0; G.score += gain; if (ok) G.ok++;
+    const h = hist(u.id); h.push(ok ? 1 : 0); if (h.length > 30) h.splice(0, h.length - 30); if (ok) delete S.miss[it.id]; else S.miss[it.id] = 1; save();
+    document.getElementById("gres").innerHTML = `<div class="fb ${ok ? "ok" : "no"}">${ok ? `✅ +${gain}` : timeUp ? `⏰ ${W("Time! On Tuesday another table would steal this.","¡Tiempo! El martes otra mesa la robaría.")}` : `❌ ${W("On Tuesday another table gets 10 seconds to steal.","El martes otra mesa tendría 10 segundos para robar.")}`}${!ok && special ? ` (−${value})` : ""}
+      <div style="margin-top:4px"><b>${E((it.c[S.lang] || it.c.en)[it.a])}</b>${it.why ? ": " + E(L(it.why)) : ""}</div></div>
+      ${!ok ? `<div class="remember">🧠 ${E(L(reminderFor(u, it)))}</div>` : ""}<button class="btn gold big" id="gnx">${W("Back to the board","Volver al tablero")}</button>`;
+    document.getElementById("gnx").onclick = warmBoard; };
+  timer = setInterval(() => { left--; clk();
+    if (left > 0) return;
+    if (phase === "read") { phase = "answer"; left = FAST ? 2 : 15; clk(); document.getElementById("gopts").style.visibility = "visible"; document.getElementById("ghb").disabled = false;
+      document.getElementById("phase").textContent = W("Answer! (On Tuesday: buzz, then 3 seconds to answer.)","¡Responde! (El martes: pulsa y tienes 3 segundos.)"); return; }
+    finish(false, true); }, 1000);
+  app.querySelectorAll("#gopts .opt").forEach(b => b.onclick = () => { if (phase !== "answer" || over) return; if (+b.dataset.i !== it.a) b.classList.add("wrong"); finish(+b.dataset.i === it.a, false); });
+  document.getElementById("ghb").onclick = () => { if (hint || over) return; hint = true; document.getElementById("ghb").disabled = true; document.getElementById("ghint").innerHTML = `<div class="hintbox">💡 ${E(L(hintFor(u, it)))}</div>`; };
+}
+function warmFinal(){
+  /* Final Smith: wager on the unit you're weakest in */
+  const uid = G.units.map(id => ({id, m:mastery(id) == null ? -1 : mastery(id)})).sort((a, b) => a.m - b.m)[0].id, u = unitOf(uid);
+  const pool = shuffle(itemsOf(u)).filter(i => !G_used.has(i.id)); const it = pool[0] || itemsOf(u)[0]; G_used.add(it.id);
+  const max = Math.max(0, G.score);
+  app.innerHTML = `<div class="card center">${header(W("Final Smith","Final de Smith"))}<p class="score">⭐ ${G.score}</p>
+    <p>${W("Category","Categoría")}: <b>${E(unitTitle(u))}</b> ${W("(your weakest unit)","(tu unidad más débil)")}</p>
+    ${max > 0 ? `<p>${W(`Wager up to ${max}.`,`Apuesta hasta ${max}.`)}</p><p><input id="fw" type="number" min="0" max="${max}" value="${Math.round(max / 2)}" style="font:800 24px system-ui;width:140px;text-align:center;border:2.5px solid var(--char);border-radius:12px;padding:6px"></p>`
+      : `<p>${W("No points to wager, but answer it for practice!","No tienes puntos para apostar, ¡pero respóndela para practicar!")}</p>`}
+    <button class="btn gold big" id="fgo">${W("Show the final clue","Ver la pista final")}</button></div>`;
+  document.getElementById("fgo").onclick = () => { const w = max > 0 ? Math.max(0, Math.min(max, parseInt(document.getElementById("fw").value, 10) || 0)) : 0;
+    const t = {id:it.id, v:w, done:false}; G.final = true; playClue(t, {u, it}, w, true);
+    const back = () => { const b = document.getElementById("gnx"); if (b) { b.textContent = W("See my score","Ver mi puntaje"); b.onclick = warmEnd; } else later(back, 200); }; back(); };
+}
+function warmEnd(){
+  const best = S.warm[S.pack] | 0, nb = G.score > best; if (nb) S.warm[S.pack] = G.score; save();
+  app.innerHTML = `<div class="card center">${header(W("Game Show Warm-up","Calentamiento del concurso"))}<p class="score">⭐ ${G.score}</p>
+    <p>${G.ok}/${G.n} ${W("correct","correctas")} ${nb ? "· 🏆 " + W("new personal best!","¡nuevo récord!") : ""}</p>
+    <div class="tip"><b>${W("For Tuesday","Para el martes")}:</b> ${W("only buzz when you know it: a miss hands the points to a steal. Practice reading the clue fully in 3 seconds.","pulsa solo si la sabes: un fallo le regala los puntos a un robo. Practica leer la pista completa en 3 segundos.")}</div>
+    <div class="row" style="justify-content:center"><button class="btn blue" onclick="FR.warm()">🎤 ${W("Play again","Jugar de nuevo")}</button><button class="btn gold" onclick="FR.start()">▶ ${W("25-Minute Review","Repaso de 25 minutos")}</button><button class="btn" onclick="FR.home()">${W("Home","Inicio")}</button></div></div>`;
+  G = null;
+}
+
+/* ---------------------------------------------------------------- ⚡ Quick Teach */
+let QT = null;
+function teachPick(){
+  stopClock(); QT = null; window.scrollTo(0, 0); const us = UNITS();
+  app.innerHTML = `<div class="card">${header(W("Quick Teach","Clase rápida"))}
+    <p>${W("Pick a unit, or let me teach you all of them in order. Each one is a few cards with a fun example, then a 2-question check.","Elige una unidad o déjame enseñarte todas en orden. Cada una son unas tarjetas con un ejemplo divertido y luego 2 preguntas.")}</p>
+    <button class="btn green big" onclick="FR.teach('${us[0] ? us[0].id : ""}',true)">⚡ ${W("Teach me every unit","Enséñame todas las unidades")}</button></div>
+  <div class="card"><div class="grid">${us.map(u => `<button class="btn" style="text-align:left;min-height:64px" onclick="FR.teach('${u.id}')">${S.taught[u.id] ? "✅ " : "⚡ "}${E(unitTitle(u))}<div class="muted" style="font-size:13px;font-weight:600">${TK(u.id).length} ${W("cards","tarjetas")}</div></button>`).join("")}</div>
+    <p class="noprint"><button class="btn small" onclick="FR.home()">${W("Back","Volver")}</button></p></div>`;
+}
+function teachUnit(uid, chain){
+  const u = unitOf(uid); if (!u) return teachPick();
+  QT = {uid, chain:!!chain, i:0, cards:TK(uid), checks:shuffle(itemsOf(u)).slice(0, 2), ci:0, ok:0};
+  teachCard();
+}
+function teachCard(){
+  window.scrollTo(0, 0); const u = unitOf(QT.uid), c = QT.cards[QT.i];
+  if (!c) return teachCheck();
+  app.innerHTML = `<div class="card" style="padding:10px 14px"><div class="hud"><div class="eyebrow">⚡ ${W("Quick Teach","Clase rápida")} · ${E(unitTitle(u))}</div><button class="btn small noprint" onclick="FR.teach()">${W("All units","Todas")}</button></div></div>
+    <div class="teach"><div class="eyebrow">${W("Card","Tarjeta")} ${QT.i + 1}/${QT.cards.length}</div><div class="big">${E(L(c[0]))}</div><div class="idea">${E(L(c[1]))}</div>
+      <div class="fun">🎉 <b>${W("Remember it like this","Recuérdalo así")}:</b> ${E(L(c[2]))}</div>
+      <div class="dots">${QT.cards.map((x, i) => `<i class="${i <= QT.i ? "on" : ""}"></i>`).join("")}</div>
+      <div class="row" style="justify-content:space-between"><button class="btn" ${QT.i ? "" : "disabled"} onclick="FR._qt(-1)">← ${W("Back","Atrás")}</button>
+        <button class="btn gold big" id="qtn" onclick="FR._qt(1)">${QT.i + 1 < QT.cards.length ? W("Next card →","Siguiente →") : W("Quick check →","Comprobar →")}</button></div></div>`;
+}
+function teachCheck(){
+  window.scrollTo(0, 0); const u = unitOf(QT.uid), it = QT.checks[QT.ci];
+  if (!it) return teachDone();
+  const opts = shuffle((it.c.en || []).map((t, i) => ({i, t:(it.c[S.lang] || it.c.en)[i] || t})));
+  app.innerHTML = `<div class="card"><div class="eyebrow">✔️ ${W("Quick check","Comprobación")} ${QT.ci + 1}/${QT.checks.length} · ${E(unitTitle(u))}</div>
+    <div class="q">${E(L(it.q))}</div><div class="opts">${opts.map(o => `<button class="opt" data-i="${o.i}">${E(o.t)}</button>`).join("")}</div>
+    <div class="row noprint" style="margin-top:10px"><button class="btn small" id="qhb">💡 ${W("Hint","Pista")}</button></div><div id="qh"></div><div id="qr"></div></div>`;
+  document.getElementById("qhb").onclick = () => { document.getElementById("qh").innerHTML = `<div class="hintbox">💡 ${E(L(hintFor(u, it)))}</div>`; document.getElementById("qhb").disabled = true; };
+  const btns = [...app.querySelectorAll(".opt")];
+  btns.forEach(b => b.onclick = () => { const ok = +b.dataset.i === it.a; btns.forEach(x => { x.disabled = true; if (+x.dataset.i === it.a) x.classList.add("right"); }); if (!ok) b.classList.add("wrong");
+    if (ok) QT.ok++; const h = hist(u.id); h.push(ok ? 1 : 0); if (h.length > 30) h.splice(0, h.length - 30); if (ok) delete S.miss[it.id]; else S.miss[it.id] = 1; save();
+    document.getElementById("qr").innerHTML = `<div class="fb ${ok ? "ok" : "no"}">${ok ? "✅ " + W("Nice!","¡Bien!") : "❌ " + W("The answer","La respuesta") + ": <b>" + E((it.c[S.lang] || it.c.en)[it.a]) + "</b>"}${it.why ? `<div style="margin-top:4px">${E(L(it.why))}</div>` : ""}</div>
+      ${!ok ? `<div class="remember">🧠 ${E(L(reminderFor(u, it)))}</div>` : ""}<button class="btn gold big" onclick="FR._qc()">${W("Next →","Siguiente →")}</button>`; });
+}
+function teachDone(){
+  const us = UNITS(), idx = us.findIndex(u => u.id === QT.uid), next = us[idx + 1], u = unitOf(QT.uid);
+  S.taught[QT.uid] = today(); save();
+  app.innerHTML = `<div class="card center">${header(W("Quick Teach","Clase rápida"))}<h2>✅ ${E(unitTitle(u))}</h2>
+    <p class="score">${QT.ok}/${QT.checks.length}</p>
+    <p>${QT.ok === QT.checks.length ? W("Got both. That idea is sticking!","¡Las dos! Esa idea se te está quedando.") : W("The one you missed will show up again in your 25-minute review.","La que fallaste volverá a salir en tu repaso de 25 minutos.")}</p>
+    <div class="row" style="justify-content:center">${QT.chain && next ? `<button class="btn green big" onclick="FR.teach('${next.id}',true)">⚡ ${W("Next unit","Siguiente unidad")}: ${E(unitTitle(next))}</button>` : ""}
+      <button class="btn gold" onclick="FR.start()">▶ ${W("25-Minute Review","Repaso de 25 minutos")}</button><button class="btn" onclick="FR.teach()">${W("All units","Todas las unidades")}</button></div></div>`;  QT = null;
+}
+
+/* ---------------------------------------------------------------- Must-Know Sheet */
+function sheet(){
+  stopClock(); window.scrollTo(0, 0);
+  app.innerHTML = `<div class="card sheet">${header(W("Must-Know Sheet","Hoja de lo esencial"))}
+    <div class="row noprint" style="margin:10px 0"><button class="btn gold" onclick="window.print()">🖨️ ${W("Print","Imprimir")}</button><button class="btn" onclick="FR.home()">${W("Back","Volver")}</button></div>
+    ${UNITS().map(u => { const r = R(u.id); return `<h3>${E(unitTitle(u))}</h3><ul>${r.must.map(m => `<li>${E(L(m))}</li>`).join("")}</ul>
+      ${TK(u.id).length ? `<p style="font-size:15px;margin:4px 0"><b>🎉 ${W("Fun examples","Ejemplos divertidos")}:</b> ${TK(u.id).map(c => `<b>${E(L(c[0]))}</b>: ${E(L(c[2]))}`).join(" · ")}</p>` : ""}
+      ${Object.keys(r.hints).length ? `<p class="muted" style="font-size:14px;margin:4px 0">💡 ${Object.entries(r.hints).map(([k, h]) => E(L(h.t))).join(" · ")}</p>` : ""}`; }).join("")}
+    <h3>${W("Test-day reminders","Recordatorios para el examen")}</h3><ul>${D.tips.map(t => `<li>${E(L(t))}</li>`).join("")}</ul></div>`;
+}
+
+/* ---------------------------------------------------------------- wiring */
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && SS) drawClock(); });
+document.addEventListener("pointerdown", () => { if (SS && !document.getElementById("pz")) SS.last = Date.now(); }, true);
+window.FR = {
+  home, start:startSession, warm:warmStart, sheet, clue:warmClue,
+  teach:(uid, chain) => uid ? teachUnit(uid, chain) : teachPick(),
+  _qt:d => { if (!QT) return; QT.i = Math.max(0, QT.i + d); teachCard(); },
+  _qc:() => { if (!QT) return; QT.ci++; teachCheck(); },
+  lang:l => { S.lang = l; save(); if (SS || G) return; if (QT) return QT.ci < QT.checks.length && QT.i >= QT.cards.length ? teachCheck() : teachCard(); home(); },
+  course:id => { S.pack = id; save(); home(); },
+  resume:() => touch(),
+  endEarly:() => { if (SS && confirmEnd()) endSession(false); },
+  get state(){ return S; }, get session(){ return SS; }, get game(){ return G; },
+  _tick:n => { if (SS) { SS.secs += n; drawClock(); } }
+};
+function confirmEnd(){ const b = document.querySelector(".hud .btn.small"); if (b && b.dataset.sure) return true; if (b) { b.dataset.sure = "1"; b.textContent = W("Tap again to end","Toca otra vez para terminar"); later(() => { if (b) { delete b.dataset.sure; b.textContent = W("End session","Terminar"); } }, 3000); } return false; }
+save(); home();
+})();
+</script>
+</body>
+</html>
