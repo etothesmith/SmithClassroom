@@ -25,14 +25,37 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     return out; });
   check('every unit in all 4 courses has must-know reminders (EN+ES) and a hint for every topic', Object.keys(cov).length === 0, cov);
 
+  const tcov = await p.evaluate(() => { const bad = {}; PACKS.filter(p => window.FINAL_REVIEW.courses[p.id]).forEach(p => p.units.forEach(u => { const c = (window.FINAL_TEACH || {})[u.id] || [];
+      if (c.length < 3) bad[u.id] = c.length + ' cards'; else if (c.some(x => x.length !== 3 || x.some(y => !y[0] || !y[1]))) bad[u.id] = 'incomplete card'; })); return bad; });
+  check('⚡ Quick Teach: every unit has 3+ cards with a fun example (EN+ES)', Object.keys(tcov).length === 0, tcov);
+
   /* ---- home */
   await p.goto(BASE + 'final_review.html?pack=ap-econ&name=Ana%20Q'); await p.waitForFunction(() => window.FR);
   const home = await p.evaluate(() => ({units:document.querySelectorAll('.unit').length, t:document.body.innerText}));
   check('home: 6 AP Macro units with AP weights, 25-minute review, warm-up and sheet', home.units === 6 && /AP exam weight: 20–30%/.test(home.t) && /25-Minute Review/.test(home.t) && /Game Show Warm-up/.test(home.t) && /Must-Know Sheet/.test(home.t), {units:home.units});
   await p.screenshot({ path: SHOTS + '/fr_home.png', fullPage: true });
 
+  /* ---- ⚡ Quick Teach */
+  await p.evaluate(() => FR.teach()); await sleep(80);
+  check('Quick Teach menu lists every unit', await p.evaluate(() => document.querySelectorAll('.grid .btn').length === 6 && /Teach me every unit/.test(document.body.innerText)));
+  await p.evaluate(() => FR.teach('ap-m1', true)); await sleep(80);
+  const tc = await p.evaluate(() => ({big:document.querySelector('.teach .big').textContent, fun:document.querySelector('.fun').textContent, dots:document.querySelectorAll('.dots i').length}));
+  check('a teach card: title, idea and a 🎉 fun example', /Opportunity cost/.test(tc.big) && /lawn-mowing/.test(tc.fun) && tc.dots === 4, tc);
+  await p.screenshot({ path: SHOTS + '/fr_teach.png' });
+  for (let i = 0; i < 4; i++) { await p.click('#qtn'); await sleep(40); }
+  check('after the cards: a 2-question quick check with a hint', await p.evaluate(() => /Quick check 1\/2/i.test(document.body.innerText) && !!document.getElementById('qhb')));
+  for (let i = 0; i < 2; i++) { await p.evaluate(() => { const q = document.querySelector('.q').textContent; const it = PACKS.flatMap(x => x.units).flatMap(u => u.items).find(i => i.q.en === q);
+      [...document.querySelectorAll('.opt')].find(b => +b.dataset.i === it.a).click(); }); await sleep(40); await p.evaluate(() => FR._qc()); await sleep(40); }
+  const td = await p.evaluate(() => ({t:document.body.innerText, taught:!!FR.state.taught['ap-m1']}));
+  check('unit marked taught, with "Next unit" to keep going', td.taught && /2\/2/.test(td.t) && /Next unit: Macro Unit 2/.test(td.t), {taught:td.taught});
+  await p.evaluate(() => [...document.querySelectorAll('button')].find(b => /Next unit/.test(b.textContent)).click()); await sleep(60);
+  check('"Next unit" opens unit 2\'s lesson', await p.evaluate(() => /Indicators/i.test(document.body.innerText) && !!document.querySelector('.teach')));
+  await p.evaluate(() => FR.home()); await sleep(40);
+  check('home shows Quick Teach progress', await p.evaluate(() => /1\/6 units taught/.test(document.body.innerText)));
+
   /* ---- session: remember card → questions, hint, 50/50 */
   await p.evaluate(() => FR.start()); await sleep(150);
+  check('the session opens each unit with a ⚡ fun example', await p.evaluate(() => !!document.querySelector('.card .fun') && /⚡/.test(document.querySelector('.card .fun').textContent)));
   const rem = await p.evaluate(() => ({n:document.querySelectorAll('.remember li').length, unit:FR.session.unit}));
   check('session opens with 2 must-know reminders for unit 1', rem.n === 2 && rem.unit === 'ap-m1', rem);
   await p.screenshot({ path: SHOTS + '/fr_remember.png' });
@@ -127,7 +150,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   /* ---- sheet + Spanish */
   await p.evaluate(() => FR.sheet()); await sleep(80);
-  check('Must-Know Sheet lists every unit + test-day reminders', await p.evaluate(() => document.querySelectorAll('.sheet h3').length === 7));
+  check('Must-Know Sheet lists every unit (with fun examples) + test-day reminders', await p.evaluate(() => document.querySelectorAll('.sheet h3').length === 7 && /Fun examples/.test(document.body.innerText)));
   await p.evaluate(() => FR.lang('es')); await p.evaluate(() => FR.sheet()); await sleep(50);
   check('Spanish toggle switches the reminders', await p.evaluate(() => /Costo de oportunidad/.test(document.body.innerText)));
   await p.evaluate(() => FR.lang('en'));

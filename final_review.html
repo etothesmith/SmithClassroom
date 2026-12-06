@@ -56,6 +56,11 @@ h1{font-size:30px}h2{font-size:24px}h3{font-size:19px}
 .tile{font:800 24px system-ui;background:var(--blue);color:var(--gold);border:2.5px solid var(--char);border-radius:12px;min-height:64px;cursor:pointer;box-shadow:0 3px 0 var(--char)}
 .tile:disabled{background:#cfd3e2;color:#9aa;cursor:default;box-shadow:none}
 .score{font:800 26px system-ui}
+.teach{border:2.5px solid var(--char);border-radius:18px;background:#fff;padding:18px 20px;box-shadow:0 5px 0 var(--char)}
+.teach .big{font-size:26px;font-weight:800;margin:4px 0}
+.teach .idea{font-size:19px;margin:8px 0 12px}
+.fun{background:#fff1c9;border:2.5px dashed var(--gold2);border-radius:14px;padding:12px 14px;font-size:18px}
+.dots{display:flex;gap:6px;justify-content:center;margin:10px 0}.dots i{width:10px;height:10px;border-radius:50%;background:#ddd;border:1.5px solid var(--char)}.dots i.on{background:var(--gold)}
 .sheet h3{margin-top:18px;border-bottom:2px solid var(--line);padding-bottom:4px}
 .sheet li{margin:6px 0}
 .center{text-align:center}
@@ -70,6 +75,7 @@ table.sum{width:100%;border-collapse:collapse;font-size:15px}table.sum td,table.
 <script src="bank_plus.js"></script>
 <script src="bank_plus2.js"></script>
 <script src="final_review_data.js"></script>
+<script src="final_review_teach.js"></script>
 <script>
 (function(){
 "use strict";
@@ -99,7 +105,7 @@ const W = (en, es) => S.lang === "es" ? es : en;
 const E = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
-function load(){ try { return Object.assign({units:{}, seen:{}, miss:{}, mk:{}, sessions:[], paid:{}, warm:{}}, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch(e){ return {units:{}, seen:{}, miss:{}, mk:{}, sessions:[], paid:{}, warm:{}}; } }
+function load(){ const base = () => ({units:{}, seen:{}, miss:{}, mk:{}, tk:{}, taught:{}, sessions:[], paid:{}, warm:{}}); try { return Object.assign(base(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch(e){ return base(); } }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 function outbox(ev){ try { const b = JSON.parse(localStorage.getItem("world.outbox") || "[]"); b.push(ev); localStorage.setItem("world.outbox", JSON.stringify(b)); } catch(e){}
   try { if (window.parent !== window) window.parent.postMessage({world:"outbox"}, location.origin); } catch(e){} }
@@ -110,6 +116,7 @@ const UNITS = () => { const p = PACK(); return p ? p.units.filter(u => (u.items 
 const isMC = i => i && i.type === "mcq" && i.c && (i.c.en || []).length >= 2 && typeof i.a === "number";
 const unitOf = id => UNITS().find(u => u.id === id);
 const itemsOf = u => (u.items || []).filter(isMC);
+const TK = uid => (window.FINAL_TEACH || {})[uid] || [];
 const R = uid => (D.units[uid] || {must:[], hints:{}, hint:["",""]});
 /* which hint goes with a question: its topic tag, or the best keyword match, or the unit's own hint */
 function hintFor(u, it){
@@ -149,7 +156,7 @@ function pickCourse(){
 }
 
 function home(){
-  stopClock(); window.scrollTo(0, 0);
+  stopClock(); QT = null; window.scrollTo(0, 0);
   if (!PACK()) return pickCourse();
   const us = UNITS(), locked = us.filter(u => status(u.id)[0] === "ok").length, c = D.courses[S.pack];
   const mins = Math.round(S.sessions.filter(s => s.pack === S.pack).reduce((a, s) => a + (s.secs || 0), 0) / 60);
@@ -167,6 +174,10 @@ function home(){
       <p>${W("Practice Smith's Challenge rules: 3 seconds to read, then a fast answer. Same units and questions the show uses.","Practica las reglas de El reto de Smith: 3 segundos para leer y luego responde rápido. Las mismas unidades y preguntas del concurso.")}</p>
       ${S.warm[S.pack] ? `<p class="muted">${W("Your best","Tu mejor")}: <b>${S.warm[S.pack]}</b></p>` : ""}
       <button class="btn blue big" onclick="FR.warm()">🎤 ${W("Play the warm-up","Jugar el calentamiento")}</button></div>
+    <div class="card"><div class="eyebrow">⚡ ${W("Start here","Empieza aquí")}</div><h2>${W("Quick Teach","Clase rápida")}</h2>
+      <p>${W("A 2-minute lesson for each unit with fun examples that make it stick, then a 2-question check.","Una lección de 2 minutos por unidad con ejemplos divertidos para recordarla, y luego 2 preguntas.")}</p>
+      <p class="muted" style="font-size:14px">${us.filter(u => S.taught[u.id]).length}/${us.length} ${W("units taught","unidades vistas")}</p>
+      <button class="btn green big" onclick="FR.teach()">⚡ ${W("Quick Teach","Clase rápida")}</button></div>
     <div class="card"><div class="eyebrow">📋 ${W("Study anytime","Estudia cuando quieras")}</div><h2>${W("Must-Know Sheet","Hoja de lo esencial")}</h2>
       <p>${W("Every unit's key ideas, memory hooks and test traps on one page. Print it or read it before class.","Las ideas clave, trucos de memoria y trampas del examen de cada unidad en una página. Imprímela o léela antes de clase.")}</p>
       <button class="btn big" onclick="FR.sheet()">📋 ${W("Open the sheet","Abrir la hoja")}</button></div>
@@ -213,7 +224,10 @@ function nextVisit(){
 function rememberCard(uid){
   const u = unitOf(uid), r = R(uid), m = r.must, i = (S.mk[uid] | 0) % Math.max(1, m.length), two = m.length ? [m[i], m[(i + 1) % m.length]] : [];
   S.mk[uid] = (i + 2) % Math.max(1, m.length); save();
+  const first = SS.perUnit[uid] && SS.perUnit[uid].v === 1, cards = TK(uid), tc = first && cards.length ? cards[(S.tk[uid] | 0) % cards.length] : null;
+  if (tc) { S.tk[uid] = ((S.tk[uid] | 0) + 1) % cards.length; save(); }
   app.innerHTML = `${sessHud()}<div class="card"><div class="eyebrow">🧠 ${W("Remember","Recuerda")} · ${E(unitTitle(u))}</div>
+    ${tc ? `<div class="fun" style="margin:8px 0"><b>⚡ ${E(L(tc[0]))}:</b> ${E(L(tc[1]))}<div style="margin-top:6px">🎉 ${E(L(tc[2]))}</div></div>` : ""}
     <div class="remember"><ul>${two.map(x => `<li>${E(L(x))}</li>`).join("")}</ul></div>
     <p class="muted" style="font-size:14px">${W("Read both, then try 3 questions on this unit.","Lee las dos y luego responde 3 preguntas de esta unidad.")}</p>
     <button class="btn gold big" id="go" disabled>${W("Got it →","Entendido →")}</button></div>`;
@@ -409,12 +423,62 @@ function warmEnd(){
   G = null;
 }
 
+/* ---------------------------------------------------------------- ⚡ Quick Teach */
+let QT = null;
+function teachPick(){
+  stopClock(); QT = null; window.scrollTo(0, 0); const us = UNITS();
+  app.innerHTML = `<div class="card">${header(W("Quick Teach","Clase rápida"))}
+    <p>${W("Pick a unit, or let me teach you all of them in order. Each one is a few cards with a fun example, then a 2-question check.","Elige una unidad o déjame enseñarte todas en orden. Cada una son unas tarjetas con un ejemplo divertido y luego 2 preguntas.")}</p>
+    <button class="btn green big" onclick="FR.teach('${us[0] ? us[0].id : ""}',true)">⚡ ${W("Teach me every unit","Enséñame todas las unidades")}</button></div>
+  <div class="card"><div class="grid">${us.map(u => `<button class="btn" style="text-align:left;min-height:64px" onclick="FR.teach('${u.id}')">${S.taught[u.id] ? "✅ " : "⚡ "}${E(unitTitle(u))}<div class="muted" style="font-size:13px;font-weight:600">${TK(u.id).length} ${W("cards","tarjetas")}</div></button>`).join("")}</div>
+    <p class="noprint"><button class="btn small" onclick="FR.home()">${W("Back","Volver")}</button></p></div>`;
+}
+function teachUnit(uid, chain){
+  const u = unitOf(uid); if (!u) return teachPick();
+  QT = {uid, chain:!!chain, i:0, cards:TK(uid), checks:shuffle(itemsOf(u)).slice(0, 2), ci:0, ok:0};
+  teachCard();
+}
+function teachCard(){
+  window.scrollTo(0, 0); const u = unitOf(QT.uid), c = QT.cards[QT.i];
+  if (!c) return teachCheck();
+  app.innerHTML = `<div class="card" style="padding:10px 14px"><div class="hud"><div class="eyebrow">⚡ ${W("Quick Teach","Clase rápida")} · ${E(unitTitle(u))}</div><button class="btn small noprint" onclick="FR.teach()">${W("All units","Todas")}</button></div></div>
+    <div class="teach"><div class="eyebrow">${W("Card","Tarjeta")} ${QT.i + 1}/${QT.cards.length}</div><div class="big">${E(L(c[0]))}</div><div class="idea">${E(L(c[1]))}</div>
+      <div class="fun">🎉 <b>${W("Remember it like this","Recuérdalo así")}:</b> ${E(L(c[2]))}</div>
+      <div class="dots">${QT.cards.map((x, i) => `<i class="${i <= QT.i ? "on" : ""}"></i>`).join("")}</div>
+      <div class="row" style="justify-content:space-between"><button class="btn" ${QT.i ? "" : "disabled"} onclick="FR._qt(-1)">← ${W("Back","Atrás")}</button>
+        <button class="btn gold big" id="qtn" onclick="FR._qt(1)">${QT.i + 1 < QT.cards.length ? W("Next card →","Siguiente →") : W("Quick check →","Comprobar →")}</button></div></div>`;
+}
+function teachCheck(){
+  window.scrollTo(0, 0); const u = unitOf(QT.uid), it = QT.checks[QT.ci];
+  if (!it) return teachDone();
+  const opts = shuffle((it.c.en || []).map((t, i) => ({i, t:(it.c[S.lang] || it.c.en)[i] || t})));
+  app.innerHTML = `<div class="card"><div class="eyebrow">✔️ ${W("Quick check","Comprobación")} ${QT.ci + 1}/${QT.checks.length} · ${E(unitTitle(u))}</div>
+    <div class="q">${E(L(it.q))}</div><div class="opts">${opts.map(o => `<button class="opt" data-i="${o.i}">${E(o.t)}</button>`).join("")}</div>
+    <div class="row noprint" style="margin-top:10px"><button class="btn small" id="qhb">💡 ${W("Hint","Pista")}</button></div><div id="qh"></div><div id="qr"></div></div>`;
+  document.getElementById("qhb").onclick = () => { document.getElementById("qh").innerHTML = `<div class="hintbox">💡 ${E(L(hintFor(u, it)))}</div>`; document.getElementById("qhb").disabled = true; };
+  const btns = [...app.querySelectorAll(".opt")];
+  btns.forEach(b => b.onclick = () => { const ok = +b.dataset.i === it.a; btns.forEach(x => { x.disabled = true; if (+x.dataset.i === it.a) x.classList.add("right"); }); if (!ok) b.classList.add("wrong");
+    if (ok) QT.ok++; const h = hist(u.id); h.push(ok ? 1 : 0); if (h.length > 30) h.splice(0, h.length - 30); if (ok) delete S.miss[it.id]; else S.miss[it.id] = 1; save();
+    document.getElementById("qr").innerHTML = `<div class="fb ${ok ? "ok" : "no"}">${ok ? "✅ " + W("Nice!","¡Bien!") : "❌ " + W("The answer","La respuesta") + ": <b>" + E((it.c[S.lang] || it.c.en)[it.a]) + "</b>"}${it.why ? `<div style="margin-top:4px">${E(L(it.why))}</div>` : ""}</div>
+      ${!ok ? `<div class="remember">🧠 ${E(L(reminderFor(u, it)))}</div>` : ""}<button class="btn gold big" onclick="FR._qc()">${W("Next →","Siguiente →")}</button>`; });
+}
+function teachDone(){
+  const us = UNITS(), idx = us.findIndex(u => u.id === QT.uid), next = us[idx + 1], u = unitOf(QT.uid);
+  S.taught[QT.uid] = today(); save();
+  app.innerHTML = `<div class="card center">${header(W("Quick Teach","Clase rápida"))}<h2>✅ ${E(unitTitle(u))}</h2>
+    <p class="score">${QT.ok}/${QT.checks.length}</p>
+    <p>${QT.ok === QT.checks.length ? W("Got both. That idea is sticking!","¡Las dos! Esa idea se te está quedando.") : W("The one you missed will show up again in your 25-minute review.","La que fallaste volverá a salir en tu repaso de 25 minutos.")}</p>
+    <div class="row" style="justify-content:center">${QT.chain && next ? `<button class="btn green big" onclick="FR.teach('${next.id}',true)">⚡ ${W("Next unit","Siguiente unidad")}: ${E(unitTitle(next))}</button>` : ""}
+      <button class="btn gold" onclick="FR.start()">▶ ${W("25-Minute Review","Repaso de 25 minutos")}</button><button class="btn" onclick="FR.teach()">${W("All units","Todas las unidades")}</button></div></div>`;  QT = null;
+}
+
 /* ---------------------------------------------------------------- Must-Know Sheet */
 function sheet(){
   stopClock(); window.scrollTo(0, 0);
   app.innerHTML = `<div class="card sheet">${header(W("Must-Know Sheet","Hoja de lo esencial"))}
     <div class="row noprint" style="margin:10px 0"><button class="btn gold" onclick="window.print()">🖨️ ${W("Print","Imprimir")}</button><button class="btn" onclick="FR.home()">${W("Back","Volver")}</button></div>
     ${UNITS().map(u => { const r = R(u.id); return `<h3>${E(unitTitle(u))}</h3><ul>${r.must.map(m => `<li>${E(L(m))}</li>`).join("")}</ul>
+      ${TK(u.id).length ? `<p style="font-size:15px;margin:4px 0"><b>🎉 ${W("Fun examples","Ejemplos divertidos")}:</b> ${TK(u.id).map(c => `<b>${E(L(c[0]))}</b>: ${E(L(c[2]))}`).join(" · ")}</p>` : ""}
       ${Object.keys(r.hints).length ? `<p class="muted" style="font-size:14px;margin:4px 0">💡 ${Object.entries(r.hints).map(([k, h]) => E(L(h.t))).join(" · ")}</p>` : ""}`; }).join("")}
     <h3>${W("Test-day reminders","Recordatorios para el examen")}</h3><ul>${D.tips.map(t => `<li>${E(L(t))}</li>`).join("")}</ul></div>`;
 }
@@ -424,7 +488,10 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 document.addEventListener("pointerdown", () => { if (SS && !document.getElementById("pz")) SS.last = Date.now(); }, true);
 window.FR = {
   home, start:startSession, warm:warmStart, sheet, clue:warmClue,
-  lang:l => { S.lang = l; save(); if (SS || G) return; home(); },
+  teach:(uid, chain) => uid ? teachUnit(uid, chain) : teachPick(),
+  _qt:d => { if (!QT) return; QT.i = Math.max(0, QT.i + d); teachCard(); },
+  _qc:() => { if (!QT) return; QT.ci++; teachCheck(); },
+  lang:l => { S.lang = l; save(); if (SS || G) return; if (QT) return QT.ci < QT.checks.length && QT.i >= QT.cards.length ? teachCheck() : teachCard(); home(); },
   course:id => { S.pack = id; save(); home(); },
   resume:() => touch(),
   endEarly:() => { if (SS && confirmEnd()) endSession(false); },
