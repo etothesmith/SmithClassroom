@@ -220,6 +220,12 @@ async function startSession(s){
   await pullCloud(); startBg(); publishNow();
   run(EXT.onSession, s);
 }
+/* "Fix it": drop this site's cached files and service worker, then reload fresh (saves and sign-in are kept) */
+window.townFixReload = async function(){
+  try { if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } } catch(e){}
+  try { if (navigator.serviceWorker) { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); } } catch(e){}
+  location.reload();
+};
 async function boot(){
   NET = await window.TOWN_NET; await NET.ready;
   const s = await NET.resume().catch(() => null);
@@ -278,7 +284,15 @@ function clearView(){ VIEW_SUBS.forEach(u => { try { u(); } catch(e){} }); VIEW_
 /* called by the router whenever the student leaves the Town tab */
 window.townAway = function(){ if (!PL && !VIEW_SUBS.length) return; const wasPlaza = !!PL && TT === "plaza"; clearView(); if (wasPlaza && NET && SESS) NET.leavePlaza(); };
 window.viewTown = function(){
-  if (!NET) { V().innerHTML = `<section class="panel raised"><p>${WL("Opening the Town…","Abriendo el Pueblo…")}</p></section>`; window.TOWN_NET.then(() => { if (isTown()) paintTown(); }); return; }
+  if (!NET) { V().innerHTML = `<section class="panel raised" id="townOpening"><p>${WL("Opening the Town…","Abriendo el Pueblo…")}</p><div id="townStuck"></div></section>`;
+    window.TOWN_NET.then(() => { if (isTown()) paintTown(); });
+    const stuck = () => { const el = document.getElementById("townStuck"); if (!el || NET) return;
+      el.innerHTML = `<p><b>${WL("The Town is having trouble connecting on this computer.","El Pueblo tiene problemas para conectarse en esta computadora.")}</b></p>
+        <p class="muted">${WL("Your progress is safe in the cloud. Tap Fix it to clear this computer's saved copy of the site and reload.","Tu progreso está a salvo en la nube. Toca Arreglar para borrar la copia guardada del sitio y recargar.")}</p>
+        <button class="btn primary" onclick="townFixReload()">🔧 ${WL("Fix it","Arreglar")}</button>
+        <p class="muted" style="font-size:13px">${WL("Still stuck after that? Try another browser tab or Wi-Fi network, and tell Coach Smith which computer you're on.","¿Sigue igual? Prueba otra pestaña o red Wi-Fi y dile al Coach Smith qué computadora usas.")}</p>`; };
+    if (window.TOWN_NET_STUCK) stuck(); else { window.addEventListener("town-net-stuck", stuck, {once:true}); setTimeout(stuck, 45000); }
+    return; }
   paintTown();
 };
 function modeBanner(){
