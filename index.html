@@ -4904,6 +4904,13 @@ function viewShowPrep(){
       :"Pick the subject, then tick the categories your teacher put on the board."}</p>
   </section>
 
+  <section class="panel" style="border-color:var(--gold)">
+    <div class="eyebrow">🧠 ${es?"Semana de exámenes":"Final exam week"}</div>
+    <p style="margin:4px 0 10px">${es?"Haz tu Repaso de 25 minutos y el Calentamiento del concurso: usan las mismas preguntas que El reto de Smith.":"Do your 25-Minute Review and the Game Show Warm-up: they use the same questions as Smith's Challenge."}</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">${[["econ-h",es?"Economía Honores":"Economics Honors"],["us-gov",es?"Gobierno Honores":"Gov Honors"],["ap-econ",es?"Macro AP":"AP Macro"],["ap-gov",es?"Gobierno AP":"AP Gov"]]
+      .map(([pid, n]) => `<button class="btn" onclick="ASSIGN_UNIT=null;ASSIGN_PACK='${pid}';TAB='final';render()">${n}</button>`).join("")}</div>
+  </section>
+
   <section class="panel">
     <div class="eyebrow">${es?"Materia":"Subject"}</div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
