@@ -837,6 +837,7 @@ ul.ctrl li{margin:4px 0;color:var(--ink)}
 <script src="bank_plus.js"></script>
 <script src="bank_plus2.js"></script>
 <script src="bank_plus3.js"></script>
+<script src="bank_plus4.js"></script>
 <script>
 /* ============================================================================
    1. CONTENT LAYER  —  everything a teacher edits lives in this one object.
@@ -2057,7 +2058,7 @@ function viewPack(packId){
              student told to do it in class should not hit a locked button. */
           return `<button class="bigbtn" onclick="viewUnitAssignments('${u.id}')">
             <span class="bb-ico">📋</span>
-            <span class="bb-txt"><b>${S.lang==="es"?"Tareas":"Assignments"}</b>
+            <span class="bb-txt"><b>${S.lang==="es"?"Tareas":"Assignments"} ${newTag(newAssigns(null, u.id).length)}</b>
               <small>${left ? left+" "+(S.lang==="es"
                         ? (left>1?"pendientes":"pendiente")
                         : (left>1?"to do":"to do"))
@@ -2089,7 +2090,7 @@ function viewPack(packId){
     return `<button class="bigbtn" style="margin-top:14px;width:100%"
       onclick="viewCourseAssignments('${pack.id}')">
       <span class="bb-ico">📋</span>
-      <span class="bb-txt"><b>${es?"Tareas":"Assignments"}</b>
+      <span class="bb-txt"><b>${es?"Tareas":"Assignments"} ${newTag(newAssigns(pack.id).length)}</b>
         <small>${!as.length ? (es?"Nada asignado todavía":"Nothing assigned yet")
           : left ? left+" "+(es?(left>1?"pendientes":"pendiente"):"to do")
                  : (es?"Completadas":"All done")}</small></span></button>`;
@@ -8415,6 +8416,33 @@ const ASSIGNMENTS = [
   }
 ];
 
+/* ---------- "New assignment" notifications ----------
+   Every assignment a student hasn't opened yet shows a "New assignment" tag on
+   the Assignments buttons (campus bulletin board, class page, unit card) and a
+   NEW chip on its card. Opening it (or finishing it) clears the tag.
+   Adding an assignment to ASSIGNMENTS makes it new for everyone automatically.
+   The first time a student's save sees this feature, everything that already
+   existed is marked seen, except entries flagged isNew:true (the Final Exam
+   Review, Dec 2026), so old work doesn't light up all at once.
+   S.aSeen is part of the save, so it follows the student's account. */
+const aKey = a => a.id || [a.pack, a.unit || "", a.tab || "", a.title || ""].join("|");
+function aSeed(){
+  if (S.aSeen) return true;
+  if (!window.ASSIGN_READY) return false;      /* wait until world.js has registered everything */
+  S.aSeen = {}; ASSIGNMENTS.forEach(a => { if (!a.isNew) S.aSeen[aKey(a)] = 1; }); save(); return true;
+}
+function isNewAssign(a){
+  if (!aSeed()) return false;
+  if (S.aSeen[aKey(a)]) return false;
+  if (a.done && a.done()) { S.aSeen[aKey(a)] = 1; return false; }
+  const mine = window.WORLD_TODO && WORLD_TODO.myCourses ? WORLD_TODO.myCourses() : null;
+  return !mine || mine.includes(a.pack);
+}
+const newAssigns = (pid, uid) => ASSIGNMENTS.filter(a => (!pid || a.pack === pid) && (!uid || a.unit === uid) && isNewAssign(a));
+function markAssignSeen(k){ if (!aSeed()) return; if (!S.aSeen[k]) { S.aSeen[k] = 1; save(); } }
+const newTag = n => n ? `<span class="newtag">🆕 ${S.lang === "es" ? (n > 1 ? n + " tareas nuevas" : "Tarea nueva") : (n > 1 ? n + " new assignments" : "New assignment")}</span>` : "";
+const openAssignJS = a => `markAssignSeen('${aKey(a).replace(/'/g, "\\'")}');${a.go || `TAB='${a.tab}';render()`}`;
+
 const assignmentsFor     = uid => ASSIGNMENTS.filter(a => a.unit === uid);
 const assignmentsForPack = pid => ASSIGNMENTS.filter(a => a.pack === pid);
 
@@ -8450,12 +8478,12 @@ function viewCourseAssignments(pid){
 function assignCard(a, showUnit){
   const es = S.lang === "es";
   const u  = a.unit ? findUnit(a.unit) : null;
-  const finished = !!(a.done && a.done());
+  const finished = !!(a.done && a.done()), fresh = !finished && isNewAssign(a);
   return `
-    <section class="panel" style="border-left:4px solid ${a.color}">
+    <section class="panel ${fresh ? "isnew" : ""}" style="border-left:4px solid ${a.color}">
       <div class="row spread">
         <div>
-          <div class="eyebrow" style="color:${a.color}">${a.icon} ${esc(L(a.tag))}</div>
+          <div class="eyebrow" style="color:${a.color}">${a.icon} ${esc(L(a.tag))}${fresh ? ` <span class="newchip">${es?"NUEVA":"NEW"}</span>` : ""}</div>
           <h3 style="margin:4px 0">${esc(a.title)}</h3>
           <p class="muted" style="font-size:13px;margin:2px 0">${esc(L(a.blurb))}</p>
           <div class="row" style="margin-top:6px">
@@ -8465,7 +8493,7 @@ function assignCard(a, showUnit){
               : (es?"Toda la clase":"Whole course")}</span>` : ""}
           </div>
         </div>
-        <button class="btn primary" onclick="${a.go || `TAB='${a.tab}';render()`}">${T_.play}</button>
+        <button class="btn primary" onclick="${openAssignJS(a)}">${T_.play}</button>
       </div>
     </section>`;
 }

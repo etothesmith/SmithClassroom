@@ -53,11 +53,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await p.evaluate(() => FR.home()); await sleep(40);
   check('home shows Quick Teach progress', await p.evaluate(() => /1\/6 units taught/.test(document.body.innerText)));
 
-  /* ---- session: remember card → questions, hint, 50/50 */
+  /* ---- session: with no Quick Check yet, the review sends the student to it first */
+  await p.evaluate(() => FR.start()); await sleep(80);
+  check('no plan yet → the 25-minute review starts with the Quick Check', await p.evaluate(() => !FR.session && !!FR.quick));
+  /* (the Quick Check itself is covered by tools/mastery_test.js) pretend it was taken with nothing found yet */
+  await p.evaluate(() => { FR.state.diag['ap-econ'] = {at:Date.now(), day:'2026-12-07', n:0, ok:0, acc:0}; FR.home(); });
+  /* ---- session: focus-skill card → questions, hint, 50/50 */
   await p.evaluate(() => FR.start()); await sleep(150);
-  check('the session opens each unit with a ⚡ fun example', await p.evaluate(() => !!document.querySelector('.card .fun') && /⚡/.test(document.querySelector('.card .fun').textContent)));
-  const rem = await p.evaluate(() => ({n:document.querySelectorAll('.remember li').length, unit:FR.session.unit}));
-  check('session opens with 2 must-know reminders for unit 1', rem.n === 2 && rem.unit === 'ap-m1', rem);
+  const rem = await p.evaluate(() => ({skill:FR.session.skill, unit:FR.session.unit, key:/Key idea/.test(document.body.innerText), must:document.querySelectorAll('.remember li').length}));
+  check('session opens on a focus skill with its key idea and a must-know', !!rem.skill && rem.key && rem.must >= 1, rem);
   await p.screenshot({ path: SHOTS + '/fr_remember.png' });
   await p.click('#go'); await sleep(100);
   await p.click('#hb'); await sleep(50);
@@ -81,8 +85,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   let cameBack = false, steps = 0;
   while (steps++ < 60) { const r = await answerRight(); if (r === 'again:' + missed) { cameBack = true; break; } await sleep(r === 'wait' ? 120 : 30); }
   check('the missed question comes back later in the session, labelled "Back again"', cameBack);
-  const units = await p.evaluate(() => Object.keys(FR.session.perUnit).length);
-  check('the session moves on through the units (3 questions each)', units >= 2, units);
+  const units = await p.evaluate(() => Object.keys(FR.session.perSkill).length);
+  check('the session moves on through the skills (up to 3 questions each)', units >= 2, units);
   /* run out the clock, answering right */
   await p.evaluate(() => FR._tick(9999));
   for (let i = 0; i < 20; i++) { const r = await answerRight(); if (await p.evaluate(() => /25 minutes done/.test(document.body.innerText))) break; await sleep(60); }
@@ -160,7 +164,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await p.evaluate(pid => FR.course(pid), pid); await sleep(60);
     check(`${pid}: ${n} units on the home screen`, await p.evaluate(n => document.querySelectorAll('.unit').length === n, n));
   }
-  await p.evaluate(() => FR.course('us-gov')); await p.evaluate(() => FR.start()); await sleep(80);
+  await p.evaluate(() => { FR.course('us-gov'); FR.state.diag['us-gov'] = {at:Date.now(), day:'2026-12-07', n:0, ok:0, acc:0}; FR.start(); }); await sleep(80);
   await p.evaluate(() => { const g = document.getElementById('go'); g && g.click(); }); await sleep(80);
   check('Gov Honors questions get hints too (incl. untagged ones)', await p.evaluate(() => { document.getElementById('hb').click(); return (document.querySelector('.hintbox') || {}).textContent.length > 30; }));
 

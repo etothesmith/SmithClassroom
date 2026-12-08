@@ -31,6 +31,19 @@ h1{font-size:30px}h2{font-size:24px}h3{font-size:19px}
 .bar{height:12px;border-radius:8px;background:#ece6d6;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,#f7c76b,#f08c2e)}
 .bar i.ok{background:linear-gradient(90deg,#6ad68f,#1f9d55)}
 .pill{display:inline-block;font-size:13px;font-weight:800;border-radius:999px;padding:2px 10px;border:2px solid var(--char);background:#fff}
+.sk{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;margin:2px 0;border:2px solid var(--line);background:#fff}.sk.need{background:#fde2e2;border-color:#e9a0a0}.sk.mid{background:#fff1c9;border-color:#e8cf7a}.sk.check{background:#eef9f1;border-color:#b5e2c4}.sk.ok{background:#d9f5e3;border-color:#8fd3a8}.sk.new{background:#f2f2f2}
+.skrow{display:grid;grid-template-columns:minmax(140px,220px) 1fr;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.skrow .nm{font-weight:800;font-size:14px}
+@media(max-width:640px){.skrow{grid-template-columns:1fr}}
+.streak{letter-spacing:2px;color:var(--green);font-weight:900}.fb.mastered{font-size:18px}
+.road{border-color:var(--gold2);background:#fffbea}
+.step{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.step .num{width:34px;height:34px;border-radius:50%;border:2.5px solid var(--char);display:grid;place-items:center;font-weight:900;background:#fff}
+.step.done .num{background:var(--green);color:#fff;border-color:var(--green)}.step.now .num{background:var(--gold)}.step.done .body b{text-decoration:none;color:var(--green)}
+@media(max-width:640px){.step{grid-template-columns:40px 1fr}.step>div:last-child{grid-column:2}}
+.lv{display:inline-block;font-size:13px;font-weight:800;border-radius:999px;padding:2px 10px;margin-bottom:6px;background:#eef2ff;border:2px solid #b8c6f5}.lv.lv3{background:#fde9c9;border-color:#e8b45a}
+.faces{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:14px 0}.face{border:2.5px solid var(--char);border-radius:14px;background:#fff;padding:8px 10px;min-width:86px;cursor:pointer;font:inherit}
+.face span{font-size:34px;display:block}.face small{font-weight:700;font-size:12px}.face:hover{background:#fff1c9}
+.readywin{background:linear-gradient(180deg,#fff7d6,#fffaf0);border-color:var(--gold2)}.cando{columns:2;font-size:15px}@media(max-width:640px){.cando{columns:1}}
 .pill.ok{background:#d9f5e3}.pill.mid{background:#fff1c9}.pill.new{background:#eee}
 .hud{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 .clock{font:800 28px ui-monospace,Menlo,Consolas,monospace;background:var(--char);color:var(--gold);border-radius:12px;padding:4px 14px}
@@ -75,6 +88,7 @@ table.sum{width:100%;border-collapse:collapse;font-size:15px}table.sum td,table.
 <script src="bank_plus.js"></script>
 <script src="bank_plus2.js"></script>
 <script src="bank_plus3.js"></script>
+<script src="bank_plus4.js"></script>
 <script src="final_review_data.js"></script>
 <script src="final_review_teach.js"></script>
 <script>
@@ -106,7 +120,7 @@ const W = (en, es) => S.lang === "es" ? es : en;
 const E = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
-function load(){ const base = () => ({units:{}, seen:{}, miss:{}, mk:{}, tk:{}, taught:{}, sessions:[], paid:{}, warm:{}}); try { return Object.assign(base(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch(e){ return base(); } }
+function load(){ const base = () => ({units:{}, seen:{}, miss:{}, mk:{}, tk:{}, taught:{}, sessions:[], paid:{}, warm:{}, sk:{}, diag:{}, ready:{}, conf:{}}); try { return Object.assign(base(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch(e){ return base(); } }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 function outbox(ev){ try { const b = JSON.parse(localStorage.getItem("world.outbox") || "[]"); b.push(ev); localStorage.setItem("world.outbox", JSON.stringify(b)); } catch(e){}
   try { if (window.parent !== window) window.parent.postMessage({world:"outbox"}, location.origin); } catch(e){} }
@@ -144,6 +158,128 @@ function status(uid){ const h = hist(uid), m = mastery(uid);
   return ["mid", W("Building","En progreso")]; }
 const unitTitle = u => L(u.title).replace(/\s*\((SS|Florida)[^)]*\)\s*$/, "");
 
+/* ---------------------------------------------------------------- skills: Quick Check → personal mastery plan
+   Every unit is split into skills (its topics). The Quick Check asks about each skill once (twice in small courses),
+   then the 25-minute review and the game show warm-up are built from the skills a student hasn't mastered yet.
+   A skill is MASTERED after 3 right answers in a row on it; a miss sends it back to "needs work". */
+const SKL = {costs:["Opportunity cost","Costo de oportunidad"], ppc:["PPC graphs","Gráficas de la CPP"], trade:["Comparative advantage & trade","Ventaja comparativa y comercio"], growth:["Economic growth","Crecimiento económico"],
+  gdp:["GDP","PIB"], unemp:["Unemployment","Desempleo"], prices:["Inflation & price indexes","Inflación e índices de precios"], cycle:["Business cycle","Ciclo económico"],
+  ad:["Aggregate demand","Demanda agregada"], as:["Aggregate supply","Oferta agregada"], fiscal:["Fiscal policy","Política fiscal"], mult:["Multipliers","Multiplicadores"],
+  money:["Money & its functions","El dinero y sus funciones"], fed:["The Fed's tools","Herramientas de la Fed"], monpol:["Monetary policy","Política monetaria"], bank:["Banks & money creation","Bancos y creación de dinero"], lf:["Money & loanable funds markets","Mercados de dinero y fondos prestables"],
+  pc:["Phillips curve","Curva de Phillips"], qtm:["Quantity theory of money","Teoría cuantitativa del dinero"], debt:["Deficits, debt & crowding out","Déficit, deuda y desplazamiento"], growth5:["Long-run growth","Crecimiento a largo plazo"],
+  bop:["Balance of payments","Balanza de pagos"], fx:["Exchange rates","Tipos de cambio"], fxshift:["What moves currency markets","Qué mueve el mercado de divisas"], flows:["Interest rates & capital flows","Tasas de interés y flujos de capital"],
+  documents:["Founding documents","Documentos fundacionales"], thinkers:["Enlightenment thinkers","Pensadores de la Ilustración"], principles:["Principles of government","Principios del gobierno"],
+  powers:["Federalism & powers","Federalismo y poderes"], structure:["Structure of the Constitution","Estructura de la Constitución"], amending:["Amending the Constitution","Enmendar la Constitución"],
+  legislative:["Congress","El Congreso"], executive:["The President","El presidente"], judicial:["The courts","Los tribunales"],
+  citizenship:["Citizenship","Ciudadanía"], elections:["Elections & voting","Elecciones y voto"], participation:["Parties, groups & participation","Partidos, grupos y participación"],
+  rights:["Bill of Rights","Carta de Derechos"], cases:["Landmark cases","Casos históricos"], systems:["Systems of government","Sistemas de gobierno"], scenarios:["Real-life scenarios","Situaciones reales"],
+  ideals:["Democratic ideals","Ideales democráticos"], framing:["Articles & the Convention","Artículos y la Convención"], fedpapers:["Founding papers","Ensayos fundacionales"], federalism:["Federalism","Federalismo"],
+  congress:["Congress","El Congreso"], president:["The presidency","La presidencia"], courts:["The courts","Los tribunales"], bureau:["The bureaucracy","La burocracia"],
+  incorp:["Incorporation","Incorporación"], religion:["Freedom of religion","Libertad religiosa"], speech:["Speech & press","Expresión y prensa"], accused:["Rights of the accused","Derechos de los acusados"], civilrights:["Civil rights","Derechos civiles"],
+  values:["Political socialization","Socialización política"], polling:["Polling","Encuestas"], ideology:["Ideologies","Ideologías"], econpol:["Ideology & economic policy","Ideología y política económica"],
+  voting:["Voting behavior","Comportamiento electoral"], parties:["Political parties","Partidos políticos"], groups:["Interest groups","Grupos de interés"], media:["The media","Los medios"],
+  markets:["Supply & demand","Oferta y demanda"], roles:["Government's role in markets","El papel del gobierno en los mercados"], measure:["Measuring the economy","Medir la economía"], cycles:["Business cycles","Ciclos económicos"], policy:["Fiscal & monetary policy","Política fiscal y monetaria"],
+  tradeb:["Trade & the trade balance","Comercio y balanza comercial"], barriers:["Trade barriers","Barreras comerciales"], income:["Income & paychecks","Ingresos y nómina"], credit:["Credit & borrowing","Crédito y préstamos"], saving:["Saving & investing","Ahorro e inversión"]};
+const SKL_U = {"eh-u1.systems":["Economic systems","Sistemas económicos"], "apg-u5.elections":["Campaigns & elections","Campañas y elecciones"]};
+const skLabel = (uid, t) => L(SKL_U[uid + "." + t] || SKL[t] || [t, t]);
+const TOPIC = new Map();
+function topicOf(u, it){
+  if (TOPIC.has(it.id)) return TOPIC.get(it.id);
+  const h = R(u.id).hints || {}; let t = null;
+  if (u.id === "gov-u6") t = "scenarios";
+  else if (it.topic && h[it.topic]) t = it.topic;
+  else { const text = ((it.q.en || "") + " " + ((it.c.en || [])[it.a] || "")).toLowerCase(); let bs = 0;
+    Object.entries(h).forEach(([k, v]) => { const sc = v.k.split(" ").filter(w => w.length > 2 && text.includes(w)).length; if (sc > bs) { bs = sc; t = k; } }); }
+  TOPIC.set(it.id, t); return t;
+}
+const skillItems = (u, t) => itemsOf(u).filter(i => topicOf(u, i) === t);
+function skills(uid){ const u = unitOf(uid); if (!u) return [];
+  const ks = uid === "gov-u6" ? ["scenarios"] : Object.keys(R(uid).hints || {});
+  return ks.filter(t => skillItems(u, t).length >= 2); }
+const allSkills = () => UNITS().flatMap(u => skills(u.id).map(t => ({uid:u.id, t, k:u.id + "." + t})));
+const skH = k => ((S.sk[k] = S.sk[k] || {h:[]}).h);
+function recSkill(u, it, ok){ const t = topicOf(u, it); if (!t) return null; const k = u.id + "." + t, h = skH(k), was = skStat(k);
+  h.push(ok ? 1 : 0); if (h.length > 20) h.splice(0, h.length - 20); S.sk[k].at = Date.now();
+  return {k, t, was, now:skStat(k)}; }
+const streak = h => { let n = 0; for (let i = h.length - 1; i >= 0 && h[i]; i--) n++; return n; };
+function skStat(k){ const h = (S.sk[k] || {h:[]}).h; if (!h.length) return "new"; const s = streak(h);
+  if (s >= 3) return "ok"; if (!h[h.length - 1]) return "need"; return h.every(Boolean) ? "check" : "mid"; }
+const SK_RANK = {need:0, mid:1, check:2, new:3, ok:4};
+const skName = st => ({ok:W("Mastered ✅","Dominada ✅"), need:W("Needs work","Hay que repasar"), mid:W("Getting there","Casi"), check:W("Looks good: prove it","Bien: confírmalo"), new:W("Not checked","Sin revisar")})[st];
+const hasCheck = () => !!(S.diag[S.pack]);
+const dotsFor = k => { const s = Math.min(3, streak((S.sk[k] || {h:[]}).h)); return [0, 1, 2].map(i => i < s ? "●" : "○").join(""); };
+function chip(uid, t){ const k = uid + "." + t, st = skStat(k);
+  return `<span class="sk ${st}" title="${E(skName(st))}">${st === "ok" ? "✅" : st === "need" ? "🔴" : st === "new" ? "⚪" : st === "check" ? "👍" : "🟡"} ${E(skLabel(uid, t))}</span>`; }
+function unitNeed(uid){ const ks = skills(uid); if (!ks.length) return 9; return ks.reduce((a, t) => a + SK_RANK[skStat(uid + "." + t)], 0) / ks.length; }
+/* pieces of the reminder for one skill: its key idea, the must-know that fits it, and a fun example that fits it */
+function skillCard(uid, t){
+  const r = R(uid), h = r.hints[t], keys = (h ? h.k : "").toLowerCase().split(" ").filter(w => w.length > 2);
+  const score = s => keys.filter(w => s.toLowerCase().includes(w)).length;
+  let must = null, ms = 0; r.must.forEach(m => { const sc = score(m[0]); if (sc > ms) { ms = sc; must = m; } });
+  let fun = null, fs = 0; TK(uid).forEach(c => { const sc = score(c[0][0] + " " + c[1][0] + " " + c[2][0]); if (sc > fs) { fs = sc; fun = c; } });
+  return {idea:h ? h.t : r.hint, must, fun}; }
+
+/* ---------------------------------------------------------------- 🎯 Quick Check */
+let QC = null;
+function checkStart(then){
+  stopClock(); QT = null; G = null; window.scrollTo(0, 0);
+  const sk = allSkills(), per = sk.length <= 13 ? 2 : 1, list = [];
+  sk.forEach(s => { const u = unitOf(s.uid), pool = shuffle(skillItems(u, s.t)), easy = pool.filter(i => (i.diff | 0) <= 2);
+    (easy.length >= per ? easy : pool).slice(0, per).forEach(it => list.push({uid:s.uid, t:s.t, id:it.id})); });
+  QC = {list, i:0, ok:0, then:then || "", started:false};
+  const mins = Math.max(5, Math.round(list.length * 0.4));
+  app.innerHTML = `<div class="card">${header(W("Quick Check","Prueba rápida"))}
+    <h2 style="margin-top:10px">🎯 ${W("Let's find out what you already know","Veamos lo que ya sabes")}</h2>
+    <p>${W(`${list.length} questions, one on each skill in this class (about ${mins} minutes). No hints this time.`,`${list.length} preguntas, una por cada habilidad de esta clase (unos ${mins} minutos). Esta vez sin pistas.`)}</p>
+    <div class="tip"><b>${W("Don't guess!","¡No adivines!")}</b> ${W("If you don't know it, tap \"I don't know yet.\" Your review will be built from these answers, so honest answers mean you only study what you need.","Si no la sabes, toca \"Todavía no lo sé\". Tu repaso se arma con estas respuestas: si eres honesto, solo estudiarás lo que necesitas.")}</div>
+    ${then === "start" ? `<p class="muted" style="font-size:14px">${W("Your 25-minute review starts right after, focused on what this check finds.","Tu repaso de 25 minutos empieza justo después, enfocado en lo que encuentre esta prueba.")}</p>` : ""}
+    <div class="row"><button class="btn gold big" id="qcgo">🎯 ${W("Start the Quick Check","Empezar la prueba rápida")}</button><button class="btn" onclick="FR.home()">${W("Back","Volver")}</button></div></div>`;
+  document.getElementById("qcgo").onclick = () => { QC.started = true; if (!confFirst()) return confAsk("start", checkAsk); checkAsk(); };
+}
+function checkAsk(){
+  window.scrollTo(0, 0); const q = QC.list[QC.i]; if (!q) return checkDone();
+  const f = findItem(q.id); if (!f) { QC.i++; return checkAsk(); }
+  const {u, it} = f, opts = shuffle((it.c.en || []).map((t, i) => ({i, t:(it.c[S.lang] || it.c.en)[i] || t})));
+  app.innerHTML = `<div class="card" style="padding:10px 14px"><div class="hud"><div class="eyebrow">🎯 ${W("Quick Check","Prueba rápida")} · ${QC.i + 1}/${QC.list.length}</div>
+      <button class="btn small noprint" onclick="FR.home()">${W("Stop","Parar")}</button></div><div class="bar"><i style="width:${QC.i / QC.list.length * 100}%"></i></div></div>
+    <div class="card"><div class="eyebrow">${E(unitTitle(u))} · ${E(skLabel(u.id, q.t))}</div><div class="q">${E(L(it.q))}</div>
+    <div class="opts">${opts.map(o => `<button class="opt" data-i="${o.i}">${E(o.t)}</button>`).join("")}</div>
+    <div class="row" style="margin-top:10px"><button class="btn small" id="idk">🤷 ${W("I don't know yet","Todavía no lo sé")}</button></div><div id="qcr"></div></div>`;
+  const btns = [...app.querySelectorAll(".opt")]; let done = false;
+  const answer = (ok, b) => { if (done) return; done = true;
+    btns.forEach(x => { x.disabled = true; if (+x.dataset.i === it.a) x.classList.add("right"); }); if (b && !ok) b.classList.add("wrong"); document.getElementById("idk").disabled = true;
+    if (ok) QC.ok++; q.ok = ok;
+    const h = hist(u.id); h.push(ok ? 1 : 0); if (h.length > 30) h.splice(0, h.length - 30);
+    S.seen[it.id] = (S.seen[it.id] | 0) + 1; if (ok) delete S.miss[it.id]; else S.miss[it.id] = 1;
+    recSkill(u, it, ok); save();
+    document.getElementById("qcr").innerHTML = `<div class="fb ${ok ? "ok" : "no"}" style="padding:8px 12px">${ok ? "✅ " + W("Got it","Correcto") : "📌 " + W("Added to your plan","Agregada a tu plan")}</div>`;
+    later(() => { if (QC && QC.list[QC.i] === q) { QC.i++; checkAsk(); } }, FAST ? 30 : 1100); };
+  btns.forEach(b => b.onclick = () => answer(+b.dataset.i === it.a, b));
+  document.getElementById("idk").onclick = () => answer(false, null);
+}
+function checkDone(){
+  const n = QC.list.length, acc = n ? Math.round(QC.ok / n * 100) : 0, then = QC.then;
+  S.diag[S.pack] = {at:Date.now(), day:today(), n, ok:QC.ok, acc}; save(); QC = null;
+  planScreen(acc, then);
+}
+function planScreen(acc, then){
+  window.scrollTo(0, 0);
+  const sk = allSkills(), need = sk.filter(s => ["need", "mid"].includes(skStat(s.k))), good = sk.filter(s => ["ok", "check"].includes(skStat(s.k)));
+  app.innerHTML = `<div class="card">${header(W("Your review plan","Tu plan de repaso"))}
+    ${acc != null ? `<p class="score" style="margin-top:8px">🎯 ${acc}% ${W("on the Quick Check","en la prueba rápida")}</p>` : ""}
+    <p>${need.length ? W(`<b>${need.length} skill${need.length === 1 ? "" : "s"}</b> to work on and <b>${good.length}</b> you already know. Your 25-minute review starts with the ones you need most; each skill is mastered after <b>3 right in a row</b>.`,`<b>${need.length}</b> habilidad(es) por trabajar y <b>${good.length}</b> que ya sabes. Tu repaso de 25 minutos empieza por lo que más necesitas; cada habilidad se domina con <b>3 aciertos seguidos</b>.`)
+      : W("You knew every skill! Your review will make sure it sticks: each skill is mastered after 3 right in a row.","¡Sabías todas las habilidades! Tu repaso hará que se te queden: cada una se domina con 3 aciertos seguidos.")}</p>
+    ${need.length ? `<div class="tip"><b>🎯 ${W("Start here","Empieza aquí")}:</b> ${need.slice().sort((a, b) => SK_RANK[skStat(a.k)] - SK_RANK[skStat(b.k)]).slice(0, 4).map(s => E(skLabel(s.uid, s.t))).join(" · ")}</div>` : ""}
+    <div class="row" style="margin-top:10px"><button class="btn gold big" onclick="FR.start()">▶ ${W("Start my 25-minute plan","Empezar mi plan de 25 minutos")}</button>
+      <button class="btn blue" onclick="FR.warm()">🎤 ${W("Game show warm-up from my weak spots","Calentamiento con mis puntos débiles")}</button><button class="btn" onclick="FR.home()">${W("Home","Inicio")}</button></div></div>
+  ${skillMap()}`;
+}
+function skillMap(){
+  return `<div class="card"><h2>🗺️ ${W("Skill map","Mapa de habilidades")}</h2>
+    <p class="muted" style="font-size:14px">🔴 ${W("needs work","hay que repasar")} · 🟡 ${W("getting there","casi")} · 👍 ${W("knew it: prove it again","la sabías: confírmalo")} · ✅ ${W("mastered (3 right in a row)","dominada (3 seguidas)")} · ⚪ ${W("not checked","sin revisar")}</p>
+    ${UNITS().map(u => `<div class="skrow"><div class="nm">${E(unitTitle(u))}</div><div>${skills(u.id).map(t => chip(u.id, t)).join(" ")}</div></div>`).join("")}</div>`;
+}
+
 /* ---------------------------------------------------------------- screens */
 function langBtns(){ return `<div class="lang noprint"><button class="${S.lang === "en" ? "on" : ""}" onclick="FR.lang('en')">EN</button><button class="${S.lang === "es" ? "on" : ""}" onclick="FR.lang('es')">ES</button></div>`; }
 function header(sub){ const c = D.courses[S.pack];
@@ -157,18 +293,21 @@ function pickCourse(){
 }
 
 function home(){
-  stopClock(); QT = null; window.scrollTo(0, 0);
+  stopClock(); QT = null; QC = null; DR = null; window.scrollTo(0, 0);
   if (!PACK()) return pickCourse();
   const us = UNITS(), locked = us.filter(u => status(u.id)[0] === "ok").length, c = D.courses[S.pack];
   const mins = Math.round(S.sessions.filter(s => s.pack === S.pack).reduce((a, s) => a + (s.secs || 0), 0) / 60);
   const done = S.sessions.filter(s => s.pack === S.pack && s.full).length;
+  const chk = S.diag[S.pack], sk = allSkills(), mast = sk.filter(x => skStat(x.k) === "ok").length, need = sk.length - mast;
   app.innerHTML = `<div class="card">${header()}
-    <div class="hud" style="margin-top:10px"><div><b>${W("Exam readiness","Preparación")}:</b> ${locked}/${us.length} ${W("units with the basics locked in","unidades con las bases dominadas")}</div>
+    <div class="hud" style="margin-top:10px"><div><b>${W("Exam readiness","Preparación")}:</b> ${chk ? `${mast}/${sk.length} ${W("skills mastered","habilidades dominadas")}` : `${locked}/${us.length} ${W("units with the basics locked in","unidades con las bases dominadas")}`}</div>
       <div class="muted">${done} ${W("full sessions","sesiones completas")} · ${mins} ${W("min reviewed","min repasados")}</div></div>
-    <div class="bar" style="height:16px"><i class="${locked === us.length ? "ok" : ""}" style="width:${us.length ? locked / us.length * 100 : 0}%"></i></div></div>
+    <div class="bar" style="height:16px"><i class="${(chk ? mast === sk.length : locked === us.length) ? "ok" : ""}" style="width:${chk ? (sk.length ? mast / sk.length * 100 : 0) : (us.length ? locked / us.length * 100 : 0)}%"></i></div></div>
+  ${roadCard()}
   <div class="grid">
     <div class="card"><div class="eyebrow">📅 ${W("Every day","Cada día")}</div><h2>${W("25-Minute Review","Repaso de 25 minutos")}</h2>
-      <p>${W("Walks through every unit: two must-know reminders, then questions. Hints and 50/50 when you're stuck. Anything you miss comes back until you get it.","Recorre cada unidad: dos recordatorios clave y luego preguntas. Pistas y 50/50 si te atoras. Lo que falles vuelve hasta que lo aciertes.")}</p>
+      <p>${chk ? W("Built from your Quick Check: your weakest skills first, a key idea and a fun example, then questions that climb ★ warm-up → ★★ apply it → ★★★ exam level. Hints and 50/50 when you're stuck.","Armado con tu prueba rápida: primero tus habilidades más débiles, una idea clave y un ejemplo divertido, luego preguntas que suben ★ calentamiento → ★★ aplícalo → ★★★ nivel de examen. Pistas y 50/50 si te atoras.")
+        : W("Takes the Quick Check first, then focuses on what you missed. Hints and 50/50 when you're stuck. Anything you miss comes back until you get it.","Primero haces la prueba rápida y luego te enfocas en lo que fallaste. Pistas y 50/50 si te atoras. Lo que falles vuelve hasta que lo aciertes.")}</p>
       <p class="muted" style="font-size:14px">${W(`Finish 25 minutes with ${PASS}%+ to earn a certificate and XP (once a day).`,`Termina 25 minutos con ${PASS}%+ para ganar un certificado y XP (una vez al día).`)}</p>
       <button class="btn gold big" onclick="FR.start()">▶ ${W("Start my 25 minutes","Empezar mis 25 minutos")}</button></div>
     <div class="card"><div class="eyebrow">🎤 ${W("Tuesday prep","Para el martes")}</div><h2>${W("Game Show Warm-up","Calentamiento del concurso")}</h2>
@@ -183,11 +322,135 @@ function home(){
       <p>${W("Every unit's key ideas, memory hooks and test traps on one page. Print it or read it before class.","Las ideas clave, trucos de memoria y trampas del examen de cada unidad en una página. Imprímela o léela antes de clase.")}</p>
       <button class="btn big" onclick="FR.sheet()">📋 ${W("Open the sheet","Abrir la hoja")}</button></div>
   </div>
-  <div class="card"><h2>${W("Your units","Tus unidades")}</h2><p class="muted" style="font-size:14px">${W("A unit is \"locked in\" at 80%+ on your last 10 questions (8 or more answered).","Una unidad queda \"dominada\" con 80%+ en tus últimas 10 preguntas (mínimo 8).")}</p>
+  <div class="card"><h2>${W("Your units","Tus unidades")}</h2><p class="muted" style="font-size:14px">${W("A unit is \"locked in\" at 80%+ on your last 10 questions (8 or more answered). A skill is mastered ✅ after 3 right in a row, ending at exam level; 👍 knew it on the check, 🟡 getting there, 🔴 needs work.","Una unidad queda \"dominada\" con 80%+ en tus últimas 10 preguntas (mínimo 8). Una habilidad se domina ✅ con 3 aciertos seguidos hasta el nivel de examen; 👍 la sabías, 🟡 casi, 🔴 hay que repasar.")}</p>
     <div class="grid">${us.map(u => { const [k, t] = status(u.id), m = mastery(u.id), w = c.weights && c.weights[u.id];
       return `<div class="unit"><div class="nm">${E(unitTitle(u))}</div>${w ? `<div class="muted" style="font-size:13px">${W("AP exam weight","Peso en el examen AP")}: ${w}</div>` : ""}
-        <div class="bar"><i class="${k === "ok" ? "ok" : ""}" style="width:${m || 0}%"></i></div><span class="pill ${k}">${t}</span> ${m != null ? `<span class="muted" style="font-size:14px">${m}%</span>` : ""}</div>`; }).join("")}</div>
+        <div class="bar"><i class="${k === "ok" ? "ok" : ""}" style="width:${m || 0}%"></i></div><span class="pill ${k}">${t}</span> ${m != null ? `<span class="muted" style="font-size:14px">${m}%</span>` : ""}
+        <div style="margin-top:6px">${skills(u.id).map(x => chip(u.id, x)).join(" ")}</div></div>`; }).join("")}</div>
     ${Object.keys(D.courses).length > 1 ? `<p class="noprint" style="margin-top:12px"><button class="btn small" onclick="FR.course('')">${W("Switch class","Cambiar de clase")}</button></p>` : ""}</div>`;
+}
+
+/* ---------------------------------------------------------------- confidence: Fix-It List, Ready Check, how-ready-do-you-feel */
+const READY_ALL = 80, READY_UNIT = 70;
+const FACES = ["😟","😕","😐","🙂","😎"];
+const missedHere = () => Object.keys(S.miss).map(findItem).filter(Boolean);
+function confAsk(when, then){
+  window.scrollTo(0, 0);
+  const t = when === "start" ? W("Before we start: how ready do you feel for the final?","Antes de empezar: ¿qué tan listo te sientes para el final?")
+    : W("Now: how ready do you feel for the final?","Ahora: ¿qué tan listo te sientes para el final?");
+  app.innerHTML = `<div class="card center">${header(W("Quick question","Pregunta rápida"))}<h2 style="margin-top:12px">${t}</h2>
+    <div class="faces">${FACES.map((f, i) => `<button class="face" data-v="${i + 1}"><span>${f}</span><small>${[W("Not at all","Nada"), W("A little","Un poco"), W("Kind of","Más o menos"), W("Pretty ready","Bastante"), W("Totally ready","Listísimo")][i]}</small></button>`).join("")}</div>
+    <p class="muted" style="font-size:14px">${W("No wrong answer. We'll compare it with how you feel at the end.","No hay respuesta incorrecta. La compararemos con cómo te sientes al final.")}</p>
+    <button class="btn small" id="cskip">${W("Skip","Saltar")}</button></div>`;
+  app.querySelectorAll(".face").forEach(b => b.onclick = () => { (S.conf[S.pack] = S.conf[S.pack] || []).push({at:Date.now(), when, v:+b.dataset.v}); save(); then(); });
+  document.getElementById("cskip").onclick = then;
+}
+const confFirst = () => (S.conf[S.pack] || []).find(c => c.when === "start");
+const confLast = () => { const a = (S.conf[S.pack] || []).filter(c => c.when === "end"); return a[a.length - 1]; };
+
+/* a simple question runner used by the Fix-It List and the Ready Check */
+let DR = null;
+function drill(o){ DR = Object.assign({i:0, ok:0, res:[]}, o); drillAsk(); }
+function drillAsk(){
+  window.scrollTo(0, 0); const q = DR.items[DR.i]; if (!q) return DR.done(DR);
+  const f = findItem(q.id); if (!f) { DR.i++; return drillAsk(); }
+  const {u, it} = f, opts = shuffle((it.c.en || []).map((t, i) => ({i, t:(it.c[S.lang] || it.c.en)[i] || t})));
+  app.innerHTML = `<div class="card" style="padding:10px 14px"><div class="hud"><div class="eyebrow">${DR.icon} ${E(DR.title)} · ${DR.i + 1}/${DR.items.length}</div>
+      <button class="btn small noprint" onclick="FR.home()">${W("Stop","Parar")}</button></div><div class="bar"><i style="width:${DR.i / DR.items.length * 100}%"></i></div></div>
+    <div class="card"><div class="eyebrow">${E(unitTitle(u))}${topicOf(u, it) ? " · " + E(skLabel(u.id, topicOf(u, it))) : ""}</div><div class="q">${E(L(it.q))}</div>
+    <div class="opts">${opts.map(o => `<button class="opt" data-i="${o.i}">${E(o.t)}</button>`).join("")}</div>
+    ${DR.hints ? `<div class="row noprint" style="margin-top:10px"><button class="btn small" id="dhb">💡 ${W("Hint","Pista")}</button></div><div id="dh"></div>` : ""}<div id="dr"></div></div>`;
+  if (DR.hints) document.getElementById("dhb").onclick = () => { document.getElementById("dh").innerHTML = `<div class="hintbox">💡 ${E(L(hintFor(u, it)))}</div>`; document.getElementById("dhb").disabled = true; };
+  const btns = [...app.querySelectorAll(".opt")]; let done = false;
+  btns.forEach(b => b.onclick = () => { if (done) return; done = true; const ok = +b.dataset.i === it.a;
+    btns.forEach(x => { x.disabled = true; if (+x.dataset.i === it.a) x.classList.add("right"); }); if (!ok) b.classList.add("wrong");
+    if (ok) DR.ok++; DR.res.push({u, it, ok});
+    const h = hist(u.id); h.push(ok ? 1 : 0); if (h.length > 30) h.splice(0, h.length - 30);
+    S.seen[it.id] = (S.seen[it.id] | 0) + 1; if (ok) delete S.miss[it.id]; else S.miss[it.id] = 1; recSkill(u, it, ok); save();
+    const right = (it.c[S.lang] || it.c.en)[it.a];
+    document.getElementById("dr").innerHTML = DR.explain
+      ? `<div class="fb ${ok ? "ok" : "no"}">${ok ? "✅ <b>" + W("Fixed!","¡Arreglada!") + "</b> " + W("It's off your list.","Sale de tu lista.") : "❌ " + W("The answer","La respuesta") + ": <b>" + E(right) + "</b> " + W("(it stays on your list)","(sigue en tu lista)")}${it.why ? `<div style="margin-top:4px">${E(L(it.why))}</div>` : ""}</div>
+         ${!ok ? `<div class="remember">🧠 ${E(L(reminderFor(u, it)))}</div>` : ""}<button class="btn gold big" id="dnx">${W("Next →","Siguiente →")}</button>`
+      : `<div class="fb ${ok ? "ok" : "no"}" style="padding:8px 12px">${ok ? "✅" : "❌"}</div>`;
+    const go = () => { if (DR && DR.res.length === DR.i + 1) { DR.i++; drillAsk(); } };
+    if (DR.explain) document.getElementById("dnx").onclick = go; else later(go, FAST ? 30 : 900);
+  });
+}
+
+/* 🔧 Fix-It List: every question you've missed (and not fixed yet) */
+function fixIt(){
+  stopClock(); const list = shuffle(missedHere()).slice(0, 15).map(f => ({id:f.it.id}));
+  if (!list.length) { window.scrollTo(0, 0); app.innerHTML = `<div class="card center">${header(W("Fix-It List","Lista de arreglos"))}<h2>🎉 ${W("Nothing to fix!","¡Nada que arreglar!")}</h2><p>${W("Every question you've missed has been fixed.","Todas las preguntas que fallaste ya están arregladas.")}</p><button class="btn" onclick="FR.home()">${W("Home","Inicio")}</button></div>`; return; }
+  drill({title:W("Fix-It List","Lista de arreglos"), icon:"🔧", items:list, hints:true, explain:true, done:d => {
+    const left = missedHere().length; DR = null;
+    app.innerHTML = `<div class="card center">${header(W("Fix-It List","Lista de arreglos"))}<p class="score">🔧 ${d.ok}/${d.items.length} ${W("fixed","arregladas")}</p>
+      <p>${left ? W(`${left} still on your list. They'll keep coming back until you get them.`,`Quedan ${left} en tu lista. Seguirán volviendo hasta que las aciertes.`) : W("Your list is empty. Every mistake you made is now something you know.","Tu lista está vacía. Cada error que cometiste ahora es algo que sabes.")}</p>
+      <div class="row" style="justify-content:center">${left ? `<button class="btn gold" onclick="FR.fix()">🔧 ${W("Keep fixing","Seguir arreglando")}</button>` : ""}<button class="btn" onclick="FR.home()">${W("Home","Inicio")}</button></div></div>`; }});
+}
+
+/* 🎓 Ready Check: exam-level questions on every skill, no hints. Pass = 80%+ overall and 70%+ in every unit. */
+function readyStart(){
+  stopClock(); QT = null; G = null; window.scrollTo(0, 0);
+  const sk = allSkills(), per = sk.length <= 13 ? 2 : 1, list = [];
+  sk.forEach(x => { const u = unitOf(x.uid), pool = shuffle(skillItems(u, x.t)).sort((a, b) => (lvl(b) - lvl(a)) || ((S.seen[a.id] | 0) - (S.seen[b.id] | 0)));
+    pool.slice(0, per).forEach(it => list.push({id:it.id})); });
+  const mins = Math.max(6, Math.round(list.length * 0.6)), sk2 = sk.filter(x => skStat(x.k) === "ok").length;
+  app.innerHTML = `<div class="card">${header(W("Ready Check","Prueba de preparación"))}
+    <h2 style="margin-top:10px">🎓 ${W("Are you exam ready?","¿Estás listo para el examen?")}</h2>
+    <p>${W(`${list.length} exam-level questions, one on every skill (about ${mins} minutes). No hints, just like the real test.`,`${list.length} preguntas de nivel de examen, una por habilidad (unos ${mins} minutos). Sin pistas, como en el examen real.`)}</p>
+    <div class="tip"><b>${W("To pass","Para aprobar")}:</b> ${W(`${READY_ALL}% or better overall, and at least ${READY_UNIT}% in every unit. Pass it and you earn the 🎓 Exam Ready certificate.`,`${READY_ALL}% o más en total y al menos ${READY_UNIT}% en cada unidad. Apruébala y ganas el certificado 🎓 Listo para el examen.`)}</div>
+    ${sk2 < sk.length * 0.8 ? `<p class="muted">${W(`You've mastered ${sk2} of ${sk.length} skills. Most students pass once they've mastered at least 80%, but you can try any time.`,`Dominas ${sk2} de ${sk.length} habilidades. La mayoría aprueba al dominar al menos el 80%, pero puedes intentarlo cuando quieras.`)}</p>` : ""}
+    <div class="row"><button class="btn gold big" id="rgo">🎓 ${W("Start the Ready Check","Empezar la prueba")}</button><button class="btn" onclick="FR.home()">${W("Back","Volver")}</button></div></div>`;
+  document.getElementById("rgo").onclick = () => drill({title:W("Ready Check","Prueba de preparación"), icon:"🎓", items:list, hints:false, explain:false, done:readyDone});
+}
+function readyDone(d){
+  DR = null; const n = d.res.length, acc = n ? Math.round(d.ok / n * 100) : 0, byU = {};
+  d.res.forEach(r => { const b = byU[r.u.id] = byU[r.u.id] || {n:0, ok:0}; b.n++; if (r.ok) b.ok++; });
+  const us = UNITS().filter(u => byU[u.id]), low = us.filter(u => byU[u.id].ok / byU[u.id].n * 100 < READY_UNIT);
+  const pass = acc >= READY_ALL && !low.length, prev = S.ready[S.pack];
+  if (!prev || acc > (prev.acc | 0) || (pass && !prev.pass)) S.ready[S.pack] = {day:today(), at:Date.now(), acc, pass:pass || !!(prev && prev.pass)};
+  let paid = false;
+  if (pass) { outbox({type:"cert", id:"final_ready_" + S.pack, unit:W("🎓 Exam Ready (Final Review Ready Check)","🎓 Listo para el examen (prueba final)"), course:S.pack, score:acc});
+    const pk = "ready:" + S.pack; if (!S.paid[pk]) { S.paid[pk] = 1; paid = true; outbox({type:"award", id:"final_ready_" + S.pack, coins:5, xp:250, label:"Exam Ready"}); } }
+  save();
+  const missedSk = [...new Set(d.res.filter(r => !r.ok).map(r => r.u.id + "." + topicOf(r.u, r.it)))];
+  const show = () => readyResult({acc, pass, paid, byU, us, low, missedSk, d});
+  confAsk("end", show);
+}
+function readyResult(r){
+  window.scrollTo(0, 0); const c0 = confFirst(), c1 = confLast(), sk = allSkills(), mast = sk.filter(x => skStat(x.k) === "ok");
+  app.innerHTML = `<div class="card center ${r.pass ? "readywin" : ""}">${header(W("Ready Check","Prueba de preparación"))}
+    <h2 style="margin-top:10px">${r.pass ? "🎓 " + W("You're exam ready!","¡Estás listo para el examen!") : "💪 " + W("Almost there","Ya casi")}</h2>
+    <p class="score">${r.acc}%</p>
+    ${r.pass ? `<p>${W("Certificate earned: it's in your Trophy Hall.","Certificado ganado: está en tu salón de trofeos.")} ${r.paid ? W("+250 XP and 5 coins!","¡+250 XP y 5 monedas!") : ""}</p>`
+      : `<p>${W(`You need ${READY_ALL}% overall and ${READY_UNIT}% in every unit. The skills you missed are back on your plan, so a 25-minute session will go straight to them.`,`Necesitas ${READY_ALL}% en total y ${READY_UNIT}% en cada unidad. Las habilidades que fallaste volvieron a tu plan: una sesión de 25 minutos irá directo a ellas.`)}</p>`}
+    ${c0 && c1 ? `<div class="tip" style="text-align:left"><b>${W("Your confidence","Tu confianza")}:</b> ${FACES[c0.v - 1]} → ${FACES[c1.v - 1]} ${c1.v > c0.v ? W("You've grown. That's real progress.","Creciste. Eso es progreso real.") : ""}</div>` : ""}</div>
+  <div class="card"><h3>${W("By unit","Por unidad")}</h3><table class="sum"><tr><th>${W("Unit","Unidad")}</th><th>${W("Score","Puntaje")}</th><th></th></tr>
+    ${r.us.map(u => { const b = r.byU[u.id], pc = Math.round(b.ok / b.n * 100); return `<tr><td>${E(unitTitle(u))}</td><td>${b.ok}/${b.n}</td><td>${pc >= READY_UNIT ? "✅" : "🔴"} ${pc}%</td></tr>`; }).join("")}</table>
+    ${r.missedSk.length ? `<div class="tip" style="margin-top:10px"><b>${W("Review these","Repasa estas")}:</b> ${r.missedSk.map(k => E(skLabel(k.split(".")[0], k.split(".")[1]))).join(" · ")}</div>` : ""}
+    ${r.pass ? `<h3 style="margin-top:14px">💪 ${W("What you can do now","Lo que ya sabes hacer")}</h3><ul class="cando">${mast.slice(0, 30).map(x => `<li>✅ ${E(skLabel(x.uid, x.t))}</li>`).join("")}</ul>
+      <h3>📝 ${W("Your test-day game plan","Tu plan para el día del examen")}</h3><ul>${D.tips.slice(0, 4).map(t => `<li>${E(L(t))}</li>`).join("")}</ul>` : ""}
+    <div class="row noprint" style="margin-top:12px">${r.pass ? "" : `<button class="btn gold" onclick="FR.start()">▶ ${W("Review what I missed","Repasar lo que fallé")}</button>`}
+      <button class="btn" onclick="FR.ready()">🎓 ${W("Take it again","Hacerla otra vez")}</button><button class="btn" onclick="FR.home()">${W("Home","Inicio")}</button></div></div>`;
+}
+
+/* the road to exam ready, shown on the home screen */
+function roadCard(){
+  const chk = S.diag[S.pack], sk = allSkills(), mast = sk.filter(x => skStat(x.k) === "ok").length, fix = missedHere().length, rd = S.ready[S.pack];
+  const step = (n, done, now, title, detail, btn) => `<div class="step ${done ? "done" : now ? "now" : ""}"><div class="num">${done ? "✓" : n}</div><div class="body"><b>${title}</b><div class="muted" style="font-size:14px">${detail}</div></div>${btn ? `<div>${btn}</div>` : ""}</div>`;
+  const s2 = chk && mast >= Math.ceil(sk.length * 0.8), s3 = chk && fix === 0, s4 = rd && rd.pass;
+  const nowN = !chk ? 1 : !s2 ? 2 : !s3 ? 3 : !s4 ? 4 : 5;
+  return `<div class="card road"><div class="eyebrow">🛣️ ${W("Your road to exam ready","Tu camino para estar listo")}</div>
+    ${s4 ? `<h2>🎓 ${W("You're exam ready!","¡Estás listo para el examen!")}</h2><p>${W(`Ready Check passed with ${rd.acc}%. Keep it fresh with a 25-minute review or the warm-up before the test.`,`Prueba aprobada con ${rd.acc}%. Mantenlo fresco con un repaso de 25 minutos o el calentamiento antes del examen.`)}</p>` : ""}
+    ${step(1, !!chk, nowN === 1, W("Quick Check","Prueba rápida"), chk ? W(`Done ${chk.day}: ${chk.acc}%`,`Hecha el ${chk.day}: ${chk.acc}%`) : W(`One question per skill finds your weak spots (${sk.length} skills).`,`Una pregunta por habilidad encuentra tus puntos débiles (${sk.length} habilidades).`),
+      chk ? `<button class="btn small" onclick="FR.check()">🔄 ${W("Retake","Repetir")}</button>` : `<button class="btn gold" onclick="FR.check()">🎯 ${W("Start","Empezar")}</button>`)}
+    ${step(2, s2, nowN === 2, W("Master your skills","Domina tus habilidades"), `${mast}/${sk.length} ${W("mastered (goal: 80%+). Each skill climbs 3 levels in a row, up to exam level.","dominadas (meta: 80%+). Cada habilidad sube 3 niveles seguidos, hasta nivel de examen.")}<div class="bar"><i class="${s2 ? "ok" : ""}" style="width:${sk.length ? mast / sk.length * 100 : 0}%"></i></div>`,
+      chk ? `<button class="btn ${nowN === 2 ? "gold" : "small"}" onclick="FR.start()">▶ 25 min</button>` : "")}
+    ${step(3, s3, nowN === 3, W("Clear your Fix-It List","Vacía tu lista de arreglos"), fix ? W(`${fix} missed question${fix === 1 ? "" : "s"} to fix, with hints and explanations.`,`${fix} pregunta(s) falladas por arreglar, con pistas y explicaciones.`) : W("Nothing to fix right now.","Nada que arreglar por ahora."),
+      fix ? `<button class="btn ${nowN === 3 ? "gold" : "small"}" onclick="FR.fix()">🔧 ${W("Fix","Arreglar")} ${fix}</button>` : "")}
+    ${step(4, s4, nowN === 4, W("Pass the Ready Check","Aprueba la prueba de preparación"), rd ? W(`Best: ${rd.acc}%. Pass = ${READY_ALL}% overall and ${READY_UNIT}% in every unit.`,`Mejor: ${rd.acc}%. Aprobar = ${READY_ALL}% en total y ${READY_UNIT}% por unidad.`) : W(`Exam-level questions on every skill, no hints. Pass = ${READY_ALL}% overall and ${READY_UNIT}% in every unit.`,`Preguntas de nivel de examen en cada habilidad, sin pistas. Aprobar = ${READY_ALL}% en total y ${READY_UNIT}% por unidad.`),
+      `<button class="btn ${nowN === 4 ? "gold" : "small"}" onclick="FR.ready()">🎓 ${W("Ready Check","Prueba")}</button>`)}
+    ${chk ? `<p class="noprint" style="margin:8px 0 0"><button class="btn small" onclick="FR.plan()">🗺️ ${W("See my skill map","Ver mi mapa de habilidades")}</button></p>` : ""}</div>`;
 }
 
 /* ---------------------------------------------------------------- the 25-minute session */
@@ -195,8 +458,9 @@ let SS = null, clockT = null;
 function stopClock(){ if (clockT) clearInterval(clockT); clockT = null; }
 function startSession(){
   const us = UNITS(); if (!us.length) return home();
-  /* first pass: every unit in order (the basics of each), weakest first after that */
-  SS = {pack:S.pack, secs:0, n:0, ok:0, pts:0, hints:0, visits:0, order:us.map(u => u.id), asked:[], retry:[], perUnit:{}, last:Date.now(), unit:null, left:0, used5050:false, done:false};
+  if (!hasCheck()) return checkStart("start");          /* no plan yet: the Quick Check comes first */
+  /* the plan: weakest skills first (from the Quick Check and everything since), mastered skills come back now and then */
+  SS = {pack:S.pack, secs:0, n:0, ok:0, pts:0, hints:0, visits:0, order:[], asked:[], retry:[], perUnit:{}, perSkill:{}, mastered:[], last:Date.now(), unit:null, skill:null, left:0, used5050:false, done:false};
   stopClock();
   clockT = setInterval(() => { if (!SS || SS.done) return stopClock();
     const idle = (Date.now() - SS.last) / 1000 > IDLE_SECS;
@@ -215,14 +479,30 @@ function showPause(){ if (document.getElementById("pz")) return;
 function weakestUnit(){
   const us = UNITS(); return us.map(u => ({u, m: mastery(u.id) == null ? -1 : mastery(u.id), seen: SS.perUnit[u.id] ? SS.perUnit[u.id].v : 0}))
     .sort((a, b) => a.m - b.m || a.seen - b.seen)[0].u.id; }
+function planNext(){
+  const sk = allSkills(); if (!sk.length) return null;
+  const vis = k => (SS.perSkill[k] || {v:0}).v, at = k => (S.sk[k] || {}).at || 0;
+  const open = sk.filter(s => skStat(s.k) !== "ok"), kept = sk.filter(s => skStat(s.k) === "ok");
+  /* every 4th visit (or once everything is mastered) a mastered skill comes back so it stays fresh */
+  if (kept.length && (!open.length || SS.visits % 4 === 3)) {
+    const f = kept.slice().sort((a, b) => vis(a.k) - vis(b.k) || at(a.k) - at(b.k))[0]; return {s:f, fresh:true}; }
+  open.sort((a, b) => SK_RANK[skStat(a.k)] - SK_RANK[skStat(b.k)] || vis(a.k) - vis(b.k) || sk.indexOf(a) - sk.indexOf(b));
+  const pick = open.length > 1 && open[0].k === SS.lastK ? open[1] : open[0];
+  return {s:pick, fresh:false};
+}
 function nextVisit(){
   if (remaining() <= 0) return endSession(true);
-  const uid = SS.visits < SS.order.length ? SS.order[SS.visits] : weakestUnit();
-  SS.visits++; SS.unit = uid; SS.left = 3; SS.used5050 = false;
+  let uid, fresh = false;
+  const nx = planNext();
+  if (nx) { uid = nx.s.uid; SS.skill = nx.s.t; SS.lastK = nx.s.k; fresh = nx.fresh;
+    const ps = SS.perSkill[nx.s.k] = SS.perSkill[nx.s.k] || {v:0, n:0, ok:0}; ps.v++; }
+  else { SS.skill = null; uid = SS.visits < UNITS().length ? UNITS()[SS.visits].id : weakestUnit(); }
+  SS.fresh = fresh; SS.visits++; SS.unit = uid; SS.left = fresh ? 2 : 3; SS.used5050 = false;
   const pu = SS.perUnit[uid] = SS.perUnit[uid] || {v:0, n:0, ok:0}; pu.v++;
   rememberCard(uid);
 }
 function rememberCard(uid){
+  if (SS.skill) return skillRemember(uid, SS.skill);
   const u = unitOf(uid), r = R(uid), m = r.must, i = (S.mk[uid] | 0) % Math.max(1, m.length), two = m.length ? [m[i], m[(i + 1) % m.length]] : [];
   S.mk[uid] = (i + 2) % Math.max(1, m.length); save();
   const first = SS.perUnit[uid] && SS.perUnit[uid].v === 1, cards = TK(uid), tc = first && cards.length ? cards[(S.tk[uid] | 0) % cards.length] : null;
@@ -235,6 +515,19 @@ function rememberCard(uid){
   later(() => { const b = document.getElementById("go"); if (b) b.disabled = false; }, FAST ? 50 : 3500);
   document.getElementById("go").onclick = () => { touch(); askNext(); };
 }
+function skillRemember(uid, t){
+  window.scrollTo(0, 0);
+  const u = unitOf(uid), k = uid + "." + t, st = skStat(k), sc = skillCard(uid, t), first = SS.perSkill[k].v === 1;
+  const fun = sc.fun && !SS.fresh && (first || st === "need") ? sc.fun : null;
+  app.innerHTML = `${sessHud()}<div class="card"><div class="eyebrow">${SS.fresh ? "♻️ " + W("Keep it fresh","Mantenlo fresco") : "🎯 " + W("Focus skill","Habilidad de enfoque")} · ${E(unitTitle(u))}</div>
+    <h2 style="margin:4px 0">${E(skLabel(uid, t))}</h2><div><span class="sk ${st}">${E(skName(st))}</span> <span class="streak" title="${W("right in a row","seguidas")}">${dotsFor(k)}</span></div>
+    <div class="remember" style="margin-top:10px">🧠 <b>${W("Key idea","Idea clave")}:</b> ${E(L(sc.idea))}${sc.must ? `<ul><li>${E(L(sc.must))}</li></ul>` : ""}</div>
+    ${fun ? `<div class="fun" style="margin:8px 0"><b>⚡ ${E(L(fun[0]))}:</b> ${E(L(fun[1]))}<div style="margin-top:6px">🎉 ${E(L(fun[2]))}</div></div>` : ""}
+    <p class="muted" style="font-size:14px">${SS.fresh ? W("You mastered this one. Two quick questions so it stays that way.","Ya la dominaste. Dos preguntas rápidas para que siga así.") : W("Climb 3 levels in a row to master it: ★ warm-up, ★★ apply it, ★★★ exam level.","Sube 3 niveles seguidos para dominarla: ★ calentamiento, ★★ aplícalo, ★★★ nivel de examen.")}</p>
+    <button class="btn gold big" id="go" disabled>${W("Got it →","Entendido →")}</button></div>`;
+  later(() => { const b = document.getElementById("go"); if (b) b.disabled = false; }, FAST ? 50 : 3000);
+  document.getElementById("go").onclick = () => { touch(); askNext(); };
+}
 function sessHud(){ const r = remaining();
   return `<div class="card" style="padding:10px 14px"><div class="hud"><div class="clock" id="clk">${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")}</div>
     <div id="sc"><b>✅ ${SS.ok}/${SS.n}</b> · ⭐ ${SS.pts}</div><button class="btn small noprint" onclick="FR.endEarly()">${W("End session","Terminar")}</button></div></div>`; }
@@ -245,13 +538,24 @@ function pickItem(){
   const due = SS.retry.findIndex(r => r.at <= SS.n);
   if (due >= 0) { const r = SS.retry.splice(due, 1)[0]; return {id:r.id, again:true}; }
   if (SS.left <= 0) return null;
-  const u = unitOf(SS.unit), items = itemsOf(u);
+  const u = unitOf(SS.unit), all = itemsOf(u), sk = SS.skill ? skillItems(u, SS.skill) : [];
   const notNow = id => !SS.asked.includes(id);
+  const items = sk.length && sk.some(i => notNow(i.id)) ? sk : sk.length ? sk.filter(i => i.id !== SS.asked[SS.asked.length - 1]) : all;
+  if (SS.skill && sk.length) {
+    /* level up: streak 0 → level 1, 1 → level 2, 2 → level 3. Mastery means proving it on a hard one. */
+    const want = lvlWant(SS.unit + "." + SS.skill), fresh = items.filter(i => notNow(i.id)), src = fresh.length ? fresh : items;
+    const dist = i => Math.abs(lvl(i) - want) * 10 + (S.miss[i.id] ? 0 : 1) * 3 + Math.min(2, S.seen[i.id] | 0);
+    const best = Math.min(...src.map(dist)), pool = src.filter(i => dist(i) === best);
+    return {id:pool[Math.floor(Math.random() * pool.length)].id, again:false};
+  }
   let pool = items.filter(i => S.miss[i.id] && notNow(i.id));                  /* missed on another day */
   if (!pool.length) { const min = Math.min(...items.filter(i => notNow(i.id)).map(i => S.seen[i.id] | 0)); pool = items.filter(i => notNow(i.id) && (S.seen[i.id] | 0) === min); }
   if (!pool.length) pool = items;
   return {id:pool[Math.floor(Math.random() * pool.length)].id, again:false};
 }
+const lvl = i => Math.min(3, Math.max(1, i.diff | 0));
+const lvlWant = k => Math.min(3, streak((S.sk[k] || {h:[]}).h) + 1);
+const LV = n => [W("Level 1 · warm-up","Nivel 1 · calentamiento"), W("Level 2 · apply it","Nivel 2 · aplícalo"), W("Level 3 · exam level","Nivel 3 · nivel de examen")][n - 1];
 function findItem(id){ for (const u of UNITS()) { const it = itemsOf(u).find(i => i.id === id); if (it) return {u, it}; } return null; }
 function askNext(){
   if (remaining() <= 0) return endSession(true);
@@ -264,7 +568,8 @@ function askQuestion(u, it, again){
   const opts = shuffle((it.c.en || []).map((t, i) => ({i, t:(it.c[S.lang] || it.c.en)[i] || t})));
   let usedHint = false, used50 = false, answered = false;
   const showTip = SS.n > 0 && SS.n % 6 === 0;
-  app.innerHTML = `${sessHud()}<div class="card"><div class="eyebrow">${E(unitTitle(u))}</div>
+  app.innerHTML = `${sessHud()}<div class="card"><div class="eyebrow">${E(unitTitle(u))}${SS.skill ? ` · ${E(skLabel(u.id, SS.skill))}` : ""}</div>
+    ${SS.skill && !again ? `<span class="lv lv${lvl(it)}">${"★".repeat(lvl(it))} ${E(LV(lvl(it)))}</span>` : ""}
     ${again ? `<span class="again">🔁 ${W("Back again: you missed this one","Otra vez: esta la fallaste")}</span>` : ""}
     <div class="q">${E(L(it.q))}</div>
     <div class="opts">${opts.map(o => `<button class="opt" data-i="${o.i}">${E(o.t)}</button>`).join("")}</div>
@@ -282,7 +587,7 @@ function askQuestion(u, it, again){
     const ok = +b.dataset.i === it.a;
     btns.forEach(x => { x.disabled = true; if (+x.dataset.i === it.a) x.classList.add("right"); });
     if (!ok) b.classList.add("wrong");
-    record(u, it, ok, again);
+    const sr = record(u, it, ok, again);
     const pts = ok ? (again ? 50 : usedHint && used50 ? 30 : used50 ? 50 : usedHint ? 60 : 100) : 0; SS.pts += pts;
     const sc = document.getElementById("sc"); if (sc) sc.innerHTML = `<b>✅ ${SS.ok}/${SS.n}</b> · ⭐ ${SS.pts}`;
     const right = (it.c[S.lang] || it.c.en)[it.a];
@@ -290,6 +595,13 @@ function askQuestion(u, it, again){
       ? `<div class="fb ok">✅ <b>${W("Correct!","¡Correcto!")}</b> +${pts} ⭐ ${it.why ? `<div style="margin-top:4px">${E(L(it.why))}</div>` : ""}</div>`
       : `<div class="fb no">❌ <b>${W("Not quite.","No exactamente.")}</b> ${W("The answer","La respuesta")}: <b>${E(right)}</b>${it.why ? `<div style="margin-top:4px">${E(L(it.why))}</div>` : ""}</div>
          <div class="remember">🧠 <b>${W("Remember","Recuerda")}:</b> ${E(L(reminderFor(u, it)))}<div class="muted" style="font-size:14px;margin-top:4px">🔁 ${W("This question will come back later in your session.","Esta pregunta volverá más adelante en tu sesión.")}</div></div>`;
+    if (sr && SS.skill) {
+      const won = sr.now === "ok" && sr.was !== "ok";
+      if (won) { SS.mastered.push(sr.k); SS.left = 0; }
+      document.getElementById("res").insertAdjacentHTML("beforeend", won
+        ? `<div class="fb ok mastered">🏆 <b>${W("Skill mastered","Habilidad dominada")}: ${E(skLabel(u.id, sr.t))}!</b> ${W("You beat the exam-level question. On to the next one.","Superaste la pregunta de nivel de examen. A la siguiente.")}</div>`
+        : `<div class="muted" style="font-size:14px;margin:6px 0">🎯 ${E(skLabel(u.id, sr.t))}: <span class="streak">${dotsFor(sr.k)}</span> ${W("(3 in a row = mastered)","(3 seguidas = dominada)")}</div>`);
+    }
     document.getElementById("res").insertAdjacentHTML("beforeend", `<button class="btn ${ok ? "green" : "gold"} big" id="nx">${remaining() <= 0 ? W("See my results","Ver mis resultados") : W("Next →","Siguiente →")}</button>`);
     const nx = document.getElementById("nx"); if (!ok) { nx.disabled = true; later(() => { nx.disabled = false; }, FAST ? 50 : 2500); }
     nx.onclick = () => { touch(); askNext(); };
@@ -302,7 +614,9 @@ function record(u, it, ok, again){
   const h = hist(u.id); h.push(ok ? 1 : 0); if (h.length > 30) h.splice(0, h.length - 30);
   S.seen[it.id] = (S.seen[it.id] | 0) + 1;
   if (ok) delete S.miss[it.id]; else { S.miss[it.id] = 1; SS.retry.push({id:it.id, at:SS.n + 4}); }
-  save();
+  const sr = recSkill(u, it, ok);
+  if (sr) { const ps = SS.perSkill[sr.k] = SS.perSkill[sr.k] || {v:0, n:0, ok:0}; ps.n++; if (ok) ps.ok++; }
+  save(); return sr;
 }
 function endSession(full){
   if (!SS || SS.done) return; SS.done = true; stopClock(); touch();
@@ -316,6 +630,7 @@ function endSession(full){
     const pk = SS.pack + ":" + d; if (!S.paid[pk]) { S.paid[pk] = 1; paid = true; outbox({type:"award", id:"final_review_" + SS.pack + "_" + d, coins:3, xp:150, label:"Final Exam Review"}); }
   }
   save();
+  const mastered = SS.mastered || [];
   const us = UNITS(), weak = us.map(u => ({u, m:mastery(u.id) == null ? -1 : mastery(u.id)})).sort((a, b) => a.m - b.m).slice(0, 2);
   app.innerHTML = `<div class="card center">${header(W("Session complete","Sesión terminada"))}
     <h2 style="margin-top:12px">${full ? "🏁 " + W("25 minutes done!","¡25 minutos completos!") : W("Session ended early","Sesión terminada antes")}</h2>
@@ -325,7 +640,11 @@ function endSession(full){
       : `<p>${W("Finish the full 25 minutes to earn the certificate and XP.","Completa los 25 minutos para ganar el certificado y XP.")}</p>`}</div>
   <div class="card"><h3>${W("This session by unit","Esta sesión por unidad")}</h3><table class="sum"><tr><th>${W("Unit","Unidad")}</th><th>${W("Today","Hoy")}</th><th>${W("Overall","General")}</th></tr>
     ${us.map(u => { const p = SS.perUnit[u.id], st = status(u.id); return `<tr><td>${E(unitTitle(u))}</td><td>${p && p.n ? `${p.ok}/${p.n}` : "—"}</td><td><span class="pill ${st[0]}">${st[1]}</span></td></tr>`; }).join("")}</table>
-    <div class="tip" style="margin-top:12px"><b>${W("Next time, focus on","La próxima vez, enfócate en")}:</b> ${weak.map(w => E(unitTitle(w.u))).join(" · ")}</div>
+    ${hasCheck() ? (() => { const sk = allSkills(), open = sk.filter(x => skStat(x.k) !== "ok").sort((a, b) => SK_RANK[skStat(a.k)] - SK_RANK[skStat(b.k)]);
+        return `${mastered.length ? `<div class="fb ok" style="margin-top:12px">🏆 <b>${W("Mastered today","Dominadas hoy")}:</b> ${mastered.map(k => E(skLabel(k.split(".")[0], k.split(".")[1]))).join(" · ")}</div>` : ""}
+          <p style="margin-top:10px"><b>${sk.length - open.length}/${sk.length}</b> ${W("skills mastered","habilidades dominadas")}</p>
+          <div class="tip"><b>${W("Next time, focus on","La próxima vez, enfócate en")}:</b> ${open.length ? open.slice(0, 3).map(x => E(skLabel(x.uid, x.t))).join(" · ") : W("everything is mastered! Keep it fresh and retake the Quick Check.","¡todo dominado! Mantenlo fresco y repite la prueba rápida.")}</div>`; })()
+      : `<div class="tip" style="margin-top:12px"><b>${W("Next time, focus on","La próxima vez, enfócate en")}:</b> ${weak.map(w => E(unitTitle(w.u))).join(" · ")}</div>`}
     <div class="row noprint"><button class="btn gold" onclick="FR.start()">▶ ${W("Another 25 minutes","Otros 25 minutos")}</button><button class="btn blue" onclick="FR.warm()">🎤 ${W("Game Show Warm-up","Calentamiento")}</button><button class="btn" onclick="FR.home()">${W("Home","Inicio")}</button></div></div>`;
   SS = null;
 }
@@ -334,10 +653,14 @@ function endSession(full){
 let G = null;
 const VALUES = [100, 200, 300, 400];
 function warmStart(){
-  stopClock(); const us = UNITS().slice(0, 6); if (!us.length) return home();
-  const cols = us.map(u => { const it = shuffle(itemsOf(u)); const byD = d => it.filter(i => (i.diff | 0) === d);
+  stopClock(); G_used.clear();
+  const focus = hasCheck();
+  /* with a Quick Check on file the board is built from the student's weakest units, with clues from skills not yet mastered */
+  const us = (focus ? UNITS().slice().sort((a, b) => unitNeed(a.id) - unitNeed(b.id)) : UNITS()).slice(0, 6); if (!us.length) return home();
+  const cols = us.map(u => { const all = shuffle(itemsOf(u)), weak = all.filter(i => { const t = topicOf(u, i); return t && skStat(u.id + "." + t) !== "ok"; });
+    const it = focus && weak.length >= 4 ? weak : focus ? weak.concat(all.filter(i => !weak.includes(i))) : all; const byD = d => it.filter(i => (i.diff | 0) === d);
     return VALUES.map((v, r) => { const pref = byD(r + 1 > 3 ? 3 : r + 1); const pick = (pref.length ? pref : it).find(i => !G_used.has(i.id)) || it[r % it.length]; G_used.add(pick.id); return {id:pick.id, v, done:false}; }); });
-  G = {cols, units:us.map(u => u.id), score:0, n:0, ok:0, special:[Math.floor(Math.random() * us.length), 1 + Math.floor(Math.random() * 3)], dbl:false};
+  G = {cols, focus, units:us.map(u => u.id), score:0, n:0, ok:0, special:[Math.floor(Math.random() * us.length), 1 + Math.floor(Math.random() * 3)], dbl:false};
   warmBoard();
 }
 const G_used = new Set();
@@ -356,7 +679,9 @@ function warmBoard(){
   const us = G.units.map(unitOf);
   app.innerHTML = `<div class="card">${header(W("Game Show Warm-up","Calentamiento del concurso"))}
     <div class="hud" style="margin-top:8px"><div class="score">⭐ ${G.score}</div><div class="muted">${G.ok}/${G.n} ${W("correct","correctas")} · ${Math.min(left, 16 - G.n)} ${W("clues to go","pistas restantes")}</div>
-      <button class="btn small noprint" onclick="FR.home()">${W("Quit","Salir")}</button></div></div>
+      <button class="btn small noprint" onclick="FR.home()">${W("Quit","Salir")}</button></div>
+    ${G.focus ? `<p class="muted" style="font-size:14px;margin:6px 0 0">🎯 ${W("Built from your weak spots: your weakest units, and clues from skills you haven't mastered yet.","Armado con tus puntos débiles: tus unidades más débiles y pistas de habilidades que aún no dominas.")}</p>`
+      : `<p class="muted" style="font-size:14px;margin:6px 0 0">💡 ${W("Take the Quick Check and this board will be built from your weak spots.","Haz la prueba rápida y este tablero se armará con tus puntos débiles.")}</p>`}</div>
   ${warmRules()}
   <div class="card"><div class="board" style="grid-template-columns:repeat(${us.length},1fr)">
     ${us.map(u => `<div class="h">${E(unitTitle(u).replace(/^(AP Gov |Macro )?Unit \d+ · /, ""))}</div>`).join("")}
@@ -388,7 +713,7 @@ function playClue(t, f, value, special){
   const finish = (ok, timeUp) => { if (over) return; over = true; clearInterval(timer);
     const btns = [...app.querySelectorAll("#gopts .opt")]; btns.forEach(x => { x.disabled = true; if (+x.dataset.i === it.a) x.classList.add("right"); });
     G.n++; t.done = true; const gain = ok ? val() : special ? -value : 0; G.score += gain; if (ok) G.ok++;
-    const h = hist(u.id); h.push(ok ? 1 : 0); if (h.length > 30) h.splice(0, h.length - 30); if (ok) delete S.miss[it.id]; else S.miss[it.id] = 1; save();
+    const h = hist(u.id); h.push(ok ? 1 : 0); if (h.length > 30) h.splice(0, h.length - 30); if (ok) delete S.miss[it.id]; else S.miss[it.id] = 1; recSkill(u, it, ok); save();
     document.getElementById("gres").innerHTML = `<div class="fb ${ok ? "ok" : "no"}">${ok ? `✅ +${gain}` : timeUp ? `⏰ ${W("Time! On Tuesday another table would steal this.","¡Tiempo! El martes otra mesa la robaría.")}` : `❌ ${W("On Tuesday another table gets 10 seconds to steal.","El martes otra mesa tendría 10 segundos para robar.")}`}${!ok && special ? ` (−${value})` : ""}
       <div style="margin-top:4px"><b>${E((it.c[S.lang] || it.c.en)[it.a])}</b>${it.why ? ": " + E(L(it.why)) : ""}</div></div>
       ${!ok ? `<div class="remember">🧠 ${E(L(reminderFor(u, it)))}</div>` : ""}<button class="btn gold big" id="gnx">${W("Back to the board","Volver al tablero")}</button>`;
@@ -403,11 +728,13 @@ function playClue(t, f, value, special){
 }
 function warmFinal(){
   /* Final Smith: wager on the unit you're weakest in */
-  const uid = G.units.map(id => ({id, m:mastery(id) == null ? -1 : mastery(id)})).sort((a, b) => a.m - b.m)[0].id, u = unitOf(uid);
-  const pool = shuffle(itemsOf(u)).filter(i => !G_used.has(i.id)); const it = pool[0] || itemsOf(u)[0]; G_used.add(it.id);
+  let uid = G.units.map(id => ({id, m:mastery(id) == null ? -1 : mastery(id)})).sort((a, b) => a.m - b.m)[0].id, wk = null;
+  if (G.focus) { const ws = G.units.flatMap(id => skills(id).map(t => ({uid:id, t, r:SK_RANK[skStat(id + "." + t)]}))).sort((a, b) => a.r - b.r); if (ws.length) { wk = ws[0]; uid = wk.uid; } }
+  const u = unitOf(uid), src = wk ? skillItems(u, wk.t) : itemsOf(u);
+  const pool = shuffle(src).filter(i => !G_used.has(i.id)); const it = pool[0] || src[0]; G_used.add(it.id);
   const max = Math.max(0, G.score);
   app.innerHTML = `<div class="card center">${header(W("Final Smith","Final de Smith"))}<p class="score">⭐ ${G.score}</p>
-    <p>${W("Category","Categoría")}: <b>${E(unitTitle(u))}</b> ${W("(your weakest unit)","(tu unidad más débil)")}</p>
+    <p>${W("Category","Categoría")}: <b>${E(wk ? skLabel(wk.uid, wk.t) : unitTitle(u))}</b> ${wk ? W("(your weakest skill)","(tu habilidad más débil)") : W("(your weakest unit)","(tu unidad más débil)")}</p>
     ${max > 0 ? `<p>${W(`Wager up to ${max}.`,`Apuesta hasta ${max}.`)}</p><p><input id="fw" type="number" min="0" max="${max}" value="${Math.round(max / 2)}" style="font:800 24px system-ui;width:140px;text-align:center;border:2.5px solid var(--char);border-radius:12px;padding:6px"></p>`
       : `<p>${W("No points to wager, but answer it for practice!","No tienes puntos para apostar, ¡pero respóndela para practicar!")}</p>`}
     <button class="btn gold big" id="fgo">${W("Show the final clue","Ver la pista final")}</button></div>`;
@@ -459,7 +786,7 @@ function teachCheck(){
   document.getElementById("qhb").onclick = () => { document.getElementById("qh").innerHTML = `<div class="hintbox">💡 ${E(L(hintFor(u, it)))}</div>`; document.getElementById("qhb").disabled = true; };
   const btns = [...app.querySelectorAll(".opt")];
   btns.forEach(b => b.onclick = () => { const ok = +b.dataset.i === it.a; btns.forEach(x => { x.disabled = true; if (+x.dataset.i === it.a) x.classList.add("right"); }); if (!ok) b.classList.add("wrong");
-    if (ok) QT.ok++; const h = hist(u.id); h.push(ok ? 1 : 0); if (h.length > 30) h.splice(0, h.length - 30); if (ok) delete S.miss[it.id]; else S.miss[it.id] = 1; save();
+    if (ok) QT.ok++; const h = hist(u.id); h.push(ok ? 1 : 0); if (h.length > 30) h.splice(0, h.length - 30); if (ok) delete S.miss[it.id]; else S.miss[it.id] = 1; recSkill(u, it, ok); save();
     document.getElementById("qr").innerHTML = `<div class="fb ${ok ? "ok" : "no"}">${ok ? "✅ " + W("Nice!","¡Bien!") : "❌ " + W("The answer","La respuesta") + ": <b>" + E((it.c[S.lang] || it.c.en)[it.a]) + "</b>"}${it.why ? `<div style="margin-top:4px">${E(L(it.why))}</div>` : ""}</div>
       ${!ok ? `<div class="remember">🧠 ${E(L(reminderFor(u, it)))}</div>` : ""}<button class="btn gold big" onclick="FR._qc()">${W("Next →","Siguiente →")}</button>`; });
 }
@@ -489,10 +816,12 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 document.addEventListener("pointerdown", () => { if (SS && !document.getElementById("pz")) SS.last = Date.now(); }, true);
 window.FR = {
   home, start:startSession, warm:warmStart, sheet, clue:warmClue,
+  check:() => checkStart(""), plan:() => planScreen(null, ""), get quick(){ return QC; },
+  fix:fixIt, ready:readyStart, get drill(){ return DR; },
   teach:(uid, chain) => uid ? teachUnit(uid, chain) : teachPick(),
   _qt:d => { if (!QT) return; QT.i = Math.max(0, QT.i + d); teachCard(); },
   _qc:() => { if (!QT) return; QT.ci++; teachCheck(); },
-  lang:l => { S.lang = l; save(); if (SS || G) return; if (QT) return QT.ci < QT.checks.length && QT.i >= QT.cards.length ? teachCheck() : teachCard(); home(); },
+  lang:l => { S.lang = l; save(); if (SS || G) return; if (DR) return drillAsk(); if (QC) return QC.started ? checkAsk() : checkStart(QC.then); if (QT) return QT.ci < QT.checks.length && QT.i >= QT.cards.length ? teachCheck() : teachCard(); home(); },
   course:id => { S.pack = id; save(); home(); },
   resume:() => touch(),
   endEarly:() => { if (SS && confirmEnd()) endSession(false); },
