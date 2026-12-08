@@ -205,11 +205,29 @@ function promoCheck(before){
 }
 
 /* ---------------------------------------------------------------- hired / fired */
+/* The job list (staff) lives on the class document. Until that document has loaded, CLS() is
+   empty and everyone looks unemployed, so this must wait for it. (Dec 2026 bug: sync ran
+   0.6 s after sign-in; on slow Wi-Fi the class hadn't loaded, so the Marshal was "fired" and
+   then "re-hired" a second later with 0 shifts, dropping back to Trainee.) */
+const classReady = () => !!(T.cls && T.cls.staff);
+/* Shifts and cases from earlier stints in the SAME job come back (this also repairs anyone the
+   bug above reset: their old numbers were kept in career history). */
+function foldHistory(k){
+  const same = (k.hist || []).filter(h => h && h.job === k.job); if (!same.length) return 0;
+  const add = same.reduce((a, h) => a + (h.shifts | 0) + (h.cases | 0), 0);
+  k.shifts = (k.shifts | 0) + same.reduce((a, h) => a + (h.shifts | 0), 0);
+  k.cases = (k.cases | 0) + same.reduce((a, h) => a + (h.cases | 0), 0);
+  k.hist = k.hist.filter(h => !(h && h.job === k.job)); return add;
+}
 function syncCareer(){
-  if (!SESS()) return; const k = car(), j = myJob();
+  if (!SESS() || !classReady()) return; const k = car(), j = myJob();
+  if (j && k.job === j) { const before = levelOf(k), got = foldHistory(k);
+    if (got) { T.persist(); const now = levelOf(k);
+      T.toast(W2(`✅ Your ${L(CAREERS[j].title)} progress was restored: ${k.shifts} shifts, ${k.cases} cases${now[0] > before[0] ? `, ${now[1]}` : ""}.`, `✅ Se restauró tu progreso de ${L(CAREERS[j].title)}: ${k.shifts} turnos, ${k.cases} casos${now[0] > before[0] ? `, ${now[2]}` : ""}.`)); }
+    return; }
   if (j && k.job !== j) {
     if (k.job) k.hist.push({job:k.job, shifts:k.shifts, cases:k.cases, until:Date.now()});
-    Object.assign(k, {job:j, since:Date.now(), shifts:0, cases:0, last:"", duty:{}});
+    Object.assign(k, {job:j, since:Date.now(), shifts:0, cases:0, last:"", duty:{}}); foldHistory(k);
     T.persist(); T.toast(W2(`🎉 You're hired! You're the new ${L(CAREERS[j].title)}. Check Downtown for your first shift.`, `🎉 ¡Te contrataron! Eres ${L(CAREERS[j].title)}. Ve al Centro para tu primer turno.`));
     if (typeof fireConfetti === "function") fireConfetti();
     (EXT.onHire || []).forEach(f => { try { f(j); } catch(e){} });
