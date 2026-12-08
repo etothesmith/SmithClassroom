@@ -219,8 +219,8 @@ function viewCampus(){
   </section>
   ${`<div class="eyebrow" style="margin:6px 2px">📌 ${WL("On the bulletin board","En el tablero")}</div>
     <div class="duestrip">${newsUnseen() ? `<button class="duecard" onclick="go('assignments');setTimeout(()=>{const n=document.getElementById('news');n&&n.scrollIntoView({behavior:'smooth'})},200)" style="border-left:8px solid var(--hot);background:#FFF1C9">
-      <small>📰 ${WL("What's new","Novedades")} · ${newsUnseen()} ${WL("new","nuevas")}</small><b>${WL("New in Smith's Classroom","Nuevo en Smith's Classroom")}</b></button>` : ""}${due.map(a => `<button class="duecard" onclick="${a.go || `TAB='${a.tab}';render()`}" style="border-left:8px solid ${courseArt(a.pack).hex}">
-      <small>${esc(L(courseArt(a.pack).short))} · ${esc(L(a.tag))}</small><b>${esc(a.title)}</b></button>`).join("")}</div>`}
+      <small>📰 ${WL("What's new","Novedades")} · ${newsUnseen()} ${WL("new","nuevas")}</small><b>${WL("New in Smith's Classroom","Nuevo en Smith's Classroom")}</b></button>` : ""}${due.slice().sort((x, y) => isNewAssign(y) - isNewAssign(x)).map(a => `<button class="duecard ${isNewAssign(a) ? "isnew" : ""}" onclick="${openAssignJS(a)}" style="border-left:8px solid ${courseArt(a.pack).hex}">
+      <small>${isNewAssign(a) ? `<span class="newchip">${WL("NEW","NUEVA")}</span> ` : ""}${esc(L(courseArt(a.pack).short))} · ${esc(L(a.tag))}</small><b>${esc(a.title)}</b></button>`).join("")}</div>`}
   <div class="row spread" style="margin-top:6px">
     <h2 style="font-size:26px">${WL("Grenadier Campus","Campus Grenadier")}</h2>
     <div class="seg" role="group"><button aria-pressed="${mapView}" onclick="S.campusView='map';save();render()">${WL("Map","Mapa")}</button><button aria-pressed="${!mapView}" onclick="S.campusView='list';save();render()">${WL("List","Lista")}</button></div>
@@ -232,7 +232,7 @@ function viewCampus(){
 function bldBadge(id, due){
   const b = BUILDINGS[id];
   if (b.course) { const n = due.filter(a => a.pack === b.course).length; return n ? `<span class="dot">${n}</span>` : ""; }
-  if (id === "bulletin" && due.length) return `<span class="dot">${due.length}</span>`;
+  if (id === "bulletin") { const nw = newAssigns().length; return (due.length ? `<span class="dot">${due.length}</span>` : "") + (nw ? `<span class="newflag">🆕 ${nw > 1 ? WL(nw + " new assignments", nw + " tareas nuevas") : WL("New assignment","Tarea nueva")}</span>` : ""); }
   if (id === "locker_dorm" && !S.avatar) return `<span class="dot">!</span>`;
   return "";
 }
@@ -327,19 +327,19 @@ ASSIGNMENTS.push(
    blurb:{en:"Coach Smith's Honors research dossier: pick a Florida career, research real rent, car, insurance and food costs, answer 7 standards-based prompts, run the hurricane stress test, and export your Canvas PDF.",
           es:"El informe de investigación de Honores del Coach Smith: elige una carrera en Florida, investiga costos reales de renta, auto, seguro y comida, responde 7 preguntas de los estándares, haz la prueba de huracán y exporta tu PDF para Canvas."},
    tag:{en:"Unit 4 Research",es:"Investigación Unidad 4"}, done:() => { try { return !!(JSON.parse(localStorage.getItem("budgetDossier.v1") || "{}").paid); } catch(e){ return false; } }},
-  {pack:"econ-h", unit:null, tab:"final", go:"ASSIGN_UNIT=null;ASSIGN_PACK='econ-h';TAB='final';render()", icon:"🧠", color:"#2F6FED", title:"Final Exam Review",
+  {pack:"econ-h", unit:null, tab:"final", isNew:true, go:"ASSIGN_UNIT=null;ASSIGN_PACK='econ-h';TAB='final';render()", icon:"🧠", color:"#2F6FED", title:"Final Exam Review",
    blurb:{en:"Exam week: a 25-minute review you can do every day. Must-know reminders, hints and 50/50 for every unit, missed questions come back until you get them, plus a Game Show Warm-up for Smith's Challenge.",
           es:"Semana de exámenes: un repaso de 25 minutos para cada día. Recordatorios clave, pistas y 50/50 en cada unidad, las preguntas falladas vuelven hasta acertarlas y un calentamiento para El reto de Smith."},
    tag:{en:"Final Review",es:"Repaso final"}, done:() => finalDone("econ-h")},
-  {pack:"us-gov", unit:null, tab:"final", go:"ASSIGN_UNIT=null;ASSIGN_PACK='us-gov';TAB='final';render()", icon:"🧠", color:"#2F6FED", title:"Final Exam Review",
+  {pack:"us-gov", unit:null, tab:"final", isNew:true, go:"ASSIGN_UNIT=null;ASSIGN_PACK='us-gov';TAB='final';render()", icon:"🧠", color:"#2F6FED", title:"Final Exam Review",
    blurb:{en:"Exam week: a 25-minute review you can do every day. Must-know reminders, hints and 50/50 for every unit, missed questions come back until you get them, plus a Game Show Warm-up for Smith's Challenge.",
           es:"Semana de exámenes: un repaso de 25 minutos para cada día. Recordatorios clave, pistas y 50/50 en cada unidad, las preguntas falladas vuelven hasta acertarlas y un calentamiento para El reto de Smith."},
    tag:{en:"Final Review",es:"Repaso final"}, done:() => finalDone("us-gov")},
-  {pack:"ap-econ", unit:null, tab:"final", go:"ASSIGN_UNIT=null;ASSIGN_PACK='ap-econ';TAB='final';render()", icon:"🧠", color:"#2F6FED", title:"Final Exam Review",
+  {pack:"ap-econ", unit:null, tab:"final", isNew:true, go:"ASSIGN_UNIT=null;ASSIGN_PACK='ap-econ';TAB='final';render()", icon:"🧠", color:"#2F6FED", title:"Final Exam Review",
    blurb:{en:"Exam week: a 25-minute review you can do every day. Must-know reminders, hints and 50/50 for every unit, missed questions come back until you get them, plus a Game Show Warm-up for Smith's Challenge.",
           es:"Semana de exámenes: un repaso de 25 minutos para cada día. Recordatorios clave, pistas y 50/50 en cada unidad, las preguntas falladas vuelven hasta acertarlas y un calentamiento para El reto de Smith."},
    tag:{en:"Final Review",es:"Repaso final"}, done:() => finalDone("ap-econ")},
-  {pack:"ap-gov", unit:null, tab:"final", go:"ASSIGN_UNIT=null;ASSIGN_PACK='ap-gov';TAB='final';render()", icon:"🧠", color:"#2F6FED", title:"Final Exam Review",
+  {pack:"ap-gov", unit:null, tab:"final", isNew:true, go:"ASSIGN_UNIT=null;ASSIGN_PACK='ap-gov';TAB='final';render()", icon:"🧠", color:"#2F6FED", title:"Final Exam Review",
    blurb:{en:"Exam week: a 25-minute review you can do every day. Must-know reminders, hints and 50/50 for every unit, missed questions come back until you get them, plus a Game Show Warm-up for Smith's Challenge.",
           es:"Semana de exámenes: un repaso de 25 minutos para cada día. Recordatorios clave, pistas y 50/50 en cada unidad, las preguntas falladas vuelven hasta acertarlas y un calentamiento para El reto de Smith."},
    tag:{en:"Final Review",es:"Repaso final"}, done:() => finalDone("ap-gov")},
@@ -381,11 +381,13 @@ const AG_GAMES = [
 ];
 const agDone = id => (S.certs || []).some(c => c.src === "ev:ag-" + id);
 AG_GAMES.forEach(g => g.units.forEach(([pack, unit]) => ASSIGNMENTS.push({
-  pack, unit, tab:"ag:" + g.id, icon:g.icon, color:g.color,
+  id:"ag:" + g.id + "|" + pack + "|" + unit, pack, unit, tab:"ag:" + g.id, icon:g.icon, color:g.color,
   get title(){ return WL(g.en, g.es); },
   blurb:{en:g.b[0] + " ~" + g.min + " min.", es:g.b[1] + " ~" + g.min + " min."},
   tag:{en:"Assignment Game", es:"Juego de tarea"}, done:() => agDone(g.id)
 })));
+/* every assignment is registered now, so "New assignment" tags can be worked out (see aSeed in index.html) */
+window.ASSIGN_READY = true;
 function viewAG(id){
   const g = AG_GAMES.find(x => x.id === id);
   if (!g) { TAB = "assignments"; return render(); }
@@ -418,7 +420,7 @@ window.viewAssignments = function(){
   V().innerHTML = `
   <section class="panel raised" style="background:url(${banner("banner_bulletin")}) center/cover;min-height:120px;position:relative">
     <div style="background:rgba(255,255,255,.92);display:inline-block;padding:8px 14px;border-radius:14px;border:2.5px solid var(--char)">
-      <div class="eyebrow">📌 ${WL("Bulletin board","Tablero")}</div><h1 style="font-size:30px;margin:2px 0">${WL("Assignments","Tareas")}</h1></div>
+      <div class="eyebrow">📌 ${WL("Bulletin board","Tablero")}</div><h1 style="font-size:30px;margin:2px 0">${WL("Assignments","Tareas")} ${newTag(newAssigns().length)}</h1></div>
   </section>
   ${allPacks().filter(p => mine.includes(p.id)).map(p => { const list = assignmentsForPack(p.id); if (!list.length) return "";
     return `<div class="eyebrow" style="margin:18px 2px 0;color:${courseArt(p.id).hex}">${esc(L(p.name))}</div>${list.map(a => assignCard(a, true)).join("")}`; }).join("")}
