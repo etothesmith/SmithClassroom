@@ -127,7 +127,7 @@ const NAV = () => [
   ["trophies", "trophies", WL("Trophies","Trofeos")]
 ].concat(TEACHER_OK ? [["teacher", "teacher", WL("Teacher","Docente")]] : []);
 function navSection(t){
-  if (!t || t === "home" || t === "campus" || t === "assignments" || t === "showprep" || t === "showstudy") return "campus";
+  if (!t || t === "home" || t === "campus" || t === "assignments" || t === "showprep" || t === "showstudy" || t === "showbuzz") return "campus";
   if (t === "classes" || t.indexOf("pack:") === 0 || t.indexOf("unitwork:") === 0 || t.indexOf("coursework:") === 0 ||
       t === "study" || t === "challenge" || t.indexOf("ag:") === 0 || ["marginal","moneymoves","counsel2","writing","marketlab","cfereview","budget","dossier","final"].includes(t)) return "classes";
   if (t === "town") return "town";
@@ -139,7 +139,7 @@ function navSection(t){
 }
 window.dock = function(){
   const el = document.getElementById("dock");
-  const full = ["gameshow","marginal","moneymoves","counsel2","writing","marketlab","cfereview","budget","dossier","final"].includes(TAB) || String(TAB).indexOf("ag:") === 0 || String(TAB).indexOf("arc3:") === 0;
+  const full = ["gameshow","showbuzz","marginal","moneymoves","counsel2","writing","marketlab","cfereview","budget","dossier","final"].includes(TAB) || String(TAB).indexOf("ag:") === 0 || String(TAB).indexOf("arc3:") === 0;
   el.style.display = full ? "none" : ""; if (full) { el.innerHTML = ""; return; }
   const cur = navSection(TAB);
   el.innerHTML = NAV().map(([k, ic, l]) =>
