@@ -51,6 +51,50 @@
           ".write": "auth != null && root.child('smack').child($room).child('meta').child('host').val() == auth.uid"
         }
       }
+    },
+    "show": {
+      "$room": {
+        ".read": "auth != null",
+        ".write": "auth != null && data.child('meta').child('host').val() == auth.uid && !newData.exists() || auth != null && !data.exists() && newData.child('meta').child('host').val() == auth.uid",
+        ".validate": "$room.matches(/^[A-Z]{4}$/)",
+        "meta": {
+          ".write": "auth != null && (!data.exists() || data.child('host').val() == auth.uid)",
+          ".validate": "!newData.exists() || newData.child('host').val() == auth.uid"
+        },
+        "st": {
+          ".write": "auth != null && root.child('show').child($room).child('meta').child('host').val() == auth.uid"
+        },
+        "clk": {
+          ".write": "auth != null && root.child('show').child($room).child('meta').child('host').val() == auth.uid"
+        },
+        "teams": {
+          ".write": "auth != null && root.child('show').child($room).child('meta').child('host').val() == auth.uid"
+        },
+        "players": {
+          "$uid": {
+            ".write": "auth != null && (auth.uid == $uid || root.child('show').child($room).child('meta').child('host').val() == auth.uid)",
+            ".validate": "!newData.exists() || (newData.child('name').isString() && newData.child('name').val().length <= 30)"
+          }
+        },
+        "buzz": {
+          "$uid": {
+            ".write": "auth != null && auth.uid == $uid"
+          },
+          ".write": "auth != null && root.child('show').child($room).child('meta').child('host').val() == auth.uid && !newData.exists()"
+        },
+        "ans": {
+          "$uid": {
+            ".write": "auth != null && auth.uid == $uid"
+          },
+          ".write": "auth != null && root.child('show').child($room).child('meta').child('host').val() == auth.uid && !newData.exists()"
+        },
+        "pick": {
+          "$uid": {
+            ".write": "auth != null && auth.uid == $uid"
+          },
+          ".write": "auth != null && root.child('show').child($room).child('meta').child('host').val() == auth.uid && !newData.exists()"
+        }
+      }
     }
   }
 }

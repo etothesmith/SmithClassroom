@@ -1886,7 +1886,7 @@ function dock(){
      the bottom strip of it. Answer options that scrolled into that strip
      could not be clicked at all — the click went to the nav. Both screens
      carry their own Back button, so nothing is stranded. */
-  const inShow=TAB==="gameshow"||TAB==="marginal"||TAB==="moneymoves"||TAB==="counsel2";
+  const inShow=TAB==="gameshow"||TAB==="showbuzz"||TAB==="marginal"||TAB==="moneymoves"||TAB==="counsel2";
   el.style.display=inShow?"none":"";
   if(inShow){ el.innerHTML=""; return; }
   el.innerHTML=tabs.map(([k,i,l])=>
@@ -1909,6 +1909,7 @@ function render(){
   else if(TAB.indexOf("coursework:")===0) viewCourseAssignments(TAB.slice(11));
   else if(TAB==="showstudy") viewShowStudy();
   else if(TAB==="showprep") viewShowPrep();
+  else if(TAB==="showbuzz"&&window.viewShowBuzz) viewShowBuzz();
   else if(TAB==="art") viewArt();
   else if(TAB==="teacher"&&TEACHER_OK) viewTeacher();
   else if(TAB==="gameshow"&&TEACHER_OK) viewGameShow();
@@ -12238,5 +12239,6 @@ fxBackdrop(); paintMute();
 <script src="town/coach.js"></script>
 <script src="town/notify.js"></script>
 <script src="app.js"></script>
+<script src="gameshow_live.js"></script>
 </body>
 </html>
