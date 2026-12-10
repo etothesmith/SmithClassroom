@@ -33,7 +33,10 @@ function localTransport(){
   const bc = ("BroadcastChannel" in window) ? new BroadcastChannel("show-local") : null, tree = {}, subs = [], leaves = [];
   let uid = sessionStorage.getItem("show.uid"); if (!uid) { uid = "u" + Math.random().toString(36).slice(2, 10); sessionStorage.setItem("show.uid", uid); }
   const get = p => p.split("/").reduce((o, k) => o == null ? undefined : o[k], tree);
-  const put = (p, v) => { const ks = p.split("/"); let o = tree; for (let i = 0; i < ks.length - 1; i++) { if (o[ks[i]] == null || typeof o[ks[i]] !== "object") o[ks[i]] = {}; o = o[ks[i]]; }
+  /* store like the Realtime Database does: empty lists/objects and nulls simply don't exist */
+  const clean = v => { if (v == null) return null; if (Array.isArray(v)) { const a = v.map(clean); return a.length && a.some(x => x != null) ? a : null; }
+    if (typeof v === "object") { const o = {}; Object.entries(v).forEach(([k, x]) => { const c = clean(x); if (c != null) o[k] = c; }); return Object.keys(o).length ? o : null; } return v; };
+  const put = (p, v) => { v = clean(v === undefined ? null : JSON.parse(JSON.stringify(v))); const ks = p.split("/"); let o = tree; for (let i = 0; i < ks.length - 1; i++) { if (o[ks[i]] == null || typeof o[ks[i]] !== "object") o[ks[i]] = {}; o = o[ks[i]]; }
     if (v == null) delete o[ks[ks.length - 1]]; else o[ks[ks.length - 1]] = JSON.parse(JSON.stringify(v)); };
   const notify = p => subs.slice().forEach(s => { if (p === s.p || p.startsWith(s.p + "/") || s.p.startsWith(p + "/")) { const v = get(s.p); s.cb(v == null ? null : JSON.parse(JSON.stringify(v))); } });
   const apply = m => { if (m.op === "set") put(m.p, m.v); else if (m.op === "update") Object.entries(m.v).forEach(([k, v]) => put(m.p + "/" + k, v)); else if (m.op === "remove") put(m.p, null);
@@ -155,7 +158,7 @@ function snapshot(){
 }
 function hostPublish(){
   if (!LIVE.host || !LIVE.room) return;
-  const s = snapshot(), j = JSON.stringify(s);
+  const s = JSON.parse(JSON.stringify(snapshot())), j = JSON.stringify(s);
   if (j === LIVE.lastSt) return; LIVE.lastSt = j; LIVE.st = s;
   T().set(LIVE.room + "/st", s).catch(e => console.warn("show st", e));
   T().set(LIVE.room + "/meta/status", s.stage).catch(() => {});
@@ -287,8 +290,26 @@ window.viewGameShow = function(){
   if (JEO_() && JEO.stage === "lobby") { if (!TEACHER_OK) return go("home"); dock(); return lobbyView(); }
   if (dev()) { JEO.whosUp = false; JEO.runnersSet = true; }
   _view();
-  if (dev()) { hostDecorate(); hostPublish(); }
+  if (dev()) { hostDecorate(); hostPublish(); autoBack(); }
 };
+/* after a clue ends (right answer or out the window) the board comes back by itself */
+const AUTO_BACK = 7;
+function autoBack(){
+  const C = JEO.cur; if (JEO.stage !== "clue" || !C || !C.revealed || C.counting) return;
+  if (!C.autoAt && !C.autoOff) C.autoAt = Date.now() + AUTO_BACK * 1000;
+  const why = document.querySelector(".jeowhy"); if (!why || why.querySelector(".lvauto")) return;
+  why.insertAdjacentHTML("beforeend", `<div class="lvauto">${C.autoOff ? W("Staying on this clue.","Quedándose en esta pista.")
+    : `${W("Back to the board in","Regreso al tablero en")} <b id="lvAutoN">${Math.max(0, Math.ceil((C.autoAt - Date.now()) / 1000))}</b>s
+       <button class="btn ghost" style="padding:4px 10px;min-height:0" onclick="LIVE_stay()">${W("Stay here","Quedarse")}</button>`}</div>`);
+  clearInterval(LIVE.autoT);
+  if (C.autoOff) return;
+  LIVE.autoT = setInterval(() => {
+    if (!JEO || JEO.cur !== C || JEO.stage !== "clue" || C.autoOff) { clearInterval(LIVE.autoT); return; }
+    const left = Math.ceil((C.autoAt - Date.now()) / 1000), n = document.getElementById("lvAutoN"); if (n) n.textContent = Math.max(0, left);
+    if (left <= 0) { clearInterval(LIVE.autoT); jeoBackToBoard(); }
+  }, 250);
+}
+window.LIVE_stay = () => { if (JEO && JEO.cur) { JEO.cur.autoOff = true; clearInterval(LIVE.autoT); const a = document.querySelector(".lvauto"); if (a) a.textContent = W("Staying on this clue.","Quedándose en esta pista."); } };
 const _topics = window.jeoTopics;
 window.jeoTopics = function(){ _topics(); if (!dev()) return;
   const b = document.querySelector(".eprow .btn"); if (b) b.setAttribute("onclick", "JEO.stage='lobby';viewGameShow()"); };
@@ -420,9 +441,16 @@ window.LIVE_buzz = function(){
 window.LIVE_answer = function(i){ const st = LIVE.st; if (!st || !st.clue) return; send("ans", {s:st.seq, i}); LIVE.lastSent.ans = st.seq + ":" + i; deviceView(); };
 window.LIVE_pick = function(ci, ri){ const st = LIVE.st; if (!st) return; send("pick", {s:st.seq, ci, ri}); LIVE.lastSent.pick = st.seq; sfx && sfx("tap"); deviceView(); };
 
+function fillSt(st){
+  if (!st) return st;
+  st.teams = st.teams || []; st.teams.forEach((t, i) => { if (!t) st.teams[i] = {n:"", s:0}; else t.s = t.s || 0; });
+  if (st.cats) st.cats.forEach(c => { c.v = c.v || []; });
+  if (st.clue) { const c = st.clue; c.wr = c.wr || []; c.c = c.c || []; c.ce = c.ce || c.c; c.b = c.b == null ? -1 : c.b; c.pk = c.pk == null ? -1 : c.pk; c.a = c.a == null ? -1 : c.a; c.v = c.v || 0; }
+  return st;
+}
 function deviceView(){
   if (TAB !== "showbuzz") return;
-  const st = LIVE.st, me = LIVE.me, es = S.lang === "es", my = LIVE.teamOf[me], team = st && st.teams && st.teams[my];
+  const st = fillSt(LIVE.st), me = LIVE.me, es = S.lang === "es", my = LIVE.teamOf[me], team = st && st.teams && st.teams[my];
   const top = `<div class="eprow lvtop"><button class="btn ghost" style="padding:6px 10px;min-height:0" onclick="LIVE_leave()">${W("Leave","Salir")}</button>
     <span style="flex:1"></span>${avTag(me, 34, "", S.avatar)}<b>${esc(LIVE.myName || S.name || "")}</b>
     ${team ? `<span class="chip on">${esc(team.n)} · $${team.s}</span>` : ""}<span class="chip">📱 ${LIVE.room}</span></div>`;
