@@ -342,3 +342,4 @@ table th{color:var(--dim)}
 .lvjoincard{display:flex;align-items:center;gap:16px;justify-content:space-between;flex-wrap:wrap;border-color:var(--gold,#F2B84B)}
 @media(max-width:560px){.lvboard{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.lvcell{font-size:14px;padding:12px 0}.lvcat{font-size:10px}}
 @media (prefers-reduced-motion:reduce){.lvbuzz{animation:none}}
+.lvauto{margin-top:10px;display:flex;align-items:center;gap:10px;justify-content:center;font-weight:700;opacity:.9}
